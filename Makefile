@@ -15,7 +15,7 @@ else
 GRADLEW := ./gradlew
 endif
 
-.PHONY: help setup lint test build-android bench training-setup game-setup game-lint game-test engine-lint engine-test
+.PHONY: help setup lint test build-android bench bench-test training-setup game-setup game-lint game-test engine-lint engine-test
 
 help:
 	@echo "Targets:"
@@ -23,7 +23,8 @@ help:
 	@echo "  lint            lint Python (ruff, mypy) and check Kotlin/C++/Flutter when their tools exist"
 	@echo "  test            run all tests that the local machine can run"
 	@echo "  build-android   assemble the engine .aar and the sample app (needs Android SDK + NDK)"
-	@echo "  bench           run the device bench (needs a physical Android device over adb)"
+	@echo "  bench           run the standard session on a physical Android device over adb (3 repetitions, ~2 h with rest)"
+	@echo "  bench-test      unit tests of the bench parsers and statistics (no device needed)"
 
 setup: training-setup
 
@@ -37,7 +38,7 @@ lint: training-lint
 training-lint:
 	cd $(TRAINING) && $(UV) run ruff check . && $(UV) run ruff format --check . && $(UV) run mypy
 
-test: training-test
+test: training-test bench-test
 	@$(MAKE) --no-print-directory engine-test
 	@$(MAKE) --no-print-directory game-test
 
@@ -60,4 +61,7 @@ build-android:
 	cd engine && $(GRADLEW) assembleDebug
 
 bench:
-	@echo "bench: not implemented until Phase 1 (needs a physical device, see docs/device_lab.md)"; exit 1
+	cd bench && $(PYTHON) -m caso_bench run --scenario scenarios/standard_session_v1.json --repetitions 3
+
+bench-test:
+	cd bench && $(PYTHON) -m unittest discover -s tests
