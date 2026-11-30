@@ -3,10 +3,10 @@ name: engine
 # Kotlin and C++ build. Runs once engine/gradlew exists (see docs/STATUS.md).
 on:
   pull_request:
-    paths: ["engine/**"]
+    paths: ["engine/**", ".github/workflows/engine.yml"]
   push:
     branches: [main]
-    paths: ["engine/**"]
+    paths: ["engine/**", ".github/workflows/engine.yml"]
 
 jobs:
   engine:
