@@ -12,12 +12,12 @@
 | `Makefile` with setup, lint, test, build-android, bench | done | `make help` |
 | GitHub Actions for Python, Kotlin/C++ and Flutter | done (Kotlin and Flutter jobs skip until their projects exist) | `.github/workflows/` |
 | `docs/` initial files | done | `docs/` |
-| Android `engine/` (library + `sample`) compiles | **pending**: needs Android SDK, NDK and JDK 17 on the PC | |
-| Flutter `game/` compiles | **pending**: needs Flutter stable on the PC | |
-| C++ NDK "hello" called from Kotlin and Flutter | **pending**: needs NDK | |
+| Android `engine/` (library + `sample`) written: Gradle wrapper, NDK hello, JNI, sample activity | written; Gradle resolves plugins; **not compiled**: needs Android SDK, NDK and JDK 17 on the PC | `docs/setup_pc.md` |
+| Flutter `game/` written: pubspec, screen, channel, tests, Kotlin bridge | written; **not compiled**: needs `flutter create` on the PC | `docs/setup_pc.md` |
+| C++ NDK "hello" called from Kotlin and Flutter | written; **not run**: needs NDK and the PC steps | |
 | `sample` app runs on a physical device | **pending**: needs a physical Android device | |
 
 ## Open decisions for the founder
 
 - Branch for this phase: CLAUDE.md asks for `phase-0-foundation`. This work is on `claude/project-thread-jex82b` because the session is set up that way.
-- `main` branch protection: not configured yet. Changing it needs the founder's approval (rule 10).
+- `main` branch protection: approved by the founder, but the GitHub proxy refused the API call from the session. It must be set in GitHub: Settings, Branches, add rule for `main` (require pull request, 1 approval, no force push, no deletion).
