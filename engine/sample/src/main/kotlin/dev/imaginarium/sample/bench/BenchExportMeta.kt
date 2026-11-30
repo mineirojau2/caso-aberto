@@ -23,6 +23,8 @@ data class BenchExportMeta(
     val deviations: List<String>,
 )
 
+private const val MARKER_TIME_DECIMALS = 3
+
 /**
  * Writes the `caso-bench-session` version 1 file (docs/device_lab.md). The keys and types
  * must match `bench/caso_bench/export.py`.
@@ -60,16 +62,21 @@ fun buildExportJson(
     sb.append("\"charging_at_start\": ${meta.chargingAtStart}, ")
     sb.append("\"deviations\": [${meta.deviations.joinToString(", ") { jsonString(it) }}]},\n")
     sb.append("  \"samples\": [\n")
-    sb.append(samples.joinToString(",\n") { s ->
-        "    {\"t_s\": ${jsonNumber(s.tS, 1)}, \"pss_kb\": ${s.pssKb}, \"battery_pct\": ${s.batteryPct}, " +
-            "\"temp_c\": ${jsonNumber(s.tempC, 1)}, \"charging\": ${s.charging}}"
-    })
+    sb.append(
+        samples.joinToString(",\n") { s ->
+            "    {\"t_s\": ${jsonNumber(s.tS, 1)}, \"pss_kb\": ${s.pssKb}, \"battery_pct\": ${s.batteryPct}, " +
+                "\"temp_c\": ${jsonNumber(s.tempC, 1)}, \"charging\": ${s.charging}}"
+        },
+    )
     sb.append("\n  ],\n")
     sb.append("  \"markers\": [\n")
-    sb.append(markers.joinToString(",\n") { m ->
-        val turn = m.turn?.toString() ?: "null"
-        "    {\"t_s\": ${jsonNumber(m.tS, 3)}, \"event\": ${jsonString(m.event)}, \"turn\": $turn}"
-    })
+    sb.append(
+        markers.joinToString(",\n") { m ->
+            val turn = m.turn?.toString() ?: "null"
+            "    {\"t_s\": ${jsonNumber(m.tS, MARKER_TIME_DECIMALS)}, " +
+                "\"event\": ${jsonString(m.event)}, \"turn\": $turn}"
+        },
+    )
     sb.append("\n  ]\n")
     sb.append("}\n")
     return sb.toString()

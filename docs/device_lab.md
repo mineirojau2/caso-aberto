@@ -25,7 +25,7 @@ The founder tests by installing APKs. Nothing needs USB debugging.
 
 ### File format `caso-bench-session` version 1
 
-A JSON object with the keys `format`, `format_version` (1), `app` (package, version_name, version_code, build_type, git_commit), `device` (model, android, sdk, chip, ram_gb), `scenario` (id, sha256, duration_s), `started_utc`, `duration_s`, `completed`, `protocol` (battery_start_pct, charging_at_start, deviations), `samples` (t_s, pss_kb, battery_pct, temp_c, charging) and `markers` (t_s, event, turn). The reader is `bench/caso_bench/export.py`, and the writer is `engine/sample/.../bench/BenchExport.kt`. Change both together and bump `format_version`.
+A JSON object with the keys `format`, `format_version` (1), `app` (package, version_name, version_code, build_type, git_commit), `device` (model, android, sdk, chip, ram_gb), `scenario` (id, sha256, duration_s), `started_utc`, `duration_s`, `completed`, `protocol` (battery_start_pct, charging_at_start, deviations), `samples` (t_s, pss_kb, battery_pct, temp_c, charging) and `markers` (t_s, event, turn). The reader is `bench/caso_bench/export.py`, and the writer is `engine/sample/.../bench/BenchExportMeta.kt`. Change both together and bump `format_version`.
 
 ### Engine hooks
 
