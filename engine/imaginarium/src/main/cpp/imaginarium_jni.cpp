@@ -2,6 +2,6 @@
 #include <jni.h>
 
 extern "C" JNIEXPORT jstring JNICALL
-Java_dev_imaginarium_engine_NativeHello_nativeHello(JNIEnv* env, jobject /* thiz */) {
+Java_dev_imaginarium_engine_NativeHello_helloFromNative(JNIEnv* env, jobject /* thiz */) {
     return env->NewStringUTF("Imaginarium native OK");
 }
