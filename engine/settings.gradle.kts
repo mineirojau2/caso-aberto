@@ -17,3 +17,5 @@ dependencyResolutionManagement {
 rootProject.name = "imaginarium-engine"
 include(":imaginarium")
 include(":sample")
+include(":benchcore")
+include(":spike-vad")
