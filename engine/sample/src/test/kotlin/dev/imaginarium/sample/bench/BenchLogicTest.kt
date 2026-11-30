@@ -16,14 +16,15 @@ class BenchLogicTest {
 
     @Test
     fun latencyPairsEachTurnOnce() {
-        val markers = listOf(
-            BenchMarker(10.0, "end_of_speech", 1),
-            BenchMarker(10.8, "first_audio", 1),
-            BenchMarker(20.0, "end_of_speech", 2),
-            BenchMarker(21.5, "first_audio", 2),
-            BenchMarker(30.0, "end_of_speech", 3),
-            BenchMarker(31.0, "session_start", null),
-        )
+        val markers =
+            listOf(
+                BenchMarker(10.0, "end_of_speech", 1),
+                BenchMarker(10.8, "first_audio", 1),
+                BenchMarker(20.0, "end_of_speech", 2),
+                BenchMarker(21.5, "first_audio", 2),
+                BenchMarker(30.0, "end_of_speech", 3),
+                BenchMarker(31.0, "session_start", null),
+            )
         val out = pairLatencies(markers)
         assertEquals(listOf(1, 2), out.map { it.turn })
         assertEquals(800.0, out[0].latencyMs, 1e-6)
@@ -53,20 +54,48 @@ class BenchLogicTest {
 
     @Test
     fun exportJsonHasTheKeysThePythonReaderRequires() {
-        val meta = BenchExportMeta(
-            packageName = "dev.imaginarium.sample", versionName = "0.1.0", versionCode = 1,
-            buildType = "debug", gitCommit = "abc", deviceModel = "FIXTURE", android = "14", sdk = 34,
-            chip = "fixture", ramGb = 8.0, scenarioId = "standard_session_v1", scenarioSha256 = "x",
-            scenarioDurationS = 1800, startedUtc = "2026-12-01T10:00:00Z", durationS = 60.0,
-            completed = true, batteryStartPct = 86, chargingAtStart = false, deviations = emptyList(),
-        )
-        val json = buildExportJson(
-            meta,
-            listOf(BenchSample(0.0, 300000, 86, 30.1, false)),
-            listOf(BenchMarker(5.0, "end_of_speech", 1), BenchMarker(6.0, "session_done", null)),
-        )
-        for (key in listOf("\"format\": \"caso-bench-session\"", "\"format_version\": 1", "\"samples\"",
-            "\"markers\"", "\"completed\": true", "\"turn\": null", "\"deviations\": []")) {
+        val meta =
+            BenchExportMeta(
+                packageName = "dev.imaginarium.sample",
+                versionName = "0.1.0",
+                versionCode = 1,
+                buildType = "debug",
+                gitCommit = "abc",
+                deviceModel = "FIXTURE",
+                android = "14",
+                sdk = 34,
+                chip = "fixture",
+                ramGb = 8.0,
+                scenarioId = "standard_session_v1",
+                scenarioSha256 = "x",
+                scenarioDurationS = 1800,
+                startedUtc = "2026-12-01T10:00:00Z",
+                durationS = 60.0,
+                completed = true,
+                batteryStartPct = 86,
+                chargingAtStart = false,
+                deviations = emptyList(),
+            )
+        val json =
+            buildExportJson(
+                meta,
+                listOf(BenchSample(0.0, 300000, 86, 30.1, false)),
+                listOf(
+                    BenchMarker(5.0, "end_of_speech", 1),
+                    BenchMarker(6.0, "session_done", null),
+                ),
+            )
+        val keys =
+            listOf(
+                "\"format\": \"caso-bench-session\"",
+                "\"format_version\": 1",
+                "\"samples\"",
+                "\"markers\"",
+                "\"completed\": true",
+                "\"turn\": null",
+                "\"deviations\": []",
+            )
+        for (key in keys) {
             assertTrue("missing $key", json.contains(key))
         }
     }
