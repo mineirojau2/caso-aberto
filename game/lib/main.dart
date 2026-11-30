@@ -1,3 +1,8 @@
+// TEMPORARY: silences deprecated_member_use for this file only. The analyzer suggests
+// package:material_ui, whose license is not yet confirmed (CLAUDE.md, rule 4). Remove this
+// line and switch the import once the license is recorded in docs/third_party.md.
+// ignore_for_file: deprecated_member_use
+
 import 'package:flutter/material.dart';
 
 import 'engine_bridge.dart';
