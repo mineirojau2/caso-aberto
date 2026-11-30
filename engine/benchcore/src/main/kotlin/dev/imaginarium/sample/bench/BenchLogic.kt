@@ -2,6 +2,8 @@ package dev.imaginarium.sample.bench
 
 import java.security.MessageDigest
 import java.util.Locale
+import kotlin.math.ceil
+import kotlin.math.floor
 
 private const val MIN_START_BATTERY_PCT = 80
 private const val MAX_START_BATTERY_PCT = 90
@@ -117,3 +119,22 @@ fun jsonString(text: String): String =
         }
         append('"')
     }
+
+/** Linear-interpolation percentile, pct in [0, 100]. The list must not be empty. */
+fun percentile(
+    values: List<Double>,
+    pct: Double,
+): Double {
+    require(values.isNotEmpty()) { "percentile of an empty list" }
+    require(pct in 0.0..PERCENT_MAX) { "pct must be between 0 and 100" }
+    val sorted = values.sorted()
+    val rank = (sorted.size - 1) * pct / PERCENT_MAX
+    val low = floor(rank).toInt()
+    val high = ceil(rank).toInt()
+    return sorted[low] + (sorted[high] - sorted[low]) * (rank - low)
+}
+
+fun median(values: List<Double>): Double = percentile(values, MEDIAN_PERCENT)
+
+private const val PERCENT_MAX = 100.0
+private const val MEDIAN_PERCENT = 50.0

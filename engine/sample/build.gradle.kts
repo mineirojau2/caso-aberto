@@ -37,6 +37,7 @@ android {
 
 dependencies {
     implementation(project(":imaginarium"))
+    implementation(project(":benchcore"))
     implementation("androidx.core:core:1.13.1")
     testImplementation("junit:junit:4.13.2")
 }

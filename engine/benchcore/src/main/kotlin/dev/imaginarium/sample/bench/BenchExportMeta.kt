@@ -33,6 +33,7 @@ fun buildExportJson(
     meta: BenchExportMeta,
     samples: List<BenchSample>,
     markers: List<BenchMarker>,
+    spikeJson: String? = null,
 ): String {
     val sb = StringBuilder()
     sb.append("{\n")
@@ -77,7 +78,13 @@ fun buildExportJson(
                 "\"event\": ${jsonString(m.event)}, \"turn\": $turn}"
         },
     )
-    sb.append("\n  ]\n")
-    sb.append("}\n")
+    if (spikeJson == null) {
+        sb.append("\n  ]\n")
+        sb.append("}\n")
+    } else {
+        sb.append("\n  ],\n")
+        sb.append("  \"spike\": $spikeJson\n")
+        sb.append("}\n")
+    }
     return sb.toString()
 }
