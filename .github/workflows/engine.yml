@@ -49,11 +49,18 @@ jobs:
       - name: Build debug APK
         if: steps.check.outputs.present == 'true'
         working-directory: engine
-        run: ./gradlew :sample:assembleDebug
+        run: ./gradlew :sample:assembleDebug :spike-vad:assembleDebug
       - name: Upload APK
         if: steps.check.outputs.present == 'true'
         uses: actions/upload-artifact@v4
         with:
           name: imaginarium-sample-debug-apk
           path: engine/sample/build/outputs/apk/debug/*.apk
+          if-no-files-found: error
+      - name: Upload VAD spike APK
+        if: steps.check.outputs.present == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: imaginarium-vad-spike-debug-apk
+          path: engine/spike-vad/build/outputs/apk/debug/*.apk
           if-no-files-found: error
