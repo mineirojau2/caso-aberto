@@ -1,0 +1,105 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/mineirojau2/caso-aberto/schemas/remaining.schema.json",
+  "title": "Engine contracts v0.1 (CharacterSheet, BeliefState, PolicyAction, ProsodySpec, TurnRecord, DeviceProfile, PerfSample)",
+  "description": "Placeholder contracts for CLAUDE.md section 6. Each $defs entry is one contract. Only fields needed to start Phase 0 are defined; they grow in later phases with a version bump and a migration.",
+  "$defs": {
+    "CharacterSheet": {
+      "type": "object",
+      "required": ["schema_version", "id", "name", "personality", "speech_style", "voice", "secrets", "tells"],
+      "properties": {
+        "schema_version": { "const": "0.1" },
+        "id": { "type": "string" },
+        "name": { "type": "string" },
+        "personality": { "type": "array", "items": { "type": "string" } },
+        "speech_style": { "type": "array", "items": { "type": "string" } },
+        "voice": {
+          "type": "object",
+          "required": ["voice_id"],
+          "properties": { "voice_id": { "type": "string" } },
+          "additionalProperties": false
+        },
+        "secrets": { "type": "array", "items": { "type": "string" } },
+        "tells": { "type": "array", "items": { "type": "string" } }
+      },
+      "additionalProperties": false
+    },
+    "BeliefState": {
+      "type": "object",
+      "required": ["schema_version", "known_facts", "suspicions", "current_line"],
+      "properties": {
+        "schema_version": { "const": "0.1" },
+        "known_facts": { "type": "array", "items": { "type": "string" } },
+        "suspicions": {
+          "type": "object",
+          "additionalProperties": { "type": "number", "minimum": 0, "maximum": 1 }
+        },
+        "current_line": { "type": ["string", "null"] }
+      },
+      "additionalProperties": false
+    },
+    "PolicyAction": {
+      "type": "object",
+      "required": ["schema_version", "act", "emotion", "intensity"],
+      "properties": {
+        "schema_version": { "const": "0.1" },
+        "act": { "enum": ["reveal", "omit", "deflect", "deny", "get_angry", "concede"] },
+        "emotion": { "enum": ["neutral", "nervous", "angry", "calm", "sad", "amused"] },
+        "intensity": { "type": "number", "minimum": 0, "maximum": 1 }
+      },
+      "additionalProperties": false
+    },
+    "ProsodySpec": {
+      "type": "object",
+      "required": ["schema_version", "rate", "pause_ms", "pitch_shift", "hesitation"],
+      "properties": {
+        "schema_version": { "const": "0.1" },
+        "rate": { "type": "number", "minimum": 0.5, "maximum": 1.5 },
+        "pause_ms": { "type": "integer", "minimum": 0, "maximum": 2000 },
+        "pitch_shift": { "type": "number", "minimum": -6, "maximum": 6 },
+        "hesitation": { "type": "number", "minimum": 0, "maximum": 1 }
+      },
+      "additionalProperties": false
+    },
+    "TurnRecord": {
+      "type": "object",
+      "required": ["schema_version", "turn_id", "player_text", "dialog_act", "reply_text", "latency_ms"],
+      "properties": {
+        "schema_version": { "const": "0.1" },
+        "turn_id": { "type": "string" },
+        "player_text": { "type": "string" },
+        "dialog_act": { "type": "object" },
+        "reply_text": { "type": "string" },
+        "latency_ms": {
+          "type": "object",
+          "additionalProperties": { "type": "number", "minimum": 0 }
+        }
+      },
+      "additionalProperties": false
+    },
+    "DeviceProfile": {
+      "type": "object",
+      "required": ["schema_version", "device_model", "ram_mb", "android_version", "profile"],
+      "properties": {
+        "schema_version": { "const": "0.1" },
+        "device_model": { "type": "string" },
+        "ram_mb": { "type": "integer", "minimum": 0 },
+        "android_version": { "type": "string" },
+        "profile": { "enum": ["economy", "standard", "high"] }
+      },
+      "additionalProperties": false
+    },
+    "PerfSample": {
+      "type": "object",
+      "required": ["schema_version", "timestamp", "metric", "value", "unit"],
+      "properties": {
+        "schema_version": { "const": "0.1" },
+        "timestamp": { "type": "string" },
+        "metric": { "enum": ["latency_perceived", "pss", "battery_pct", "temperature_c"] },
+        "value": { "type": "number" },
+        "unit": { "type": "string" }
+      },
+      "additionalProperties": false
+    }
+  }
+}

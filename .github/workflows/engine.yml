@@ -1,0 +1,32 @@
+name: engine
+
+# Kotlin and C++ build. Runs once engine/gradlew exists (see docs/STATUS.md).
+on:
+  pull_request:
+    paths: ["engine/**"]
+  push:
+    branches: [main]
+    paths: ["engine/**"]
+
+jobs:
+  engine:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Skip until the Gradle wrapper exists
+        id: check
+        run: |
+          if [ -x engine/gradlew ]; then echo "present=true" >> "$GITHUB_OUTPUT"; else echo "present=false" >> "$GITHUB_OUTPUT"; fi
+      - uses: actions/setup-java@v4
+        if: steps.check.outputs.present == 'true'
+        with:
+          distribution: temurin
+          java-version: "17"
+      - uses: android-actions/setup-android@v3
+        if: steps.check.outputs.present == 'true'
+      - name: Lint and test
+        if: steps.check.outputs.present == 'true'
+        working-directory: engine
+        run: |
+          ./gradlew ktlintCheck detekt
+          ./gradlew test

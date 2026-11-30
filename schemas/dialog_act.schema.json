@@ -1,0 +1,28 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/mineirojau2/caso-aberto/schemas/dialog_act.schema.json",
+  "title": "DialogAct",
+  "description": "What a character communicates, before it becomes a sentence (Annex B). Version 0.1.",
+  "type": "object",
+  "required": ["schema_version", "speaker", "act", "about_fact", "content", "is_lie", "emotion", "max_words"],
+  "properties": {
+    "schema_version": { "const": "0.1" },
+    "speaker": { "type": "string" },
+    "act": { "enum": ["reveal", "omit", "deflect", "deny", "get_angry", "concede"] },
+    "about_fact": { "type": ["string", "null"] },
+    "content": { "type": "string" },
+    "is_lie": { "type": "boolean" },
+    "emotion": {
+      "type": "object",
+      "required": ["label", "intensity"],
+      "properties": {
+        "label": { "enum": ["neutral", "nervous", "angry", "calm", "sad", "amused"] },
+        "intensity": { "type": "number", "minimum": 0, "maximum": 1 }
+      },
+      "additionalProperties": false
+    },
+    "style_hints": { "type": "array", "items": { "type": "string" } },
+    "max_words": { "type": "integer", "minimum": 1, "maximum": 200 }
+  },
+  "additionalProperties": false
+}

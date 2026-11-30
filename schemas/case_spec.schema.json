@@ -1,0 +1,106 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/mineirojau2/caso-aberto/schemas/case_spec.schema.json",
+  "title": "CaseSpec",
+  "description": "Full structure of a generated case (see CLAUDE.md, section 6 and Annex A). Version 0.1.",
+  "type": "object",
+  "required": ["schema_version", "seed", "template", "setting", "victim_or_target", "culprit", "characters", "timeline", "facts", "planned_lies", "clues", "solution_path"],
+  "properties": {
+    "schema_version": { "const": "0.1" },
+    "seed": { "type": "integer", "minimum": 0 },
+    "template": { "enum": ["theft", "sabotage", "disappearance"] },
+    "setting": {
+      "type": "object",
+      "required": ["place", "era", "rooms"],
+      "properties": {
+        "place": { "type": "string", "minLength": 1 },
+        "era": { "type": "string" },
+        "rooms": { "type": "array", "items": { "type": "string" }, "minItems": 1 }
+      },
+      "additionalProperties": false
+    },
+    "victim_or_target": {
+      "type": "object",
+      "required": ["type", "name", "owner"],
+      "properties": {
+        "type": { "enum": ["object", "person", "place"] },
+        "name": { "type": "string", "minLength": 1 },
+        "owner": { "type": "string" }
+      },
+      "additionalProperties": false
+    },
+    "culprit": { "type": "string" },
+    "characters": {
+      "type": "array",
+      "minItems": 3,
+      "maxItems": 5,
+      "items": {
+        "type": "object",
+        "required": ["id", "role", "secret", "motive"],
+        "properties": {
+          "id": { "type": "string" },
+          "role": { "type": "string" },
+          "secret": { "type": ["string", "null"] },
+          "motive": { "type": ["string", "null"] }
+        },
+        "additionalProperties": false
+      }
+    },
+    "timeline": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["t", "who", "where", "action"],
+        "properties": {
+          "t": { "type": "string", "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$" },
+          "who": { "type": "string" },
+          "where": { "type": "string" },
+          "action": { "type": "string" }
+        },
+        "additionalProperties": false
+      }
+    },
+    "facts": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id", "statement", "known_by", "discoverable_via"],
+        "properties": {
+          "id": { "type": "string" },
+          "statement": { "type": "string" },
+          "known_by": { "type": "array", "items": { "type": "string" } },
+          "discoverable_via": { "type": "array", "items": { "type": "string" } }
+        },
+        "additionalProperties": false
+      }
+    },
+    "planned_lies": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["by", "about", "reason"],
+        "properties": {
+          "by": { "type": "string" },
+          "about": { "type": "string" },
+          "reason": { "type": "string" }
+        },
+        "additionalProperties": false
+      }
+    },
+    "clues": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id", "where", "supports"],
+        "properties": {
+          "id": { "type": "string" },
+          "where": { "type": "string" },
+          "supports": { "type": "array", "items": { "type": "string" } }
+        },
+        "additionalProperties": false
+      }
+    },
+    "solution_path": { "type": "array", "items": { "type": "string" }, "minItems": 1 }
+  },
+  "additionalProperties": false
+}

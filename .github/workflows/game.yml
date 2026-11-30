@@ -1,0 +1,30 @@
+name: game
+
+# Flutter app. Runs once game/pubspec.yaml exists (see docs/STATUS.md).
+on:
+  pull_request:
+    paths: ["game/**"]
+  push:
+    branches: [main]
+    paths: ["game/**"]
+
+jobs:
+  game:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check for pubspec
+        id: check
+        run: |
+          if [ -f game/pubspec.yaml ]; then echo "present=true" >> "$GITHUB_OUTPUT"; else echo "present=false" >> "$GITHUB_OUTPUT"; fi
+      - uses: subosito/flutter-action@v2
+        if: steps.check.outputs.present == 'true'
+        with:
+          channel: stable
+      - name: Analyze and test
+        if: steps.check.outputs.present == 'true'
+        working-directory: game
+        run: |
+          flutter pub get
+          flutter analyze
+          flutter test

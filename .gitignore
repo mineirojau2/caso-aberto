@@ -1,0 +1,37 @@
+# Data and models are versioned with DVC, never with Git
+data/
+models/
+
+# Secrets and signing
+.env
+*.jks
+*.keystore
+key.properties
+local.properties
+
+# Android and Gradle
+.gradle/
+build/
+engine/**/build/
+engine/.cxx/
+.idea/
+*.iml
+
+# Flutter and Dart
+game/.dart_tool/
+game/build/
+game/.flutter-plugins
+game/.flutter-plugins-dependencies
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+*.egg-info/
+
+# OS
+.DS_Store
+Thumbs.db

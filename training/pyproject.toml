@@ -1,0 +1,34 @@
+[project]
+name = "caso-aberto-training"
+version = "0.1.0"
+description = "Training, evaluation and data tooling for the Imaginarium engine and the Caso Aberto game."
+requires-python = ">=3.11"
+dependencies = [
+    "jsonschema==4.26.0",
+]
+
+[dependency-groups]
+dev = [
+    "pytest==9.1.1",
+    "ruff==0.8.6",
+    "mypy==1.13.0",
+    "types-jsonschema==4.26.0.20261006",
+]
+
+[build-system]
+requires = ["setuptools>=69"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools.packages.find]
+include = ["caso_training*"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py311"
+
+[tool.mypy]
+strict = true
+files = ["caso_training"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
