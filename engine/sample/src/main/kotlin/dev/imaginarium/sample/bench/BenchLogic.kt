@@ -3,6 +3,11 @@ package dev.imaginarium.sample.bench
 import java.security.MessageDigest
 import java.util.Locale
 
+private const val MIN_START_BATTERY_PCT = 80
+private const val MAX_START_BATTERY_PCT = 90
+private const val NANOS_PER_SECOND = 1_000_000_000.0
+private const val MS_PER_SECOND = 1000.0
+
 /** One reading of the phone state during a bench session. Times are seconds since session start. */
 data class BenchSample(
     val tS: Double,
@@ -13,16 +18,26 @@ data class BenchSample(
 )
 
 /** An event the engine reports: end of speech or first audio, with the turn number. */
-data class BenchMarker(val tS: Double, val event: String, val turn: Int?)
+data class BenchMarker(
+    val tS: Double,
+    val event: String,
+    val turn: Int?,
+)
 
 /** Perceived latency of one turn, in milliseconds. */
-data class BenchLatency(val turn: Int, val latencyMs: Double)
+data class BenchLatency(
+    val turn: Int,
+    val latencyMs: Double,
+)
 
 /** Start conditions of CLAUDE.md section 9: battery 80 to 90 percent and not charging. */
 object BenchProtocol {
-    fun startProblems(batteryPct: Int, charging: Boolean): List<String> {
+    fun startProblems(
+        batteryPct: Int,
+        charging: Boolean,
+    ): List<String> {
         val problems = mutableListOf<String>()
-        if (batteryPct !in 80..90) {
+        if (batteryPct !in MIN_START_BATTERY_PCT..MAX_START_BATTERY_PCT) {
             problems += "battery is $batteryPct%, the protocol needs 80 to 90%"
         }
         if (charging) {
@@ -33,15 +48,21 @@ object BenchProtocol {
 }
 
 /** Collects samples and markers. The clock is injected so the logic runs on the JVM in tests. */
-class BenchRecorder(private val nowNanos: () -> Long, private val startNanos: Long) {
+class BenchRecorder(
+    private val nowNanos: () -> Long,
+    private val startNanos: Long,
+) {
     val samples = mutableListOf<BenchSample>()
     val markers = mutableListOf<BenchMarker>()
 
-    fun elapsedS(): Double = (nowNanos() - startNanos) / 1_000_000_000.0
+    fun elapsedS(): Double = (nowNanos() - startNanos) / NANOS_PER_SECOND
 
     /** Called from the engine's threads, so access is synchronized. */
     @Synchronized
-    fun mark(event: String, turn: Int? = null) {
+    fun mark(
+        event: String,
+        turn: Int? = null,
+    ) {
         markers += BenchMarker(elapsedS(), event, turn)
     }
 
@@ -59,34 +80,40 @@ fun pairLatencies(markers: List<BenchMarker>): List<BenchLatency> {
         val turn = marker.turn ?: continue
         when (marker.event) {
             "end_of_speech" -> pending[turn] = marker.tS
-            "first_audio" -> pending.remove(turn)?.let { started ->
-                out += BenchLatency(turn, (marker.tS - started) * 1000.0)
-            }
+            "first_audio" ->
+                pending.remove(turn)?.let { started ->
+                    out += BenchLatency(turn, (marker.tS - started) * MS_PER_SECOND)
+                }
         }
     }
     return out
 }
 
-fun sha256Hex(bytes: ByteArray): String =
-    MessageDigest.getInstance("SHA-256").digest(bytes).joinToString("") { "%02x".format(it) }
+fun sha256Hex(bytes: ByteArray): String {
+    val digest = MessageDigest.getInstance("SHA-256").digest(bytes)
+    return digest.joinToString("") { "%02x".format(it) }
+}
 
 /** Fixed-point number for JSON, always with a dot, whatever the phone's locale. */
-fun jsonNumber(value: Double, decimals: Int): String =
-    String.format(Locale.ROOT, "%.${decimals}f", value)
+fun jsonNumber(
+    value: Double,
+    decimals: Int,
+): String = String.format(Locale.ROOT, "%.${decimals}f", value)
 
 /** Quotes a string for JSON. Only what JSON requires is escaped. */
-fun jsonString(text: String): String = buildString {
-    append('"')
-    for (c in text) {
-        when {
-            c == '"' -> append("\\\"")
-            c == '\\' -> append("\\\\")
-            c == '\n' -> append("\\n")
-            c == '\r' -> append("\\r")
-            c == '\t' -> append("\\t")
-            c < ' ' -> append(String.format(Locale.ROOT, "\\u%04x", c.code))
-            else -> append(c)
+fun jsonString(text: String): String =
+    buildString {
+        append('"')
+        for (c in text) {
+            when {
+                c == '"' -> append("\\\"")
+                c == '\\' -> append("\\\\")
+                c == '\n' -> append("\\n")
+                c == '\r' -> append("\\r")
+                c == '\t' -> append("\\t")
+                c < ' ' -> append(String.format(Locale.ROOT, "\\u%04x", c.code))
+                else -> append(c)
+            }
         }
+        append('"')
     }
-    append('"')
-}

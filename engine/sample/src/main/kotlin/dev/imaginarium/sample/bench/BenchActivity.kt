@@ -1,7 +1,7 @@
 package dev.imaginarium.sample.bench
 
-import android.app.ActivityManager
 import android.app.Activity
+import android.app.ActivityManager
 import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
@@ -48,20 +48,21 @@ class BenchActivity : Activity() {
     private var deviations: List<String> = emptyList()
     private var lastFile: File? = null
 
-    private val tick = object : Runnable {
-        override fun run() {
-            val rec = recorder ?: return
-            rec.samples += readSample(rec.elapsedS())
-            val durationS = scenario.getInt("duration_s")
-            if (rec.elapsedS() >= durationS) {
-                finish(completed = true)
-                return
+    private val tick =
+        object : Runnable {
+            override fun run() {
+                val rec = recorder ?: return
+                rec.samples += readSample(rec.elapsedS())
+                val durationS = scenario.getInt("duration_s")
+                if (rec.elapsedS() >= durationS) {
+                    finish(completed = true)
+                    return
+                }
+                val left = durationS - rec.elapsedS().toInt()
+                status.text = "Sessão em andamento. Faltam $left s. Não use outros apps."
+                handler.postDelayed(this, SAMPLE_INTERVAL_MS)
             }
-            val left = durationS - rec.elapsedS().toInt()
-            status.text = "Sessão em andamento. Faltam $left s. Não use outros apps."
-            handler.postDelayed(this, SAMPLE_INTERVAL_MS)
         }
-    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -72,7 +73,8 @@ class BenchActivity : Activity() {
         exportButton = findViewById(R.id.bench_export)
 
         val battery = readBattery()
-        status.text = "Cenário ${scenario.getString("id")}, ${scenario.getInt("duration_s") / 60} min.\n" +
+        val minutes = scenario.getInt("duration_s") / SECONDS_PER_MINUTE
+        status.text = "Cenário ${scenario.getString("id")}, $minutes min.\n" +
             "Bateria agora: ${battery.pct}%, carregando: ${battery.charging}.\n" +
             "Antes de iniciar: modo avião, brilho fixo, sem outros apps, 10 min em repouso."
         startButton.setOnClickListener { startSession() }
@@ -115,30 +117,34 @@ class BenchActivity : Activity() {
         recorder = null
 
         val info = appInfo()
-        val meta = BenchExportMeta(
-            packageName = packageName,
-            versionName = info.first,
-            versionCode = info.second,
-            buildType = BuildConfig.BUILD_TYPE,
-            gitCommit = BuildConfig.GIT_COMMIT,
-            deviceModel = Build.MODEL,
-            android = Build.VERSION.RELEASE,
-            sdk = Build.VERSION.SDK_INT,
-            chip = chipName(),
-            ramGb = ramGb(),
-            scenarioId = scenario.getString("id"),
-            scenarioSha256 = sha256Hex(scenarioBytes),
-            scenarioDurationS = scenario.getInt("duration_s"),
-            startedUtc = startedUtc,
-            durationS = rec.elapsedS(),
-            completed = completed,
-            batteryStartPct = batteryStart,
-            chargingAtStart = chargingStart,
-            deviations = deviations,
-        )
+        val meta =
+            BenchExportMeta(
+                packageName = packageName,
+                versionName = info.first,
+                versionCode = info.second,
+                buildType = BuildConfig.BUILD_TYPE,
+                gitCommit = BuildConfig.GIT_COMMIT,
+                deviceModel = Build.MODEL,
+                android = Build.VERSION.RELEASE,
+                sdk = Build.VERSION.SDK_INT,
+                chip = chipName(),
+                ramGb = ramGb(),
+                scenarioId = scenario.getString("id"),
+                scenarioSha256 = sha256Hex(scenarioBytes),
+                scenarioDurationS = scenario.getInt("duration_s"),
+                startedUtc = startedUtc,
+                durationS = rec.elapsedS(),
+                completed = completed,
+                batteryStartPct = batteryStart,
+                chargingAtStart = chargingStart,
+                deviations = deviations,
+            )
         val json = buildExportJson(meta, rec.snapshotSamples(), rec.snapshotMarkers())
-        val stamp = DateTimeFormatter.ofPattern("yyyyMMdd'T'HHmmss'Z'").withZone(ZoneOffset.UTC)
-            .format(Instant.now())
+        val stamp =
+            DateTimeFormatter
+                .ofPattern("yyyyMMdd'T'HHmmss'Z'")
+                .withZone(ZoneOffset.UTC)
+                .format(Instant.now())
         val file = File(File(filesDir, "bench").apply { mkdirs() }, "caso-bench_$stamp.json")
         file.writeText(json, Charsets.UTF_8)
         lastFile = file
@@ -152,11 +158,12 @@ class BenchActivity : Activity() {
     private fun exportLast() {
         val file = lastFile ?: return
         val uri = FileProvider.getUriForFile(this, "$packageName.benchfiles", file)
-        val send = Intent(Intent.ACTION_SEND).apply {
-            type = "application/json"
-            putExtra(Intent.EXTRA_STREAM, uri)
-            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-        }
+        val send =
+            Intent(Intent.ACTION_SEND).apply {
+                type = "application/json"
+                putExtra(Intent.EXTRA_STREAM, uri)
+                addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+            }
         startActivity(Intent.createChooser(send, "Enviar arquivo da bancada"))
     }
 
@@ -173,19 +180,24 @@ class BenchActivity : Activity() {
         )
     }
 
-    private data class BatteryReading(val pct: Int, val tempC: Double, val charging: Boolean)
+    private data class BatteryReading(
+        val pct: Int,
+        val tempC: Double,
+        val charging: Boolean,
+    )
 
     private fun readBattery(): BatteryReading {
         val intent = registerReceiver(null, IntentFilter(Intent.ACTION_BATTERY_CHANGED))
         val level = intent?.getIntExtra(BatteryManager.EXTRA_LEVEL, -1) ?: -1
-        val scale = intent?.getIntExtra(BatteryManager.EXTRA_SCALE, 100) ?: 100
+        val scale = intent?.getIntExtra(BatteryManager.EXTRA_SCALE, PERCENT) ?: PERCENT
         val batteryStatus = intent?.getIntExtra(BatteryManager.EXTRA_STATUS, -1) ?: -1
         val tenths = intent?.getIntExtra(BatteryManager.EXTRA_TEMPERATURE, 0) ?: 0
         return BatteryReading(
-            pct = if (level < 0 || scale <= 0) -1 else level * 100 / scale,
-            tempC = tenths / 10.0,
-            charging = batteryStatus == BatteryManager.BATTERY_STATUS_CHARGING ||
-                batteryStatus == BatteryManager.BATTERY_STATUS_FULL,
+            pct = if (level < 0 || scale <= 0) -1 else level * PERCENT / scale,
+            tempC = tenths / TENTHS_PER_DEGREE,
+            charging =
+                batteryStatus == BatteryManager.BATTERY_STATUS_CHARGING ||
+                    batteryStatus == BatteryManager.BATTERY_STATUS_FULL,
         )
     }
 
@@ -195,16 +207,23 @@ class BenchActivity : Activity() {
         return Pair(info.versionName ?: "unknown", info.versionCode)
     }
 
-    private fun chipName(): String =
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) Build.SOC_MODEL else Build.HARDWARE
+    private fun chipName(): String {
+        val newer = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
+        return if (newer) Build.SOC_MODEL else Build.HARDWARE
+    }
 
     private fun ramGb(): Double {
         val info = ActivityManager.MemoryInfo()
         (getSystemService(Context.ACTIVITY_SERVICE) as ActivityManager).getMemoryInfo(info)
-        return Math.round(info.totalMem / 1024.0 / 1024.0 / 1024.0 * 10) / 10.0
+        return Math.round(info.totalMem / BYTES_PER_GIB * GB_ROUNDING) / GB_ROUNDING
     }
 
     companion object {
         private const val SAMPLE_INTERVAL_MS = 10_000L
+        private const val SECONDS_PER_MINUTE = 60
+        private const val PERCENT = 100
+        private const val TENTHS_PER_DEGREE = 10.0
+        private const val BYTES_PER_GIB = 1024.0 * 1024.0 * 1024.0
+        private const val GB_ROUNDING = 10.0
     }
 }
