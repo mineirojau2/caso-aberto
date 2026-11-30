@@ -1,12 +1,19 @@
 # Caso Aberto / Imaginarium monorepo. Run `make help` for the list of targets.
 #
 # Android (engine, sample) and Flutter (game) targets need the toolchain on the
-# developer machine: Android SDK + NDK, JDK 17 and Flutter stable. They fail
-# with a clear message if the tool is missing; nothing is installed silently.
+# developer machine: Android SDK + NDK, JDK 17 and Flutter stable. A missing
+# tool makes the target fail; nothing is installed silently.
 
 PYTHON ?= python3
 UV ?= uv
 TRAINING := training
+
+# Windows runs make through cmd.exe, which cannot run ./gradlew or shell tests like [ -x ... ].
+ifeq ($(OS),Windows_NT)
+GRADLEW := gradlew.bat
+else
+GRADLEW := ./gradlew
+endif
 
 .PHONY: help setup lint test build-android bench training-setup game-setup game-lint game-test engine-lint engine-test
 
@@ -38,24 +45,19 @@ training-test:
 	cd $(TRAINING) && $(UV) run pytest
 
 engine-lint:
-	@if [ -x engine/gradlew ]; then cd engine && ./gradlew ktlintCheck detekt; \
-	else echo "engine-lint: skipped (engine/gradlew not present yet, see docs/STATUS.md)"; fi
+	cd engine && $(GRADLEW) ktlintCheck detekt
 
 engine-test:
-	@if [ -x engine/gradlew ]; then cd engine && ./gradlew test; \
-	else echo "engine-test: skipped (engine/gradlew not present yet, see docs/STATUS.md)"; fi
+	cd engine && $(GRADLEW) test
 
 game-lint:
-	@if [ -f game/pubspec.yaml ]; then cd game && flutter analyze; \
-	else echo "game-lint: skipped (game/pubspec.yaml not present yet, see docs/STATUS.md)"; fi
+	cd game && flutter analyze
 
 game-test:
-	@if [ -f game/pubspec.yaml ]; then cd game && flutter test; \
-	else echo "game-test: skipped (game/pubspec.yaml not present yet, see docs/STATUS.md)"; fi
+	cd game && flutter test
 
 build-android:
-	@if [ -x engine/gradlew ]; then cd engine && ./gradlew assembleRelease; \
-	else echo "build-android: needs engine/gradlew (Android SDK and NDK on this machine)"; exit 1; fi
+	cd engine && $(GRADLEW) assembleDebug
 
 bench:
 	@echo "bench: not implemented until Phase 1 (needs a physical device, see docs/device_lab.md)"; exit 1
