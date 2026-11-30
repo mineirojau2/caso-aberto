@@ -3,6 +3,7 @@
   python -m caso_bench devices
   python -m caso_bench check  [--serial S]
   python -m caso_bench run    --scenario FILE --repetitions 3 [--serial S]
+  python -m caso_bench import FILE [FILE ...]     (session files exported by the app, no adb)
 
 `run` needs the app under test: BENCH_PACKAGE and BENCH_ACTIVITY environment
 variables, or --package and --activity. See docs/device_lab.md.
@@ -25,6 +26,7 @@ from typing import Any
 from .adb import Adb, AdbError
 from .parsers import Device, ParseError, parse_adb_devices, parse_battery, parse_mem_total_kb
 from .report import write_rep, write_series
+from .export import check_scenario_hash, load_export
 from .session import check_start_conditions, run_session
 
 BENCH_DIR = Path(__file__).resolve().parent.parent
@@ -200,6 +202,41 @@ def cmd_run(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_import(args: argparse.Namespace) -> int:
+    scenario_path = Path(args.scenario)
+    _, scenario_sha = load_scenario(scenario_path)
+    sessions = [load_export(Path(f)) for f in args.files]
+    for imported in sessions:
+        check_scenario_hash(imported, scenario_sha)
+        for problem in imported.problems:
+            log(f"WARNING {imported.path.name}: {problem}")
+    models = {(s.meta["device_model"], s.meta["commit"]) for s in sessions}
+    if len(models) > 1:
+        raise BenchError(f"files come from different devices or builds: {sorted(models)}")
+    first = sessions[0].meta
+    started = datetime.now(timezone.utc)
+    stamp = started.strftime("%Y%m%dT%H%M%SZ")
+    series_dir = Path(args.out) / (
+        f"{stamp}_{slug(first['device_model'])}_{slug(first['scenario_id'])}_SELF_REPORTED"
+    )
+    reps: list[dict[str, Any]] = []
+    meta: dict[str, Any] = {
+        **first,
+        "imported_utc": started.isoformat(timespec="seconds"),
+        "files": [s.path.name for s in sessions],
+        "deviations": sorted({d for s in sessions for d in s.meta["deviations"]}
+                             | {p for s in sessions for p in s.problems}),
+    }
+    for number, imported in enumerate(sessions, start=1):
+        summary = write_rep(series_dir / f"rep_{number:02d}", imported.result, {**imported.meta,
+                            "deviations": meta["deviations"]})
+        log(f"imported {imported.path.name}: {json.dumps(summary)}")
+        reps.append(summary)
+    write_series(series_dir, meta, reps)
+    log(f"results written to {series_dir}")
+    return 0
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(prog="caso_bench", description=__doc__,
                                      formatter_class=argparse.RawDescriptionHelpFormatter)
@@ -210,6 +247,11 @@ def build_parser() -> argparse.ArgumentParser:
 
     p_check = sub.add_parser("check", help="show device profile and protocol start conditions")
     p_check.add_argument("--serial")
+
+    p_import = sub.add_parser("import", help="summarize session files exported by the app (no adb)")
+    p_import.add_argument("files", nargs="+", help="caso-bench-session JSON files, one per repetition")
+    p_import.add_argument("--scenario", default=str(BENCH_DIR / "scenarios" / "standard_session_v1.json"))
+    p_import.add_argument("--out", default=str(DEFAULT_RESULTS))
 
     p_run = sub.add_parser("run", help="run the standard session on a physical device")
     p_run.add_argument("--serial")
@@ -229,7 +271,7 @@ def build_parser() -> argparse.ArgumentParser:
 
 def main(argv: list[str] | None = None) -> int:
     args = build_parser().parse_args(argv)
-    handlers = {"devices": cmd_devices, "check": cmd_check, "run": cmd_run}
+    handlers = {"devices": cmd_devices, "check": cmd_check, "run": cmd_run, "import": cmd_import}
     try:
         return handlers[args.command](args)
     except (BenchError, AdbError, ParseError, OSError, json.JSONDecodeError) as exc:

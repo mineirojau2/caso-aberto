@@ -64,10 +64,17 @@ def write_series(series_dir: Path, meta: dict[str, Any], reps: list[dict[str, An
     """Write the series summary: median, p90 and deviation over repetitions."""
     series_dir.mkdir(parents=True, exist_ok=True)
     metrics = ["peak_pss_mb", "battery_drop_pct", "max_temp_c", "latency_median_ms", "latency_p90_ms"]
+    if meta.get("source") == "app_self_report":
+        status = (
+            "**Status: SELF_REPORTED.** The app measured itself (PSS, battery, latency) in bench mode. "
+            "Nothing was measured from outside the phone. Not reviewed."
+        )
+    else:
+        status = "**Status:** raw measurement from a physical device. Not reviewed."
     lines = [
         "# Bench series summary",
         "",
-        "**Status:** raw measurement from a physical device. Not reviewed.",
+        status,
         "",
         f"- Date (UTC): {meta.get('started_utc')}",
         f"- Commit: {meta.get('commit')}",

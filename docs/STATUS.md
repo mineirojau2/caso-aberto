@@ -1,32 +1,35 @@
 # Status
 
-**Current phase:** 1 (measurement bench and runtime choice), in progress on branch `phase-1-bench`. Phase 0 is merged into `main` (PR #6).
+**Current phase:** 1 (measurement bench and runtime choice). PR #7 (bench and measurement plan) is merged into `main`. The no-USB path is on branch `phase-1-no-adb`, with its PR open to `main`, not merged.
 
-Phase 1 is not finished. The bench code and its unit tests are done. The device measurements, the spikes and the ADRs for the runtimes wait for the reference devices (see below). The founder reviews the phase before Phase 2 (CLAUDE.md, rule 11).
+Phase 1 is not finished. The founder cannot enable USB debugging, so the default path is the app's bench mode with a file export (ADR 0003). The device measurements, the spikes and the runtime ADRs are still pending.
 
 ## Phase 1 checklist (CLAUDE.md, section 8)
 
 | Item | State | Evidence |
 | --- | --- | --- |
-| Bench in `bench/`: install, run scenarios, latency, PSS, battery, temperature, CSV and Markdown | done (code); not run on a device | `bench/caso_bench/`, `make bench-test` (13 unit tests pass) |
-| `make bench` works for real (no stub) | done; fails with a clear message without a device | `make bench` exits with the adb error or the missing-device message |
-| Standard session protocol documented | done (draft scenario) | `docs/device_lab.md`, `bench/scenarios/standard_session_v1.json` (DRAFT, founder to review) |
-| Metric definitions | done | `docs/metrics.md` |
-| Spikes for each candidate (LLM, STT, VAD, TTS) on the reference devices | pending: plan only | `docs/spikes.md` |
-| Comparison table with real results and ADRs for each choice | pending: devices and spikes | ADR 0002 (proposed) |
-| Memory and latency budget per module and device | done as a plan; to validate | `docs/budget.md` (not measured) |
+| Bench in `bench/`: adb path (optional) and file import (default) | done (code); not run on a phone | `bench/caso_bench/` (`run`, `import`); `make bench-test` (21 tests pass) |
+| `make bench` runs the adb path for real | done; fails with a clear message without a device | `make bench` |
+| App bench mode: protocol checks, PSS, battery, temperature, export file | written, not compiled here (no Android SDK in the working container) | `engine/sample/src/main/kotlin/dev/imaginarium/sample/bench/`, unit tests in `engine/sample/src/test`; the CI `engine` job and the new `apk` job compile them on GitHub |
+| Scenario shared by the app and the bench | done; a test checks that the app's asset equals the bench file | `bench/scenarios/standard_session_v1.json`, `engine/sample/src/main/assets/bench/` |
+| Debug APK for hand installs | written; CI job `apk` produces the artifact | `.github/workflows/engine.yml` |
+| Engine calls `BenchHooks` for latency | pending: the engine has no pipeline yet | `engine/sample` has no speech path |
+| Measurements on a phone | pending: founder installs the APK and runs 3 sessions | `docs/device_lab.md` |
+| Spikes for each candidate | pending: plan only | `docs/spikes.md` |
+| Runtime ADRs with real results | pending: need measurements and spikes | ADR 0002 (proposed) |
+| Memory and latency budget | plan, to validate | `docs/budget.md` (not measured) |
 
 ## Pending from the founder
 
-1. **Connect the Redmi to the PC** with USB debugging on, accept the prompt, and run `adb devices`. Then `cd bench && python -m caso_bench check` shows the device profile. Send me the output so I can fill `docs/device_lab.md`.
-2. **Confirm the Redmi's RAM** (8 GB is assumed in the table). Buy or name the entry (4 GB) and top devices.
-3. **Review the draft standard session** in `bench/scenarios/standard_session_v1.json`: the player turns and whether the audio is injected or played through a speaker.
-4. **Name the app under test** for bench mode (package and activity). The app `engine/sample` must implement the bench contract in `docs/device_lab.md` before a run is possible. Until then, `make bench` can only check the device, not measure the app.
-5. **Set the `main` branch protection** in GitHub if it is still missing (from Phase 0).
+1. Install the debug APK from the `apk` job of the `engine` workflow (or build it) and open **Modo bancada**.
+2. Run the standard session 3 times with the protocol, export each file and send them to the PC. The PC runs `python -m caso_bench import <files>`.
+3. Confirm the `SELF_REPORTED` mark (ADR 0003 and the PR review).
+4. Review the draft scenario in `bench/scenarios/standard_session_v1.json`.
+5. Tell me whether the engine should start the latency hooks next, as the speech pipeline is still missing.
 
 ## Notes from Phase 1
 
-- The bench uses only the Python standard library, so it runs without `uv`.
-- `make test` runs the bench unit tests after the training tests. `make test` also runs the Gradle tests, which need the Android toolchain on the PC.
-- Model versions are not recorded by the bench yet. They must be added to the app contract before the first real report.
-- Raw bench output is in `bench/results/` and is not committed.
+- The bench uses only the Python standard library.
+- The Kotlin code in the sample app was written without an Android toolchain in the working container. Its compile and unit tests run only in CI, so check the first CI run before trusting it.
+- Model versions are not recorded yet. They must be added to the app's file before any real report.
+- Raw output goes to `bench/results/` and is not committed.
