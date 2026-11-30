@@ -33,7 +33,8 @@ sealed interface VadEvent {
 class VadStateMachine(
     private val params: VadParams = VadParams(),
 ) {
-    private var inSpeech = false
+    var inSpeech = false
+        private set
     private var candidateFrames = 0
     private var candidateStart = 0L
     private var silenceFrames = 0
