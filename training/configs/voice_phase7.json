@@ -1,0 +1,52 @@
+{
+  "schema_version": "0.1",
+  "neutral": { "rate": 1.0, "pause_ms": 150, "pitch_shift": 0.0, "hesitation": 0.0 },
+  "emotions": {
+    "neutral": { "rate": 1.0, "pause_ms": 150, "pitch_shift": 0.0, "hesitation": 0.0 },
+    "nervous": { "rate": 1.12, "pause_ms": 320, "pitch_shift": 1.5, "hesitation": 0.45 },
+    "angry": { "rate": 1.2, "pause_ms": 120, "pitch_shift": 2.5, "hesitation": 0.1 },
+    "calm": { "rate": 0.92, "pause_ms": 260, "pitch_shift": -0.5, "hesitation": 0.0 },
+    "sad": { "rate": 0.85, "pause_ms": 400, "pitch_shift": -2.0, "hesitation": 0.2 },
+    "amused": { "rate": 1.05, "pause_ms": 180, "pitch_shift": 1.0, "hesitation": 0.0 }
+  },
+  "acts": {
+    "reveal": { "rate_delta": 0.0, "pause_ms_delta": 0, "hesitation_delta": -0.1 },
+    "omit": { "rate_delta": 0.0, "pause_ms_delta": 180, "hesitation_delta": 0.1 },
+    "deflect": { "rate_delta": 0.05, "pause_ms_delta": 120, "hesitation_delta": 0.15 },
+    "deny": { "rate_delta": 0.0, "pause_ms_delta": 200, "hesitation_delta": 0.1 },
+    "get_angry": { "rate_delta": 0.08, "pause_ms_delta": -80, "hesitation_delta": 0.0 },
+    "concede": { "rate_delta": -0.08, "pause_ms_delta": 250, "hesitation_delta": 0.1 }
+  },
+  "characters": {
+    "seu_ary": {
+      "voice_id": "pt-br-m1",
+      "tells": {
+        "enabled": true,
+        "active_acts": ["deflect", "get_angry"],
+        "active_emotions": ["angry"],
+        "min_intensity": 0.4,
+        "pause_before_ms": 0,
+        "hesitation_gain": 0.0,
+        "rate_gain": 0.1,
+        "pitch_shift": 1.0
+      }
+    },
+    "celia": {
+      "voice_id": "pt-br-f1",
+      "tells": {
+        "enabled": true,
+        "active_acts": ["deny"],
+        "active_emotions": ["nervous"],
+        "min_intensity": 0.3,
+        "pause_before_ms": 150,
+        "hesitation_gain": 0.2,
+        "rate_gain": -0.05,
+        "pitch_shift": 0.8
+      }
+    },
+    "lurdes": {
+      "voice_id": "pt-br-f2",
+      "tells": { "enabled": false }
+    }
+  }
+}

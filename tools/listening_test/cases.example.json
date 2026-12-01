@@ -1,0 +1,26 @@
+[
+  {
+    "case_id": "caso01_celia_cozinha",
+    "character": "celia",
+    "character_label": "Célia",
+    "text": "Estava na cozinha, lavando a louça. Não vi ninguém no jardim.",
+    "policy": {"schema_version": "0.1", "act": "deny", "emotion": "nervous", "intensity": 0.7},
+    "is_lie": true
+  },
+  {
+    "case_id": "caso01_lurdes_porta",
+    "character": "lurdes",
+    "character_label": "Dona Lurdes",
+    "text": "Eu tranquei a porta da frente às dez, como sempre.",
+    "policy": {"schema_version": "0.1", "act": "reveal", "emotion": "calm", "intensity": 0.4},
+    "is_lie": false
+  },
+  {
+    "case_id": "caso01_ary_quarto",
+    "character": "seu_ary",
+    "character_label": "Seu Ary",
+    "text": "Eu? Não, eu só passei pelo corredor. Já disse isso.",
+    "policy": {"schema_version": "0.1", "act": "get_angry", "emotion": "angry", "intensity": 0.8},
+    "is_lie": true
+  }
+]

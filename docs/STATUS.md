@@ -65,3 +65,24 @@ Status: implemented and tested on simulated games. Not on-device. The branch is 
 | On-device learning in the app, memory, time, battery on a phone | pending: needs a physical device | |
 
 Reproduce: `cd training && python -m caso_training.mind.evaluate` (about 15 s on the container CPU).
+
+## Phase 7: voice (in progress, PR not merged)
+
+Branch `claude/project-thread-fh2rcu`. Decision record: `docs/decisions/0009-voice-prosody-and-listening-kit.md`.
+
+| Item | State | Evidence |
+| --- | --- | --- |
+| `PolicyAction` to `ProsodySpec` mapping, deterministic, with clamping to the contract | done, tested | `training/caso_training/prosody.py`, `training/tests/test_prosody.py` |
+| Numbers in configuration, validated by a schema | done | `training/configs/voice_phase7.json`, `schemas/voice_config.schema.json` |
+| Per-character vocal tells, configurable and deterministic | done, tested | `training/configs/voice_phase7.json` (`characters`) |
+| Sentence-level segment planning for streaming synthesis | done, tested | `prosody.plan_segments` |
+| Listening kit: blinded plan, offline volunteer form (pt-BR), analysis against the private key | done, tested; form checked in headless Chromium with no network calls | `tools/listening_test/`, `training/caso_training/listening.py`, `training/tests/test_listening.py` |
+| Piper adapter | written, **not run** against a voice model (the pipeline spike voice is not in the repository) | `tools/listening_test/piper_backend.py` |
+
+Not done, and why:
+
+- **No listening scores.** No volunteer has rated anything. The kit is ready to apply later.
+- **No audio generated yet.** Needs the Piper voice file (`pt_BR-cadu-medium` from the spike), then `kit.py synthesize`.
+- **Pitch is not rendered.** Piper has no pitch control. `pitch_shift` is in the spec and recorded in the manifest as not rendered. A method needs a decision.
+- **Licences.** Piper and espeak-ng are GPL (see ADR 0004 and `docs/third_party.md`). Used internally only, as the founder decided on 2026-12-01. Nothing from Piper ships.
+- **Optional emotion fine-tuning** (Phase 7, if time allows) is not started.
