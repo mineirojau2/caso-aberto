@@ -33,6 +33,7 @@ Phase 1 is not finished. The founder cannot enable USB debugging, so the default
 - The Kotlin code in the sample app was written without an Android toolchain in the working container. Its compile and unit tests run only in CI, so check the first CI run before trusting it.
 - Model versions are not recorded yet. They must be added to the app's file before any real report.
 - Raw output goes to `bench/results/` and is not committed.
+- Emulator CI (`.github/workflows/emulator.yml`): the pipeline app (`engine/spike-pipeline-android`) runs `PipelineEmulatorTest` on an x86_64 emulator (API 34). Models are downloaded in the job, checked by sha256 and cached, never committed. Every result line is marked `EMULATOR`. These are functional checks, not measurements: no timing or memory number from the emulator is a result. The first run is pending on this PR; it has not been run yet.
 
 ## Phase 3 (Mundo), CLAUDE.md section 8
 

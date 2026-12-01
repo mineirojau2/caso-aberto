@@ -5,6 +5,11 @@ plugins {
 
 // First conversation pipeline: speech -> whisper -> Qwen -> Piper, all in one app process.
 // Internal use only: the Piper voice and espeak-ng are GPL-3.0 (see docs/third_party.md).
+// ABIs of the native libraries. Phones use arm64-v8a (the default). The CI emulator job passes
+// -Pimaginarium.abis=x86_64 so the same code runs on an x86_64 emulator; never a measurement.
+val imaginariumAbis: List<String> =
+    (findProperty("imaginarium.abis") as String? ?: "arm64-v8a").split(",").map { it.trim() }
+
 android {
     namespace = "dev.imaginarium.spike.pipeline"
     compileSdk = 35
@@ -15,8 +20,9 @@ android {
         targetSdk = 35
         versionCode = 1
         versionName = "0.1.0"
+        testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         ndk {
-            abiFilters += "arm64-v8a"
+            abiFilters += imaginariumAbis
         }
     }
 
@@ -50,6 +56,10 @@ android {
 }
 
 dependencies {
+    androidTestImplementation("androidx.test:runner:1.6.2")
+    androidTestImplementation("androidx.test:core:1.6.1")
+    androidTestImplementation("androidx.test.ext:junit:1.2.1")
+    androidTestImplementation("junit:junit:4.13.2")
     implementation(project(":pipeline-llm-native"))
     implementation(project(":pipeline-stt-native"))
     implementation(project(":pipeline-tts-native"))
