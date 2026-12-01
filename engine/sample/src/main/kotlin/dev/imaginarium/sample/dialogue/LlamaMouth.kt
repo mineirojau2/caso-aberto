@@ -41,7 +41,7 @@ class LlamaMouth private constructor(private var handle: Long) : Mouth {
                     LoadResult.Loaded(LlamaMouth(handle))
                 }
             } catch (error: LinkageError) {
-            // Missing native library (for example an x86_64 emulator): the control Boca is used instead.
+                // Missing native library (for example an x86_64 emulator): the control Boca is used instead.
                 LoadResult.Unavailable("biblioteca nativa indisponível: ${error.message}")
             }
     }
