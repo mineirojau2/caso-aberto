@@ -1,0 +1,19 @@
+{
+  "label": "FULL RUN",
+  "count": 10000,
+  "base_seed": 0,
+  "passed": 10000,
+  "pass_rate": 1.0,
+  "pass_target": 0.95,
+  "meets_target": true,
+  "templates": {
+    "sabotage": 3234,
+    "theft": 3413,
+    "disappearance": 3353
+  },
+  "cases_failing_code": {},
+  "failure_events_by_code": {},
+  "first_failing_seeds": {},
+  "seconds": 11.62,
+  "python": "3.13.18"
+}

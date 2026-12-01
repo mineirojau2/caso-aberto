@@ -975,6 +975,12 @@ abstract class AppLocalizations {
   /// In pt, this message translates to:
   /// **'Dados insuficientes para descrever a adaptação ainda.'**
   String get profileAdaptationEmpty;
+
+  /// No description provided for @settingsEngine.
+  ///
+  /// In pt, this message translates to:
+  /// **'Motor'**
+  String get settingsEngine;
 }
 
 class _AppLocalizationsDelegate

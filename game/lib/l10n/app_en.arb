@@ -145,5 +145,6 @@
   "modelMouth": "Mouth (lines)",
   "modelVoice": "Voice (synthesis)",
   "interrogateAudioReply": "Audio reply. Tap to read.",
-  "profileAdaptationEmpty": "Not enough data yet to describe how they adapt."
+  "profileAdaptationEmpty": "Not enough data yet to describe how they adapt.",
+  "settingsEngine": "Engine"
 }

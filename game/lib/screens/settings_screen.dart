@@ -1,7 +1,13 @@
-import 'package:material_ui/material_ui.dart';
+// TEMPORARY: silences deprecated_member_use for this file only. The analyzer suggests
+// package:material_ui, whose license is not yet recorded (CLAUDE.md, rule 4). Remove this
+// line and switch the import once the license is recorded in docs/third_party.md.
+// ignore_for_file: deprecated_member_use
+
+import 'package:flutter/material.dart';
 
 import '../app/app_services.dart';
 import '../app/app_settings.dart';
+import '../engine_bridge.dart';
 import '../engine/game_engine.dart';
 
 import '../l10n/app_localizations.dart';
@@ -96,6 +102,15 @@ class SettingsScreen extends StatelessWidget {
                 ),
                 const SizedBox(height: 24),
                 _SectionTitle(l10n.settingsSectionDevice),
+                FutureBuilder<String>(
+                  future: EngineBridge().hello(),
+                  builder: (context, snapshot) => ListTile(
+                    contentPadding: EdgeInsets.zero,
+                    title: Text(l10n.settingsEngine),
+                    subtitle: Text(snapshot.data ?? '…'),
+                  ),
+                ),
+                const SizedBox(height: 8),
                 DropdownButtonFormField<PerformanceProfile>(
                   initialValue: settings.performanceProfile,
                   decoration: InputDecoration(

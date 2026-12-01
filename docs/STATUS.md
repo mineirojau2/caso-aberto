@@ -1,21 +1,23 @@
 # Status
 
-**Current phase:** 0 (foundation), in progress, not yet approved by the founder. Phase 9 UI was started early on request, on a scripted engine; see below.
+**Current phase:** 1 (measurement bench and runtime choice). PR #7 (bench and measurement plan) is merged into `main`. The no-USB path is on branch `phase-1-no-adb`, with its PR open to `main`, not merged.
 
-## Phase 0 checklist (CLAUDE.md, section 8)
+Phase 1 is not finished. The founder cannot enable USB debugging, so the default path is the app's bench mode with a file export (ADR 0003). The device measurements, the spikes and the runtime ADRs are still pending.
+
+## Phase 1 checklist (CLAUDE.md, section 8)
 
 | Item | State | Evidence |
 | --- | --- | --- |
-| Folder structure (section 7) | done | this commit |
-| Python project (`training/`) compiles, lints and tests | done in container | `pytest` output in the PR |
-| Schemas of section 6, v0.1, with validation tests | done | `schemas/`, `training/tests/test_contracts.py` |
-| `Makefile` with setup, lint, test, build-android, bench | done | `make help` |
-| GitHub Actions for Python, Kotlin/C++ and Flutter | done (Kotlin and Flutter jobs skip until their projects exist) | `.github/workflows/` |
-| `docs/` initial files | done | `docs/` |
-| Android `engine/` (library + `sample`) compiles | **pending**: needs Android SDK, NDK and JDK 17 on the PC | |
-| Flutter `game/` compiles | **pending**: needs Flutter stable on the PC | |
-| C++ NDK "hello" called from Kotlin and Flutter | **pending**: needs NDK | |
-| `sample` app runs on a physical device | **pending**: needs a physical Android device | |
+| Bench in `bench/`: adb path (optional) and file import (default) | done (code); not run on a phone | `bench/caso_bench/` (`run`, `import`); `make bench-test` (21 tests pass) |
+| `make bench` runs the adb path for real | done; fails with a clear message without a device | `make bench` |
+| App bench mode: protocol checks, PSS, battery, temperature, export file | written, not compiled here (no Android SDK in the working container) | `engine/sample/src/main/kotlin/dev/imaginarium/sample/bench/`, unit tests in `engine/sample/src/test`; the CI `engine` job and the new `apk` job compile them on GitHub |
+| Scenario shared by the app and the bench | done; a test checks that the app's asset equals the bench file | `bench/scenarios/standard_session_v1.json`, `engine/sample/src/main/assets/bench/` |
+| Debug APK for hand installs | written; CI job `apk` produces the artifact | `.github/workflows/engine.yml` |
+| Engine calls `BenchHooks` for latency | pending: the engine has no pipeline yet | `engine/sample` has no speech path |
+| Measurements on a phone | pending: founder installs the APK and runs one valid VAD spike session (the spike alone, per the founder's change of 2026-12-01; the standard protocol still asks for 3 repetitions, CLAUDE.md section 9) | `docs/device_lab.md` |
+| Spikes for each candidate | pending: plan only | `docs/spikes.md` |
+| Runtime ADRs with real results | drafts with one-run spike evidence, none chosen: speech synthesis, speech recognition (misses the latency target), language model | ADR 0002 (proposed); `docs/decisions/0004`, `0005`, `0006` (proposed) |
+| Memory and latency budget | plan, with one-run spike numbers beside the targets; memory not measured | `docs/budget.md` |
 
 ## Phase 9 (game UI), built ahead of the engine
 
@@ -23,11 +25,103 @@
 | --- | --- | --- |
 | Nine screens (CLAUDE.md phase 9) on a scripted engine behind `GameEngine` | done in container | `game/lib/screens/`, ADR 0002 |
 | pt-BR, en, es strings; loading, empty and error states | done in container | `game/lib/l10n/*.arb` |
-| `flutter analyze` and `flutter test` (31 tests) | done in container | `game/test/` |
+| `flutter analyze` and `flutter test` (31 game tests plus the engine bridge tests) | done in container | `game/test/` |
 | Run on a device, screen reader pass, performance | **pending**: needs an Android device | `docs/demo.md` |
-| Real engine behind `GameEngine` (Pigeon or FFI) | **pending**: depends on phases 1 to 8 | |
+| Real engine behind `GameEngine` (Pigeon or FFI, through `EngineBridge`) | **pending**: depends on phases 1 to 8 | |
 
-## Open decisions for the founder
+## Pending from the founder
 
-- Branch for this phase: CLAUDE.md asks for `phase-0-foundation`. This work is on `claude/project-thread-jex82b` because the session is set up that way.
-- `main` branch protection: not configured yet. Changing it needs the founder's approval (rule 10).
+1. Install the debug APK from the `apk` job of the `engine` workflow (or build it) and open **Modo bancada**.
+2. Run the standard session 3 times with the protocol, export each file and send them to the PC. The PC runs `python -m caso_bench import <files>`.
+3. Confirm the `SELF_REPORTED` mark (ADR 0003 and the PR review).
+4. Review the draft scenario in `bench/scenarios/standard_session_v1.json`.
+5. Tell me whether the engine should start the latency hooks next, as the speech pipeline is still missing.
+
+## Notes from Phase 1
+
+- The bench uses only the Python standard library.
+- The Kotlin code in the sample app was written without an Android toolchain in the working container. Its compile and unit tests run only in CI, so check the first CI run before trusting it.
+- Model versions are not recorded yet. They must be added to the app's file before any real report.
+- Raw output goes to `bench/results/` and is not committed.
+- Emulator CI (`.github/workflows/emulator.yml`): the pipeline app (`engine/spike-pipeline-android`) runs `PipelineEmulatorTest` on an x86_64 emulator (API 34). Models are downloaded in the job, checked by sha256 and cached, never committed. Every result line is marked `EMULATOR`. These are functional checks, not measurements: no timing or memory number from the emulator is a result. The first run is pending on this PR; it has not been run yet.
+
+## Phase 3 (Mundo), CLAUDE.md section 8
+
+PR #40 (`claude/project-thread-urc3fn`), not merged. Details in `docs/world.md`.
+
+| Item | State | Evidence |
+| --- | --- | --- |
+| Symbolic generator of CaseSpec from a seed (theft, sabotage, disappearance) | done | `training/caso_training/world/generator.py` |
+| Verifier: schema, possible timeline, single culprit, solvability by discoverable clues | done | `world/verifier.py`, `world/solver.py` |
+| Truth table and fiscal API | done | `world/truth.py`, `world/fiscal.py` |
+| Difficulty control (suspects, false clues, lies) | done (ranges only; not calibrated with players) | `world/config.py` |
+| Property-based and mutation tests | done, 45 tests pass | `training/tests/test_world_*.py` |
+| 10,000-case batch, pass rate and failure reasons | done: FULL RUN, 10000 of 10000 passed, 0 failures | `training/reports/world_batch_10000_FULL_RUN.md` |
+| Pass rate of at least 95% | met, but by construction; the verifier is tested by mutations | same report |
+
+Open for the founder: approve Fase 3 and decide whether the 100% pass rate needs a harder generator before Fase 4. Hypothesis (MPL-2.0) is a dev-only dependency; see `docs/third_party.md`.
+
+## Phase 6: mind policy and simulated detectives
+
+Status: implemented and tested on simulated games. Not on-device. The branch is `claude/project-thread-norlls`, with its PR to `main` open and not merged.
+
+| Item | State | Evidence |
+| --- | --- | --- |
+| BeliefState tracker, accuracy test on simulated games with known truth | done | `training/tests/test_mind.py`, `training/caso_training/mind/belief.py` |
+| Five simulated detective styles | done | `training/caso_training/mind/detectives.py` |
+| Small policy network (DialogAct, emotion, intensity), JSON export | done | `training/caso_training/mind/policy.py`, `training/reports/SYNTHETIC_SAMPLE_policy_v0.1.json` |
+| Offline RL loop with reward: not caught too early, case not impossible, target win rate | done | `training/caso_training/mind/rl.py`, `docs/decisions/0008-mind-policy-and-simulation.md` |
+| Real run with fixed seeds, report | done on the stub case (first pass, SYNTHETIC_SAMPLE) and on generated cases (second pass, PR on `claude/project-thread-iuyv0h`) | `training/reports/SYNTHETIC_SAMPLE_phase6_report.md`, `training/reports/SYNTHETIC_SAMPLE_phase6gen_test_report.md`, ADR 0011 |
+| Case from the Phase 3 generator | done: verified, bucketed by type and difficulty, disjoint train/val/test seeds | `training/caso_training/mind/cases.py` |
+| Win rate per style near 0.5 | **not met**: learned mean 0.47 on the test pool, per-style spread 0.55 (agressivo 0.25, focado_horarios 0.80) | `SYNTHETIC_SAMPLE_phase6gen_test_report.md` |
+| On-device learning in the app, memory, time, battery on a phone | pending: needs a physical device | |
+
+Reproduce: `cd training && python -m caso_training.mind.evaluate --split test` (about 20 s on the container CPU). The stub-case run is in git history (before the stub was removed); its report is kept as SYNTHETIC_SAMPLE_phase6_report.md.
+
+## Phase 4 checklist (CLAUDE.md section 8, see ADR 0009)
+
+| Item | State | Evidence |
+| --- | --- | --- |
+| DialogAct schema (0.1) and rule-based Mente | done | `training/caso_training/dialogue/policy_rules.py`, tests in `training/tests/test_dialogue.py` |
+| Boca v0 (Qwen2.5-0.5B-Instruct, chat format, structured prompt) | done in Python, fp32 on CPU; quantized runtime not compared | `dialogue/boca.py`, ADR 0009 |
+| Text loop Mundo -> Mente -> Boca -> fiscal, TurnRecord per turn | done in Python | `dialogue/loop.py` |
+| Automatic metrics (fidelity, persona, contradictions, length, latency) | done, lexical proxies only | `dialogue/metrics.py`, `training/reports/SAMPLE_phase4_*` |
+| LLM judge (development only), validated by hand sample | **pending**: judge not built or run; hand sample not reviewed | `training/reports/SAMPLE_phase4_hand_review_pending.csv` |
+| Full case played in text on the Android `sample` app | **pending**: not started; needs the phone and the Android toolchain | |
+| Device latency, memory, battery for Boca v0 | **pending**: no physical device run | |
+
+## Phase 7: voice (in progress, PR not merged)
+
+Branch `claude/project-thread-fh2rcu`. Decision record: `docs/decisions/0010-voice-prosody-and-listening-kit.md`.
+
+| Item | State | Evidence |
+| --- | --- | --- |
+| `PolicyAction` to `ProsodySpec` mapping, deterministic, with clamping to the contract | done, tested | `training/caso_training/prosody.py`, `training/tests/test_prosody.py` |
+| Numbers in configuration, validated by a schema | done | `training/configs/voice_phase7.json`, `schemas/voice_config.schema.json` |
+| Per-character vocal tells, configurable and deterministic | done, tested | `training/configs/voice_phase7.json` (`characters`) |
+| Sentence-level segment planning for streaming synthesis | done, tested | `prosody.plan_segments` |
+| Listening kit: blinded plan, offline volunteer form (pt-BR), analysis against the private key | done, tested; form checked in headless Chromium with no network calls | `tools/listening_test/`, `training/caso_training/listening.py`, `training/tests/test_listening.py` |
+| Piper adapter | written, **not run** against a voice model (the pipeline spike voice is not in the repository) | `tools/listening_test/piper_backend.py` |
+
+Not done, and why:
+
+- **No listening scores.** No volunteer has rated anything. The kit is ready to apply later.
+- **No audio generated yet.** Needs the Piper voice file (`pt_BR-cadu-medium` from the spike), then `kit.py synthesize`.
+- **Pitch is not rendered.** Piper has no pitch control. `pitch_shift` is in the spec and recorded in the manifest as not rendered. A method needs a decision.
+- **Licences.** Piper and espeak-ng are GPL (see ADR 0004 and `docs/third_party.md`). Used internally only, as the founder decided on 2026-12-01. Nothing from Piper ships.
+- **Optional emotion fine-tuning** (Phase 7, if time allows) is not started.
+
+## Phase 2: recorder, question script and WER tooling (in progress, PR not merged)
+
+Branch `claude/project-thread-ro9j8k`, based on `main`. Decision record: `docs/decisions/0012-stt-test-set-and-wer.md`.
+
+| Item | State | Evidence |
+| --- | --- | --- |
+| 300-question pt-BR script, deterministic, names and places from the Phase 3 generator | done, tested | `tools/recorder/prompts/perguntas_pt_br_v1.json`, `training/caso_training/stt/script.py` |
+| Recorder CLI: consent by version and hash, volunteer code, metadata, WAV checks, manifest | done, tested with generated WAV files | `tools/recorder/`, `training/caso_training/stt/recorder.py` |
+| Live microphone capture (`record`) | written, **not run** (no microphone in the build container) | `tools/recorder/recorder.py` |
+| WER evaluator: command-based engines, bootstrap intervals, paired difference to a same-size generic baseline | done, tested with a fake engine | `training/caso_training/stt/wer.py`, `evaluate.py`, `training/stt_eval/README.md` |
+| WER numbers on real recordings | **pending**: no recordings yet | |
+| STT latency on the bench | pending (needs device) | |
+
+Next: recordings by the founder and volunteers (`tools/recorder`), then the first real WER run. Model choice stays with Phase 1 ADRs.

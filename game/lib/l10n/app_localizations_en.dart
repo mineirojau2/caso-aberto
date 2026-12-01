@@ -500,4 +500,7 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get profileAdaptationEmpty =>
       'Not enough data yet to describe how they adapt.';
+
+  @override
+  String get settingsEngine => 'Engine';
 }

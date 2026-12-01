@@ -1,8 +1,8 @@
 name: caso_aberto
-description: "Caso Aberto: investigation game on the Imaginariun engine (Phase 9, UI with scripted engine)."
+description: Caso Aberto, a detective game with voice characters running on the Imaginarium engine.
 # The following line prevents the package from being accidentally published to
 # pub.dev using `flutter pub publish`. This is preferred for private packages.
-publish_to: 'none' # Remove this line if you wish to publish to pub.dev
+publish_to: "none" # Remove this line if you wish to publish to pub.dev
 
 # The following defines the version and build number for your application.
 # A version number is three numbers separated by dots, like 1.2.43
@@ -28,13 +28,11 @@ environment:
 # the latest version available on pub.dev. To see which dependencies have newer
 # versions available, run `flutter pub outdated`.
 dependencies:
-  cupertino_ui: ^1.1.7
   flutter:
     sdk: flutter
   flutter_localizations:
     sdk: flutter
   intl: ^0.20.3
-  material_ui: ^1.12.0
 
 
 dev_dependencies:

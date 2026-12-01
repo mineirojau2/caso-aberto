@@ -145,5 +145,6 @@
   "modelMouth": "Boca (frases)",
   "modelVoice": "Voz (síntesis)",
   "interrogateAudioReply": "Respuesta en audio. Toca para leer.",
-  "profileAdaptationEmpty": "Aún no hay datos suficientes para describir la adaptación."
+  "profileAdaptationEmpty": "Aún no hay datos suficientes para describir la adaptación.",
+  "settingsEngine": "Motor"
 }

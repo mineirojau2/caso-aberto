@@ -502,4 +502,7 @@ class AppLocalizationsPt extends AppLocalizations {
   @override
   String get profileAdaptationEmpty =>
       'Dados insuficientes para descrever a adaptação ainda.';
+
+  @override
+  String get settingsEngine => 'Motor';
 }

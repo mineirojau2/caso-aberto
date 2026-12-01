@@ -1,4 +1,9 @@
-import 'package:material_ui/material_ui.dart';
+// TEMPORARY: silences deprecated_member_use for this file only. The analyzer suggests
+// package:material_ui, whose license is not yet recorded (CLAUDE.md, rule 4). Remove this
+// line and switch the import once the license is recorded in docs/third_party.md.
+// ignore_for_file: deprecated_member_use
+
+import 'package:flutter/material.dart';
 
 /// Dark, low-glare mystery palette. Text pairs meet WCAG AA contrast (4.5:1).
 ThemeData casoTheme(Brightness brightness) {
