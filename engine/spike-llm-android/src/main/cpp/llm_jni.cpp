@@ -64,6 +64,10 @@ std::string generate(llama_model* model, const std::string& prompt, int max_toke
         if (n > 0) {
             reply.append(piece, static_cast<size_t>(n));
         }
+        // Stop at the end of the first sentence (or a line break): the spike measures one answer.
+        if (reply.find_first_of(".!?\n") != std::string::npos) {
+            break;
+        }
         if (llama_decode(ctx, llama_batch_get_one(const_cast<llama_token*>(&id), 1)) != 0) {
             break;
         }

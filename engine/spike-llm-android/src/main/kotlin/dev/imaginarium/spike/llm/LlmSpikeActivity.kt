@@ -1,6 +1,8 @@
 package dev.imaginarium.spike.llm
 
 import android.app.Activity
+import android.content.Context
+import android.os.BatteryManager
 import android.os.Bundle
 import android.widget.Button
 import android.widget.LinearLayout
@@ -13,7 +15,8 @@ import java.security.MessageDigest
 /**
  * Phase 1 spike, Android. Downloads the pinned Qwen2.5-0.5B-Instruct Q4_K_M model once
  * (about 491 MB, with a notice on screen), checks its sha256, loads it with llama.cpp and
- * answers one Portuguese question. Timings are device numbers only when run on a phone.
+ * answers one Portuguese question. The answer stops at the end of the first sentence.
+ * The screen shows load time, generation time and battery before and after each question.
  */
 class LlmSpikeActivity : Activity() {
     private lateinit var status: TextView
@@ -69,10 +72,10 @@ class LlmSpikeActivity : Activity() {
         downloadButton.isEnabled = false
         status.text = "Baixando modelo..."
         Thread {
-            val result = runCatching { fetchAndVerify() }
+            val outcome = runCatching { fetchAndVerify() }
             runOnUiThread {
                 status.text =
-                    result.fold(
+                    outcome.fold(
                         onSuccess = { "Modelo baixado e verificado" },
                         onFailure = { "Falha no download: ${it.message}" },
                     )
@@ -103,14 +106,14 @@ class LlmSpikeActivity : Activity() {
     private fun askModel() {
         askButton.isEnabled = false
         reply.text = "Pensando..."
+        val batteryBefore = batteryPercent()
         Thread {
-            val started = System.nanoTime()
-            val answer = runCatching { answer() }
-            val elapsedMs = (System.nanoTime() - started) / NANOS_PER_MS
+            val outcome = runCatching { answer() }
+            val batteryAfter = batteryPercent()
             runOnUiThread {
                 reply.text =
-                    answer.fold(
-                        onSuccess = { "$it\n\n[tempo total: $elapsedMs ms, aparelho]" },
+                    outcome.fold(
+                        onSuccess = { report(it, batteryBefore, batteryAfter) },
                         onFailure = { "Erro: ${it.message}" },
                     )
                 askButton.isEnabled = true
@@ -118,16 +121,43 @@ class LlmSpikeActivity : Activity() {
         }.start()
     }
 
-    private fun answer(): String {
+    private fun report(
+        answer: Answer,
+        batteryBefore: Int,
+        batteryAfter: Int,
+    ): String =
+        "${answer.text}\n\n" +
+            "[carga do modelo: ${answer.loadMs} ms (0 = já carregado)]\n" +
+            "[geração: ${answer.generateMs} ms]\n" +
+            "[bateria: $batteryBefore% -> $batteryAfter%, aparelho]"
+
+    private fun answer(): Answer {
+        var loadMs = 0L
         val current =
-            handle ?: LlmBridge.nativeLoad(modelFile.absolutePath).takeIf { it != 0L }
-                ?: error("modelo não carregou")
-        handle = current
+            handle ?: run {
+                val started = System.nanoTime()
+                val loaded = LlmBridge.nativeLoad(modelFile.absolutePath)
+                loadMs = (System.nanoTime() - started) / NANOS_PER_MS
+                loaded.takeIf { it != 0L }?.also { handle = it } ?: error("modelo não carregou")
+            }
+        val started = System.nanoTime()
         val bytes = LlmBridge.nativeGenerate(current, PROMPT, MAX_TOKENS)
-        return String(bytes, Charsets.UTF_8)
+        val generateMs = (System.nanoTime() - started) / NANOS_PER_MS
+        return Answer(String(bytes, Charsets.UTF_8), loadMs, generateMs)
+    }
+
+    private fun batteryPercent(): Int {
+        val manager = getSystemService(Context.BATTERY_SERVICE) as BatteryManager
+        return manager.getIntProperty(BatteryManager.BATTERY_PROPERTY_CAPACITY)
     }
 
     private fun dp(value: Int): Int = (value * resources.displayMetrics.density).toInt()
+
+    private data class Answer(
+        val text: String,
+        val loadMs: Long,
+        val generateMs: Long,
+    )
 
     private companion object {
         const val MODEL_NAME = "qwen2.5-0.5b-instruct-q4_k_m.gguf"
