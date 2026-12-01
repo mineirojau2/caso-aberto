@@ -44,8 +44,8 @@ android {
     // installs over the previous one (Android refuses an update signed by a different key).
     // It signs internal test builds only; it is not a release key.
     signingConfigs {
-        create("ttsSpikeTest") {
-            storeFile = file("ci/tts-spike-debug.p12")
+        create("imaginariumTest") {
+            storeFile = rootProject.file("ci/imaginarium-test-debug.p12")
             storePassword = "imaginarium-tts-debug"
             keyAlias = "tts-spike-debug"
             keyPassword = "imaginarium-tts-debug"
@@ -55,7 +55,7 @@ android {
 
     buildTypes {
         debug {
-            signingConfig = signingConfigs.getByName("ttsSpikeTest")
+            signingConfig = signingConfigs.getByName("imaginariumTest")
         }
         release {
             isMinifyEnabled = false
