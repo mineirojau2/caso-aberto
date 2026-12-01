@@ -22,6 +22,8 @@ class SttSpikeActivity : Activity() {
     private lateinit var result: TextView
     private lateinit var downloadButton: Button
     private lateinit var transcribeButton: Button
+    private lateinit var q5Button: Button
+    private lateinit var measureButton: Button
 
     private val modelFile: File by lazy { File(filesDir, MODEL_NAME) }
     private var handle: Long? = null
@@ -46,10 +48,42 @@ class SttSpikeActivity : Activity() {
                 text = "Transcrever o áudio de teste"
                 setOnClickListener { transcribe() }
             }
-        layout.addView(status)
-        layout.addView(downloadButton)
-        layout.addView(transcribeButton)
-        layout.addView(result)
+        q5Button =
+            Button(this).apply {
+                text = "Baixar modelo q5_1 (60 MB, para comparar)"
+                setOnClickListener {
+                    isEnabled = false
+                    status.text = "Baixando modelo q5_1..."
+                    Thread {
+                        val outcome = runCatching { SttTuning.fetchQuantized(this@SttSpikeActivity.filesDir) }
+                        this@SttSpikeActivity.runOnUiThread {
+                            status.text =
+                                outcome.fold(
+                                    onSuccess = { "Modelo q5_1 verificado" },
+                                    onFailure = { "Falha: ${it.message}" },
+                                )
+                            refreshState()
+                        }
+                    }.start()
+                }
+            }
+        measureButton =
+            Button(this).apply {
+                text = "Medir 5 configurações (3x cada)"
+                setOnClickListener {
+                    isEnabled = false
+                    transcribeButton.isEnabled = false
+                    result.text = "Medindo... (cerca de 2 minutos, não feche o app)"
+                    Thread {
+                        val outcome = runCatching { SttTuning.runAll(this@SttSpikeActivity) }
+                        this@SttSpikeActivity.runOnUiThread {
+                            result.text = outcome.fold(onSuccess = { it }, onFailure = { "Erro: ${it.message}" })
+                            refreshState()
+                        }
+                    }.start()
+                }
+            }
+        listOf(status, downloadButton, q5Button, transcribeButton, measureButton, result).forEach(layout::addView)
         setContentView(layout)
         refreshState()
     }
@@ -65,6 +99,9 @@ class SttSpikeActivity : Activity() {
         status.text = if (ready) "Modelo pronto (${modelFile.name})" else "Modelo ainda não baixado"
         downloadButton.isEnabled = !ready
         transcribeButton.isEnabled = ready
+        val quantReady = SttTuning.quantReady(filesDir)
+        q5Button.isEnabled = !quantReady
+        measureButton.isEnabled = ready && quantReady
     }
 
     private fun downloadModel() {
