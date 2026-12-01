@@ -56,13 +56,13 @@ class ConversationPipeline(
         val sttStart = System.nanoTime()
         val transcript = String(SttBridge.nativeTranscribe(sttHandle, speech, "pt"), Charsets.UTF_8).trim()
         val sttMs = millisSince(sttStart)
-        if (transcript.isEmpty()) {
+        if (!containsSpeech(transcript)) {
             return Turn(transcript, "", FloatArray(0), 0, loadMs, sttMs, 0, 0)
         }
 
         val llmStart = System.nanoTime()
         val replyBytes = LlmBridge.nativeGenerate(llmHandle, promptFor(transcript), MAX_TOKENS)
-        val reply = String(replyBytes, Charsets.UTF_8).trim()
+        val reply = String(replyBytes, Charsets.UTF_8).trim().replace(LABEL_PREFIX, "").trim()
         val llmMs = millisSince(llmStart)
 
         val ttsStart = System.nanoTime()
@@ -100,13 +100,25 @@ class ConversationPipeline(
         return millisSince(started)
     }
 
-    private fun promptFor(transcript: String): String = PROMPT_PREFIX + transcript
+    /** Qwen2.5-Instruct expects its chat template; without it the model echoes and answers oddly. */
+    private fun promptFor(transcript: String): String =
+        "<|im_start|>system\n$SYSTEM_PROMPT<|im_end|>\n<|im_start|>user\n$transcript<|im_end|>\n<|im_start|>assistant\n"
 
     private fun millisSince(startedNanos: Long): Long = (System.nanoTime() - startedNanos) / NANOS_PER_MS
 
     private companion object {
         const val MAX_TOKENS = 60
-        const val PROMPT_PREFIX = "Responda em português, em uma ou duas frases curtas. Pergunta: "
+        const val SYSTEM_PROMPT =
+            "Você é um assistente que responde em português, em uma ou duas frases curtas. " +
+                "Nunca use colchetes, marcadores ou nomes entre colchetes. " +
+                "Se não entender a pergunta, diga que não entendeu."
+        val LABEL_PREFIX = Regex("^(resposta:\\s*)+", RegexOption.IGNORE_CASE)
+        val NON_SPEECH = Regex("\\[[^\\]]*]|\\([^)]*\\)|\\*[^*]*\\*")
+        const val MIN_LETTERS = 3
+
+        /** Whisper writes "[Música]" or "(ruído)" for sound without speech; those are not a question. */
+        fun containsSpeech(text: String): Boolean = text.replace(NON_SPEECH, " ").count { it.isLetter() } >= MIN_LETTERS
+
         const val NANOS_PER_MS = 1_000_000L
     }
 }
