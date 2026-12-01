@@ -19,6 +19,16 @@ Phase 1 is not finished. The founder cannot enable USB debugging, so the default
 | Runtime ADRs with real results | drafts with one-run spike evidence, none chosen: speech synthesis, speech recognition (misses the latency target), language model | ADR 0002 (proposed); `docs/decisions/0004`, `0005`, `0006` (proposed) |
 | Memory and latency budget | plan, with one-run spike numbers beside the targets; memory not measured | `docs/budget.md` |
 
+## Phase 9 (game UI), built ahead of the engine
+
+| Item | State | Evidence |
+| --- | --- | --- |
+| Nine screens (CLAUDE.md phase 9) on a scripted engine behind `GameEngine` | done in container | `game/lib/screens/`, ADR 0002 |
+| pt-BR, en, es strings; loading, empty and error states | done in container | `game/lib/l10n/*.arb` |
+| `flutter analyze` and `flutter test` (31 game tests plus the engine bridge tests) | done in container | `game/test/` |
+| Run on a device, screen reader pass, performance | **pending**: needs an Android device | `docs/demo.md` |
+| Real engine behind `GameEngine` (Pigeon or FFI, through `EngineBridge`) | **pending**: depends on phases 1 to 8 | |
+
 ## Pending from the founder
 
 1. Install the debug APK from the `apk` job of the `engine` workflow (or build it) and open **Modo bancada**.

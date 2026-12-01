@@ -1,4 +1,4 @@
-package com.example.caso_aberto
+package dev.imaginarium.casoaberto
 
 import dev.imaginarium.game.ImaginariumBridge
 import io.flutter.embedding.android.FlutterActivity
