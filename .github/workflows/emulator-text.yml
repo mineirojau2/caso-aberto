@@ -57,20 +57,8 @@ jobs:
           cores: 4
           disable-animations: true
           emulator-options: -no-window -no-snapshot-save -no-boot-anim -gpu swiftshader_indirect -noaudio -memory 4096
-          script: |
-            set -o pipefail
-            mkdir -p emulator-results
-            adb wait-for-device
-            adb install -r -t engine/sample/build/outputs/apk/debug/sample-debug.apk
-            adb install -r -t engine/sample/build/outputs/apk/androidTest/debug/sample-debug-androidTest.apk
-            adb logcat -c || true
-            adb shell am instrument -w -r \
-              -e class dev.imaginarium.sample.dialogue.DialogueEmulatorTest \
-              dev.imaginarium.sample.test/androidx.test.runner.AndroidJUnitRunner \
-              | tee emulator-results/EMULATOR-instrumentation.txt
-            adb logcat -d -s EMULATOR:I > emulator-results/EMULATOR-logcat.txt || true
-            adb logcat -d -b crash > emulator-results/EMULATOR-crash.txt || true
-            grep -q "^OK (" emulator-results/EMULATOR-instrumentation.txt
+          # One line: the runner runs each script line in its own shell.
+          script: bash engine/ci/run_text_emulator_checks.sh
 
       - name: Summarize EMULATOR results
         if: always()
