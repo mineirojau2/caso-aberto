@@ -54,4 +54,4 @@ jobs:
         working-directory: game
         run: |
           flutter pub get
-          flutter build apk --debug
+          flutter build apk --debug --target-platform android-arm64
