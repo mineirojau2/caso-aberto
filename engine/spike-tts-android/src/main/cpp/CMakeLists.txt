@@ -14,7 +14,7 @@ set(CMAKE_CXX_STANDARD_REQUIRED ON)
 
 include(FetchContent)
 
-# ---- onnxruntime 1.22.0 for Android: headers from the NuGet package, arm64 library from the AAR ----
+# ---- onnxruntime 1.22.0 for Android: headers from the NuGet package, library for ${ANDROID_ABI} from the AAR ----
 # The Gradle dependency com.microsoft.onnxruntime:onnxruntime-android:1.22.0 packages the same
 # library into the APK. The hashes below were checked when this spike was written.
 set(ORT_VERSION "1.22.0")
@@ -32,11 +32,11 @@ file(DOWNLOAD
   EXPECTED_HASH SHA256=d571e63a2329baacb713f441e65ad75284de354db6e1ac435fe4bebbb417986a)
 
 file(ARCHIVE_EXTRACT INPUT "${ORT_AAR}" DESTINATION "${ORT_DIR}/aar"
-  PATTERNS "jni/arm64-v8a/libonnxruntime.so")
+  PATTERNS "jni/${ANDROID_ABI}/libonnxruntime.so")
 file(ARCHIVE_EXTRACT INPUT "${ORT_NUPKG}" DESTINATION "${ORT_DIR}/nuget"
   PATTERNS "build/native/include/*")
 file(COPY "${ORT_DIR}/nuget/build/native/include/" DESTINATION "${ORT_DIR}/include")
-file(COPY "${ORT_DIR}/aar/jni/arm64-v8a/libonnxruntime.so" DESTINATION "${ORT_DIR}/lib")
+file(COPY "${ORT_DIR}/aar/jni/${ANDROID_ABI}/libonnxruntime.so" DESTINATION "${ORT_DIR}/lib")
 set(ONNXRUNTIME_DIR "${ORT_DIR}")
 
 # ---- piper1-gpl (libpiper), pinned. Patched at fetch time for the NDK. ----

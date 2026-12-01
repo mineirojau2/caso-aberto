@@ -101,7 +101,7 @@ class ConversationPipeline(
     }
 
     /** Qwen2.5-Instruct expects its chat template; without it the model echoes and answers oddly. */
-    private fun promptFor(transcript: String): String =
+    internal fun promptFor(transcript: String): String =
         "<|im_start|>system\n$SYSTEM_PROMPT<|im_end|>\n<|im_start|>user\n$transcript<|im_end|>\n<|im_start|>assistant\n"
 
     private fun millisSince(startedNanos: Long): Long = (System.nanoTime() - startedNanos) / NANOS_PER_MS
