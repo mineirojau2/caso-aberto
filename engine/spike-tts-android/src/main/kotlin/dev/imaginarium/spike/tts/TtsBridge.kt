@@ -21,5 +21,8 @@ object TtsBridge {
 
     external fun nativeSampleRate(handle: Long): Int
 
+    /** [first_chunk_us, total_us, chunks] of the last nativeSynthesize call. */
+    external fun nativeLastTiming(handle: Long): LongArray
+
     external fun nativeFree(handle: Long)
 }

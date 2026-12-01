@@ -15,14 +15,15 @@ import java.security.MessageDigest
 /**
  * Phase 1 spike, Android. Downloads the pinned Qwen2.5-0.5B-Instruct Q4_K_M model once
  * (about 491 MB, with a notice on screen), checks its sha256, loads it with llama.cpp and
- * answers one Portuguese question. The answer stops at the end of the first sentence.
- * The screen shows load time, generation time and battery before and after each question.
+ * answers one Portuguese question. "Medir 3x" asks the same question three times and reports,
+ * per run, the generation time and the peak PSS, with the median. Every report names the device.
  */
 class LlmSpikeActivity : Activity() {
     private lateinit var status: TextView
     private lateinit var reply: TextView
     private lateinit var downloadButton: Button
     private lateinit var askButton: Button
+    private lateinit var measureButton: Button
 
     private val modelFile: File by lazy { File(filesDir, MODEL_NAME) }
     private var handle: Long? = null
@@ -47,9 +48,15 @@ class LlmSpikeActivity : Activity() {
                 text = "Perguntar ao modelo"
                 setOnClickListener { askModel() }
             }
+        measureButton =
+            Button(this).apply {
+                text = "Medir 3x (geração e PSS)"
+                setOnClickListener { measure() }
+            }
         layout.addView(status)
         layout.addView(downloadButton)
         layout.addView(askButton)
+        layout.addView(measureButton)
         layout.addView(reply)
         setContentView(layout)
         refreshState()
@@ -66,6 +73,7 @@ class LlmSpikeActivity : Activity() {
         status.text = if (ready) "Modelo pronto (${modelFile.name})" else "Modelo ainda não baixado"
         downloadButton.isEnabled = !ready
         askButton.isEnabled = ready
+        measureButton.isEnabled = ready
     }
 
     private fun downloadModel() {
@@ -105,6 +113,7 @@ class LlmSpikeActivity : Activity() {
 
     private fun askModel() {
         askButton.isEnabled = false
+        measureButton.isEnabled = false
         reply.text = "Pensando..."
         val batteryBefore = batteryPercent()
         Thread {
@@ -113,24 +122,36 @@ class LlmSpikeActivity : Activity() {
             runOnUiThread {
                 reply.text =
                     outcome.fold(
-                        onSuccess = { report(it, batteryBefore, batteryAfter) },
+                        onSuccess = { LlmReport.single(it, batteryBefore, batteryAfter) },
                         onFailure = { "Erro: ${it.message}" },
                     )
                 askButton.isEnabled = true
+                measureButton.isEnabled = true
             }
         }.start()
     }
 
-    private fun report(
-        answer: Answer,
-        batteryBefore: Int,
-        batteryAfter: Int,
-    ): String =
-        "${answer.text}\n\n" +
-            "[carga do modelo: ${answer.loadMs} ms (0 = já carregado)]\n" +
-            "[geração: ${answer.generateMs} ms]\n" +
-            "[bateria: $batteryBefore% -> $batteryAfter%, aparelho]"
+    private fun measure() {
+        askButton.isEnabled = false
+        measureButton.isEnabled = false
+        reply.text = "Medindo 3 repetições..."
+        val batteryBefore = batteryPercent()
+        Thread {
+            val outcome = runCatching { (1..REPEATS).map { answer() } }
+            val batteryAfter = batteryPercent()
+            runOnUiThread {
+                reply.text =
+                    outcome.fold(
+                        onSuccess = { LlmReport.repeats(it, batteryBefore, batteryAfter) },
+                        onFailure = { "Erro: ${it.message}" },
+                    )
+                askButton.isEnabled = true
+                measureButton.isEnabled = true
+            }
+        }.start()
+    }
 
+    /** One question: loads the model on first use, then generates while sampling PSS. */
     private fun answer(): Answer {
         var loadMs = 0L
         val current =
@@ -140,10 +161,16 @@ class LlmSpikeActivity : Activity() {
                 loadMs = (System.nanoTime() - started) / NANOS_PER_MS
                 loaded.takeIf { it != 0L }?.also { handle = it } ?: error("modelo não carregou")
             }
+        val sampler = PssSampler().start()
         val started = System.nanoTime()
-        val bytes = LlmBridge.nativeGenerate(current, PROMPT, MAX_TOKENS)
+        val bytes =
+            try {
+                LlmBridge.nativeGenerate(current, PROMPT, MAX_TOKENS)
+            } finally {
+                sampler.stop()
+            }
         val generateMs = (System.nanoTime() - started) / NANOS_PER_MS
-        return Answer(String(bytes, Charsets.UTF_8), loadMs, generateMs)
+        return Answer(String(bytes, Charsets.UTF_8), loadMs, generateMs, sampler.peakKb)
     }
 
     private fun batteryPercent(): Int {
@@ -153,10 +180,12 @@ class LlmSpikeActivity : Activity() {
 
     private fun dp(value: Int): Int = (value * resources.displayMetrics.density).toInt()
 
-    private data class Answer(
+    /** One answer with its load time (0 after the first run), generation time and PSS peak. */
+    class Answer(
         val text: String,
         val loadMs: Long,
         val generateMs: Long,
+        val peakPssKb: Int,
     )
 
     private companion object {
@@ -169,6 +198,7 @@ class LlmSpikeActivity : Activity() {
         const val BUFFER_BYTES = 1 shl 20
         const val PROMPT = "Responda em português: qual é a capital do Brasil?"
         const val MAX_TOKENS = 40
+        const val REPEATS = 3
         const val PADDING_DP = 16
         const val TEXT_SP = 16f
         const val NANOS_PER_MS = 1_000_000L
