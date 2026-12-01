@@ -29,3 +29,17 @@ Every model, library, voice and dataset must be listed here with source, version
 | Piper pt_BR voice `edresson` (low) | TTS voice (not for commercial use) | low, as of 2026-12-01 | https://huggingface.co/rhasspy/piper-voices/tree/main/pt/pt_BR/edresson/low | NOT FOR COMMERCIAL USE: the base model is the en_US `ryan` voice, trained on RyanSpeech under CC BY-NC-SA 4.0 (NonCommercial). The card's CC BY 4.0 dataset licence does not remove that. Conflict stated to the founder; do not use commercially | no | blocked, not in use |
 
 Candidates for Phase 1 (LLM runtime, STT, TTS) are not listed yet because nothing has been tested. No STT is registered: none may be used until its license is recorded here.
+
+## TTS runtime: Piper and espeak-ng (decision needed before any TTS use)
+
+Checked at source on 2026-12-01:
+
+| Component | Role | Version | Source | License | Commercial use | Status |
+| --- | --- | --- | --- | --- | --- | --- |
+| Piper (current, `OHF-Voice/piper1-gpl`) | TTS runtime candidate | main on 2026-12-01 (not pinned) | https://github.com/OHF-Voice/piper1-gpl | GPL-3.0 (COPYING file at source). The project embeds espeak-ng for phonemisation | conflict: GPL-3.0 may require the app to be GPL if it links Piper | blocked, decision needed |
+| Piper (older, `rhasspy/piper`) | earlier TTS runtime | archived | https://github.com/rhasspy/piper | MIT, Copyright 2022 Michael Hansen (LICENSE file). Development has moved to `OHF-Voice/piper1-gpl` | yes for the old code only | not used |
+| espeak-ng (`espeak-ng/espeak-ng`) | phonemiser linked by Piper | main on 2026-12-01 | https://github.com/espeak-ng/espeak-ng | GPL-3.0 (COPYING file at source) | conflict, same as Piper | blocked, decision needed |
+| Piper pt_BR voices `cadu`, `jeff`, `faber` | voices for the runtime above | medium | https://huggingface.co/rhasspy/piper-voices | see the voice rows in the table above (CC0; `faber` needs Hi-Fi TTS attribution). The licence of the voice does not change the GPL-3.0 runtime | see runtime | blocked with the runtime |
+| Piper pt_BR voice `edresson` | voice | low | https://huggingface.co/rhasspy/piper-voices | NOT FOR COMMERCIAL USE (ryan base, CC BY-NC-SA 4.0). Blocked by the founder | no | blocked |
+
+Question for the founder: the TTS runtime is GPL-3.0 through espeak-ng. Options are to accept GPL-3.0 for the app (the app would then need to be GPL), to find a TTS runtime with a permissive licence (for example Kokoro, which is Apache-2.0, with its own phonemiser, to be checked), or to keep Piper for research only. No TTS spike runs until this is decided.
