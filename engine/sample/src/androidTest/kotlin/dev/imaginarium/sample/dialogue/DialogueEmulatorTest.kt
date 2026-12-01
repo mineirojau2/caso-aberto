@@ -50,7 +50,8 @@ class DialogueEmulatorTest {
     }
 
     private fun askButtons(activity: DialogueActivity): List<Button> =
-        allViews(activity.window.decorView).filterIsInstance<Button>()
+        allViews(activity.window.decorView)
+            .filterIsInstance<Button>()
 
     private fun waitUntil(
         scenario: ActivityScenario<DialogueActivity>,
@@ -68,7 +69,9 @@ class DialogueEmulatorTest {
     }
 
     private fun visibleTexts(root: View): List<String> =
-        allViews(root).filterIsInstance<TextView>().map { it.text.toString() }
+        allViews(root)
+            .filterIsInstance<TextView>()
+            .map { it.text.toString() }
 
     private fun allViews(root: View): List<View> {
         val views = mutableListOf(root)
