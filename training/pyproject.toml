@@ -32,5 +32,9 @@ target-version = "py311"
 strict = true
 files = ["caso_training"]
 
+[[tool.mypy.overrides]]
+module = ["torch", "torch.*", "transformers", "transformers.*"]
+ignore_missing_imports = true
+
 [tool.pytest.ini_options]
 testpaths = ["tests"]
