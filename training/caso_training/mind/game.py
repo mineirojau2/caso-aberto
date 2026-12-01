@@ -41,6 +41,7 @@ FEATURE_NAMES: tuple[str, ...] = (
 FEATURE_DIM = len(FEATURE_NAMES)
 PRESSURE_CAP = 3
 
+
 def _snapshot(view: DetectiveView) -> DetectiveView:
     """A copy of a view, so later actions do not change the history."""
     return DetectiveView(
@@ -127,9 +128,7 @@ class Game:
 
         weights = dict(TrackerConfig().act_weights)
         weights["reveal"] = config.reveal_evidence
-        self.tracker = BeliefTracker(
-            case, self.characters, TrackerConfig(act_weights=weights)
-        )
+        self.tracker = BeliefTracker(case, self.characters, TrackerConfig(act_weights=weights))
         self.learned: set[str] = set()
         self.forgotten: set[str] = set()  # simulated player memory loss, invisible to the tracker
         self.examined: set[str] = set()

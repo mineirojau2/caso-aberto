@@ -83,7 +83,9 @@ def choose_action(style: DetectiveStyle, view: DetectiveView, rng: np.random.Gen
     raise KeyError(f"unknown detective style: {style.name}")
 
 
-MATCH_P = 0.9  # chance a detective of style S makes the action its rule picks (deterministic styles)
+MATCH_P = (
+    0.9  # chance a detective of style S makes the action its rule picks (deterministic styles)
+)
 
 
 def action_likelihood(style_name: str, view: DetectiveView, action: Action) -> float:
