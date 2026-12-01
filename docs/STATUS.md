@@ -74,6 +74,7 @@ Status: implemented and tested on simulated games. Not on-device. The branch is 
 | Real run with fixed seeds, report | done on the stub case (first pass, SYNTHETIC_SAMPLE) and on generated cases (second pass, PR on `claude/project-thread-iuyv0h`) | `training/reports/SYNTHETIC_SAMPLE_phase6_report.md`, `training/reports/SYNTHETIC_SAMPLE_phase6gen_test_report.md`, ADR 0011 |
 | Case from the Phase 3 generator | done: verified, bucketed by type and difficulty, disjoint train/val/test seeds | `training/caso_training/mind/cases.py` |
 | Win rate per style near 0.5 | **not met**: learned mean 0.47 on the test pool, per-style spread 0.55 (agressivo 0.25, focado_horarios 0.80) | `SYNTHETIC_SAMPLE_phase6gen_test_report.md` |
+| Validation search for a smaller per-style spread (ADR 0013) | done: no candidate beat the current configuration on validation, so the test pool was not run again; see `training/reports/SYNTHETIC_SAMPLE_phase6gen_val_grid_v2.csv` | ADR 0013 (proposed) |
 | On-device learning in the app, memory, time, battery on a phone | pending: needs a physical device | |
 
 Reproduce: `cd training && python -m caso_training.mind.evaluate --split test` (about 20 s on the container CPU). The stub-case run is in git history (before the stub was removed); its report is kept as SYNTHETIC_SAMPLE_phase6_report.md.
