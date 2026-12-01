@@ -33,3 +33,19 @@ Phase 1 is not finished. The founder cannot enable USB debugging, so the default
 - The Kotlin code in the sample app was written without an Android toolchain in the working container. Its compile and unit tests run only in CI, so check the first CI run before trusting it.
 - Model versions are not recorded yet. They must be added to the app's file before any real report.
 - Raw output goes to `bench/results/` and is not committed.
+
+## Phase 3 (Mundo), CLAUDE.md section 8
+
+PR #40 (`claude/project-thread-urc3fn`), not merged. Details in `docs/world.md`.
+
+| Item | State | Evidence |
+| --- | --- | --- |
+| Symbolic generator of CaseSpec from a seed (theft, sabotage, disappearance) | done | `training/caso_training/world/generator.py` |
+| Verifier: schema, possible timeline, single culprit, solvability by discoverable clues | done | `world/verifier.py`, `world/solver.py` |
+| Truth table and fiscal API | done | `world/truth.py`, `world/fiscal.py` |
+| Difficulty control (suspects, false clues, lies) | done (ranges only; not calibrated with players) | `world/config.py` |
+| Property-based and mutation tests | done, 45 tests pass | `training/tests/test_world_*.py` |
+| 10,000-case batch, pass rate and failure reasons | done: FULL RUN, 10000 of 10000 passed, 0 failures | `training/reports/world_batch_10000_FULL_RUN.md` |
+| Pass rate of at least 95% | met, but by construction; the verifier is tested by mutations | same report |
+
+Open for the founder: approve Fase 3 and decide whether the 100% pass rate needs a harder generator before Fase 4. Hypothesis (MPL-2.0) is a dev-only dependency; see `docs/third_party.md`.
