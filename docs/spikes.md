@@ -19,7 +19,7 @@ Short experiments, one per candidate in CLAUDE.md section 4.2. Each spike loads 
 | Language model | ONNX Runtime GenAI | to fix | to confirm | to test | not started | not started |
 | Language model | MLC LLM | to fix | to confirm | to test | not started | not started |
 | Speech recognition (streaming) | sherpa-onnx | to fix | to confirm | to test | not started | not started |
-| Speech recognition | whisper.cpp | to fix | to confirm | to test | not started | not started |
+| Speech recognition | whisper.cpp (`engine/spike-stt`, pinned `19788774`) | MIT (LICENSE at source) | MIT, ggml-base multilingual | yes, host functional run passes (`engine/spike-stt`); device pending | host build only: 1 clip, HOST timings (not device) | not started |
 | Voice activity | Silero VAD | to fix | to confirm | n/a | not started | not started |
 | Speech synthesis | Kokoro-82M (pt-BR voices) | to fix | to confirm | to test | not started | not started |
 | Speech synthesis | Piper pt-BR voices | to fix | to confirm the official source (CLAUDE.md, section 4.2) | to test | not started | not started |

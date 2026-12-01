@@ -62,3 +62,12 @@ Brazilian Portuguese (`pt-br`) is supported by the voices in `VOICES.md`, but it
 | Common Voice (Mozilla) | training data candidate | current dataset terms (Mozilla Data Collective) | https://datacollective.mozillafoundation.org | NOT CONFIRMED: since October 2025 the datasets are distributed only via Mozilla Data Collective under its own terms; the terms page was not readable from this session | to confirm | candidate, not in use |
 | VITS (`jaywalnut310/vits`) | TTS model architecture candidate | master on 2026-12-01 (not pinned) | https://github.com/jaywalnut310/vits | MIT, Copyright (c) 2021 Jaehyeon Kim (LICENSE file at source) | yes | candidate, not in use |
 | Matcha-TTS (`shivammehta25/Matcha-TTS`) | TTS model architecture candidate | master on 2026-12-01 (not pinned) | https://github.com/shivammehta25/Matcha-TTS | MIT, Copyright (c) 2023 Shivam Mehta (LICENSE file at source) | yes | candidate, not in use |
+
+## Phase 1 spike: speech recognition and test audio (host only)
+
+| Component | Role | Version | Source | License | Commercial use | Status |
+| --- | --- | --- | --- | --- | --- | --- |
+| whisper.cpp (`ggml-org/whisper.cpp`), pinned | STT runtime, spike `engine/spike-stt` | commit `197887742188b0ca0368e350b6815e57a80e1375` (master, 2026-12-01) | https://github.com/ggml-org/whisper.cpp | MIT (LICENSE file at source, checked 2026-12-01) | yes | spike, host build only, not in the app |
+| Whisper multilingual model `ggml-base.bin` (`ggerganov/whisper.cpp`) | STT model for the spike | sha256 `60ed5bc3dd14eea856493d334349b405782ddcaf0028d4b5df4088345fba2efe` (matches the LFS oid) | https://huggingface.co/ggerganov/whisper.cpp | MIT (model card metadata `license: mit`); OpenAI Whisper code is MIT | yes, to confirm in the model card before release | spike, not in the app |
+| piper-tts 1.8.0 (PyPI), used only to generate the test clip | internal test-fixture generator, not part of the app | 1.8.0 | https://pypi.org/project/piper-tts/ | GPL-3.0-or-later (package metadata). Internal use only, per the founder's decision of 2026-12-01 | no for release; internal tests only | internal only |
+| Test clip `engine/spike-stt/fixtures/ref_pt_01.wav` | pt-BR test audio, 4.2 s, 16 kHz mono | generated with Piper and voice `pt_BR-cadu-medium` (CC0 per the voice card) | https://huggingface.co/rhasspy/piper-voices | the audio is generated output of the internal Piper tool; the voice data is CC0 | internal tests only until the Piper decision is revisited | internal only |
