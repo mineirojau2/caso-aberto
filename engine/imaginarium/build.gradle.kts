@@ -10,6 +10,10 @@ extensions.configure<com.android.build.api.dsl.LibraryExtension> {
 
     defaultConfig {
         minSdk = 26
+        // arm64 only, as the on-phone models are built for it (and the game app ships only arm64).
+        ndk {
+            abiFilters += "arm64-v8a"
+        }
         consumerProguardFiles("consumer-rules.pro")
         externalNativeBuild {
             cmake {
