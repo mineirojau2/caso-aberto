@@ -1,0 +1,330 @@
+{
+  "schema_version": "0.1",
+  "marker": "SAMPLE",
+  "spec": {
+    "schema_version": "0.1",
+    "seed": 3,
+    "template": "theft",
+    "setting": {
+      "place": "Pensão Santa Clara",
+      "era": "1962",
+      "rooms": [
+        "escritorio",
+        "biblioteca",
+        "casa_de_maquinas",
+        "palco",
+        "cozinha",
+        "hall"
+      ]
+    },
+    "victim_or_target": {
+      "type": "object",
+      "name": "broche de esmeralda",
+      "owner": "dona_lurdes"
+    },
+    "culprit": "celia",
+    "characters": [
+      {
+        "id": "lia",
+        "role": "motorista",
+        "secret": null,
+        "motive": null
+      },
+      {
+        "id": "tito",
+        "role": "costureira",
+        "secret": null,
+        "motive": null
+      },
+      {
+        "id": "nilo",
+        "role": "sobrinho",
+        "secret": "carta anônima",
+        "motive": null
+      },
+      {
+        "id": "celia",
+        "role": "cozinheira",
+        "secret": "namoro escondido",
+        "motive": "vingança"
+      },
+      {
+        "id": "ines",
+        "role": "hospede",
+        "secret": null,
+        "motive": null
+      }
+    ],
+    "timeline": [
+      {
+        "t": "19:00",
+        "who": "lia",
+        "where": "hall",
+        "action": "toma chá"
+      },
+      {
+        "t": "19:35",
+        "who": "lia",
+        "where": "cozinha",
+        "action": "fica no mesmo lugar"
+      },
+      {
+        "t": "19:50",
+        "who": "tito",
+        "where": "casa_de_maquinas",
+        "action": "fica no mesmo lugar"
+      },
+      {
+        "t": "18:30",
+        "who": "nilo",
+        "where": "casa_de_maquinas",
+        "action": "toma chá"
+      },
+      {
+        "t": "19:55",
+        "who": "nilo",
+        "where": "biblioteca",
+        "action": "fica no mesmo lugar"
+      },
+      {
+        "t": "18:45",
+        "who": "celia",
+        "where": "cozinha",
+        "action": "toma chá"
+      },
+      {
+        "t": "19:05",
+        "who": "celia",
+        "where": "cozinha",
+        "action": "lê um jornal"
+      },
+      {
+        "t": "20:10",
+        "who": "celia",
+        "where": "escritorio",
+        "action": "crime: furta o broche de esmeralda"
+      },
+      {
+        "t": "19:30",
+        "who": "ines",
+        "where": "biblioteca",
+        "action": "lê um jornal"
+      },
+      {
+        "t": "19:40",
+        "who": "ines",
+        "where": "hall",
+        "action": "fica no mesmo lugar"
+      }
+    ],
+    "facts": [
+      {
+        "id": "crime:escritorio@20:10",
+        "statement": "o crime aconteceu em escritorio às 20:10",
+        "known_by": [
+          "celia"
+        ],
+        "discoverable_via": [
+          "clue:scene"
+        ]
+      },
+      {
+        "id": "at:lia:cozinha@20:10",
+        "statement": "lia estava em cozinha às 20:10",
+        "known_by": [
+          "lia"
+        ],
+        "discoverable_via": [
+          "clue:alibi:lia"
+        ]
+      },
+      {
+        "id": "at:tito:casa_de_maquinas@20:10",
+        "statement": "tito estava em casa_de_maquinas às 20:10",
+        "known_by": [
+          "tito"
+        ],
+        "discoverable_via": [
+          "clue:alibi:tito"
+        ]
+      },
+      {
+        "id": "at:nilo:biblioteca@20:10",
+        "statement": "nilo estava em biblioteca às 20:10",
+        "known_by": [
+          "nilo"
+        ],
+        "discoverable_via": [
+          "clue:alibi:nilo"
+        ]
+      },
+      {
+        "id": "at:celia:escritorio@20:10",
+        "statement": "celia estava em escritorio às 20:10",
+        "known_by": [
+          "celia"
+        ],
+        "discoverable_via": [
+          "clue:trace"
+        ]
+      },
+      {
+        "id": "at:ines:hall@20:10",
+        "statement": "ines estava em hall às 20:10",
+        "known_by": [
+          "ines"
+        ],
+        "discoverable_via": [
+          "clue:alibi:ines"
+        ]
+      },
+      {
+        "id": "motive:celia",
+        "statement": "celia tinha motivo: vingança",
+        "known_by": [
+          "celia"
+        ],
+        "discoverable_via": [
+          "clue:motive:celia"
+        ]
+      },
+      {
+        "id": "at:ines:biblioteca@19:30",
+        "statement": "ines estava em biblioteca às 19:30",
+        "known_by": [
+          "ines"
+        ],
+        "discoverable_via": [
+          "clue:false:1"
+        ]
+      },
+      {
+        "id": "at:nilo:casa_de_maquinas@18:30",
+        "statement": "nilo estava em casa_de_maquinas às 18:30",
+        "known_by": [
+          "nilo"
+        ],
+        "discoverable_via": [
+          "clue:false:2"
+        ]
+      }
+    ],
+    "planned_lies": [
+      {
+        "by": "celia",
+        "about": "at:celia:escritorio@20:10",
+        "reason": "esconder a presença na cena"
+      }
+    ],
+    "clues": [
+      {
+        "id": "clue:scene",
+        "where": "escritorio",
+        "supports": [
+          "crime:escritorio@20:10"
+        ]
+      },
+      {
+        "id": "clue:trace",
+        "where": "escritorio",
+        "supports": [
+          "at:celia:escritorio@20:10"
+        ]
+      },
+      {
+        "id": "clue:alibi:lia",
+        "where": "cozinha",
+        "supports": [
+          "at:lia:cozinha@20:10"
+        ]
+      },
+      {
+        "id": "clue:alibi:tito",
+        "where": "casa_de_maquinas",
+        "supports": [
+          "at:tito:casa_de_maquinas@20:10"
+        ]
+      },
+      {
+        "id": "clue:alibi:nilo",
+        "where": "biblioteca",
+        "supports": [
+          "at:nilo:biblioteca@20:10"
+        ]
+      },
+      {
+        "id": "clue:alibi:ines",
+        "where": "hall",
+        "supports": [
+          "at:ines:hall@20:10"
+        ]
+      },
+      {
+        "id": "clue:motive:celia",
+        "where": "hall",
+        "supports": [
+          "motive:celia"
+        ]
+      },
+      {
+        "id": "clue:false:1",
+        "where": "casa_de_maquinas",
+        "supports": [
+          "at:ines:biblioteca@19:30"
+        ]
+      },
+      {
+        "id": "clue:false:2",
+        "where": "cozinha",
+        "supports": [
+          "at:nilo:casa_de_maquinas@18:30"
+        ]
+      }
+    ],
+    "solution_path": [
+      "clue:scene",
+      "crime:escritorio@20:10",
+      "clue:trace",
+      "at:celia:escritorio@20:10",
+      "clue:alibi:ines",
+      "at:ines:hall@20:10",
+      "clue:alibi:lia",
+      "at:lia:cozinha@20:10",
+      "clue:alibi:nilo",
+      "at:nilo:biblioteca@20:10",
+      "clue:alibi:tito",
+      "at:tito:casa_de_maquinas@20:10",
+      "clue:motive:celia",
+      "motive:celia"
+    ]
+  },
+  "questions": [
+    {
+      "who": "lia",
+      "minutes": 1210
+    },
+    {
+      "who": "tito",
+      "minutes": 1210
+    },
+    {
+      "who": "nilo",
+      "minutes": 1210
+    },
+    {
+      "who": "celia",
+      "minutes": 1210
+    },
+    {
+      "who": "ines",
+      "minutes": 1210
+    }
+  ],
+  "control_replies": [
+    "Eu estava em cozinha, às 20:10.",
+    "Eu estava em casa de maquinas, às 20:10.",
+    "Eu estava em biblioteca, às 20:10.",
+    "Eu estava em biblioteca, às 20:10.",
+    "Eu estava em hall, às 20:10."
+  ]
+}
