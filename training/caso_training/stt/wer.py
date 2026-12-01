@@ -2,12 +2,11 @@
 
 Definitions (also in docs/metrics.md):
 
-- Normalisation: Unicode NFC, lower case, every character that is not a letter or a
-  digit becomes a space, runs of spaces collapse. Accents are kept, because a
-  misspelt accent is a recognition error in Portuguese. Numbers are not converted
-  to words, so the reference uses spoken forms and a transcript that writes
-  "21h10" counts as wrong. That is a deliberate choice until the founder decides
-  otherwise.
+- Normalisation (version 2): Unicode NFC, lower case, numbers and times spelled out
+  in pt-BR (``numbers_pt.py``), gender of 1 and 2 unified, every character that is
+  not a letter or a digit becomes a space, runs of spaces collapse. Accents are
+  kept, because a misspelt accent is a recognition error in Portuguese. Version 1
+  did not spell numbers; it was replaced on the founder's decision of 2026-12-01.
 - Edits: word-level Levenshtein distance (substitutions, deletions, insertions).
 - Utterance WER: edits / reference words. Corpus WER: total edits / total reference
   words (it is not the mean of utterance WERs).
@@ -22,17 +21,23 @@ import unicodedata
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 
+from caso_training.stt.numbers_pt import canonical_token, spell_numbers
+
 BOOTSTRAP_SAMPLES = 1000
 BOOTSTRAP_SEED = 20261201
 
 _NON_WORD = re.compile(r"[^\w]+", re.UNICODE)
 
 
+NORMALIZATION_VERSION = "2"
+
+
 def normalize(text: str) -> list[str]:
-    """Split text into normalised words, keeping accents."""
+    """Split text into normalised words, spelling numbers and keeping accents."""
     text = unicodedata.normalize("NFC", text).lower()
+    text = spell_numbers(text)
     text = _NON_WORD.sub(" ", text).replace("_", " ")
-    return text.split()
+    return [canonical_token(word) for word in text.split()]
 
 
 def word_edits(reference: Sequence[str], hypothesis: Sequence[str]) -> int:

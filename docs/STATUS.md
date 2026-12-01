@@ -102,7 +102,7 @@ Not done, and why:
 
 ## Phase 2: recorder, question script and WER tooling (in progress, PR not merged)
 
-Branch `claude/project-thread-ro9j8k`, based on `main`. Decision record: `docs/decisions/0011-stt-test-set-and-wer.md`.
+Branch `claude/project-thread-ro9j8k`, based on `main`. Decision record: `docs/decisions/0012-stt-test-set-and-wer.md`.
 
 | Item | State | Evidence |
 | --- | --- | --- |
