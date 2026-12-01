@@ -30,7 +30,7 @@ Android adapters (in `spike-pipeline-android`):
 | --- | --- | --- |
 | `ClipEar` | whisper.cpp (`SttBridge`) | batch: one Final, no partials; a live microphone needs streaming STT |
 | `ReplyMind` | none | placeholder: fixed act; the rule policy is Python (Phase 4) and the learned one is Phase 6 |
-| `QwenMouth` | Qwen2.5-0.5B (`LlmBridge`) | the reply comes whole, so the first sentence waits for full generation |
+| `QwenMouth` | Qwen2.5-0.5B (`LlmBridge.nativeGenerateStream`) | streams tokens; the Phase 4 "Resposta:" label is not stripped in streaming mode |
 | `PersonaChecker` | none | persona and bracket check only; no truth-table check on device |
 | `PiperVoice` | Piper pt_BR cadu (`TtsBridge`) | one quality, so SIMPLE and FULL are the same |
 | `AudioTrackPlayer` | `Speaker` / AudioTrack | `stop()` cuts playback for barge-in |
@@ -40,7 +40,7 @@ Design: `docs/decisions/0013-orchestrator-streaming.md`.
 
 ## Not done yet
 
-- Streaming STT and token streaming from the LLM (needed for a real first-sentence and anticipation gain).
+- Streaming STT (needed for partial hypotheses and anticipation on the real pipeline).
 - Mind policy on device and the checker against the truth table.
 - A live microphone conversation in the app.
 - Thresholds in `ProfileConfig` and `OrchestratorConfig` are unmeasured placeholders. They have to be calibrated on the reference devices.

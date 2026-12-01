@@ -2,6 +2,7 @@ package dev.imaginarium.spike.pipeline.orchestration
 
 import android.content.Context
 import dev.imaginarium.spike.llm.LlmBridge
+import dev.imaginarium.spike.llm.TokenSink
 import dev.imaginarium.spike.pipeline.ModelFiles
 import dev.imaginarium.spike.stt.SttBridge
 import dev.imaginarium.spike.tts.EspeakData
@@ -60,6 +61,32 @@ class NativeModels(private val context: Context) {
     ): String {
         check(llmHandle != 0L) { "call load() first" }
         return String(LlmBridge.nativeGenerate(llmHandle, prompt, maxTokens), Charsets.UTF_8).trim()
+    }
+
+    /**
+     * Streams the reply through [onText] as it is decoded. [onText] returns false to stop generation.
+     * Returns null when generation ran, otherwise the native error message.
+     */
+    @Synchronized
+    fun generateStream(
+        prompt: String,
+        maxTokens: Int,
+        onText: (String) -> Boolean,
+    ): String? {
+        check(llmHandle != 0L) { "call load() first" }
+        val joiner = Utf8Joiner()
+        var stopped = false
+        val sink =
+            object : TokenSink {
+                override fun onToken(piece: ByteArray): Boolean {
+                    val text = joiner.push(piece) ?: return true
+                    stopped = !onText(text)
+                    return !stopped
+                }
+            }
+        val error = LlmBridge.nativeGenerateStream(llmHandle, prompt, maxTokens, sink)
+        if (!stopped) joiner.flush()?.let { onText(it) }
+        return if (error.isEmpty()) null else String(error, Charsets.UTF_8)
     }
 
     /** Mono float samples and their sample rate, or null when Piper fails (see its log). */

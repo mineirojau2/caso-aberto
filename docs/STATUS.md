@@ -136,7 +136,7 @@ Code in `engine/orchestrator` (pure JVM) and adapters in `engine/spike-pipeline-
 | Item | State | Evidence |
 | --- | --- | --- |
 | Streaming pipeline with bounded queues and cancellation | done, JVM tests | `engine/orchestrator`, `OrchestratorTest.kt` |
-| Sentence-level TTS (voice starts on the first sentence) | done on fakes (virtual time); on real models the reply is generated whole before the first sentence | `firstSentenceIsPlayedBeforeTheResponseIsFinished` |
+| Sentence-level TTS (voice starts on the first sentence) | done on fakes (virtual time); on real models Qwen streams tokens, so the first sentence can reach the voice before generation ends (checked on the emulator, EMULATOR) | `firstSentenceIsPlayedBeforeTheResponseIsFinished`, `OrchestratorEmulatorTest` |
 | Barge-in (player speech stops the voice, recorded as interruption) | done on fakes | `playerSpeechStopsTheVoiceAndIsRecordedAsAnInterruption` |
 | Anticipation with hit rate and time saved | done on fakes; idle on the real pipeline (whisper is batch, no partials) | `anticipatedResponseIsReusedWhenTheIntentMatches` |
 | Device profile by RAM, temperature and battery; economy mode | done, unit tests; thresholds are placeholders | `DeviceProfileTest.kt` |

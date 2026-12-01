@@ -21,9 +21,12 @@ import com.casoaberto.engine.orchestrator.VoiceQuality
 import dev.imaginarium.spike.pipeline.ConversationPipeline
 import dev.imaginarium.spike.pipeline.Speaker
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.channels.trySendBlocking
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.channelFlow
 import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.withContext
 
 /*
@@ -84,8 +87,9 @@ class ReplyMind : Mind {
 }
 
 /**
- * Mouth on Qwen2.5-0.5B. The llama.cpp bridge returns the whole reply at once, so this emits one token
- * and the splitter cuts sentences after generation: first-sentence latency equals full generation here.
+ * Mouth on Qwen2.5-0.5B, streaming. Each decoded piece goes out as a token, so the orchestrator's sentence
+ * splitter can hand the first sentence to the voice before generation ends. Generation stops when the
+ * flow is cancelled (barge-in or a new turn). The Phase 4 label prefix ("Resposta:") is not stripped here.
  */
 class QwenMouth(
     private val models: NativeModels,
@@ -95,19 +99,20 @@ class QwenMouth(
         act: DialogAct,
         utterance: String,
     ): Flow<String> =
-        flow {
-            if (!hasSpeech(utterance)) return@flow
-            val raw =
+        channelFlow {
+            if (!hasSpeech(utterance)) return@channelFlow
+            val out = this
+            val error =
                 withContext(Dispatchers.Default) {
-                    models.generate(pipeline.promptFor(utterance), MAX_TOKENS)
+                    models.generateStream(pipeline.promptFor(utterance), MAX_TOKENS) { piece ->
+                        out.trySendBlocking(piece).isSuccess && out.isActive
+                    }
                 }
-            val reply = raw.replace(LABEL_PREFIX, "").trim()
-            if (reply.isNotEmpty()) emit(reply)
+            check(error == null) { "language model failed: $error" }
         }
 
     private companion object {
         const val MAX_TOKENS = 60
-        val LABEL_PREFIX = Regex("^(resposta:\\s*)+", RegexOption.IGNORE_CASE)
         val NON_SPEECH = Regex("\\[[^\\]]*]|\\([^)]*\\)|\\*[^*]*\\*")
         const val MIN_LETTERS = 3
 
