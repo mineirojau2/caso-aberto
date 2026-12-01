@@ -45,9 +45,11 @@ Phase 1 is not finished. The founder cannot enable USB debugging, so the default
 - Raw output goes to `bench/results/` and is not committed.
 - Emulator CI (`.github/workflows/emulator.yml`): the pipeline app (`engine/spike-pipeline-android`) runs `PipelineEmulatorTest` on an x86_64 emulator (API 34). Models are downloaded in the job, checked by sha256 and cached, never committed. Every result line is marked `EMULATOR`. These are functional checks, not measurements: no timing or memory number from the emulator is a result. The first run is pending on this PR; it has not been run yet.
 
-## Game Android build (blocker, found on this branch)
+## Game Android build (PR 56)
 
-`game/android` does not configure with the current Flutter stable (3.50.1 needs Android Gradle Plugin 9.1.1 and Gradle 9.3.1; the project pins AGP 8.11.1 and Gradle 8.14), and `game/pubspec.yaml` needs Dart 3.14, which is only in Flutter 3.50. This is true on `main` too. The Kotlin host and the llama.cpp bridge of the game app are therefore not compiled anywhere yet. The fix is a Flutter/AGP migration of `game/android`, which is a separate change to approve.
+`game/android` moved to AGP 9.1.1 and Gradle 9.3.1 (the minimum Flutter 3.50.1 requires; the project was on AGP 8.11.1 and Gradle 8.14, and did not configure on `main`). The shared `engine/imaginarium` module now uses the common `LibraryExtension` and `kotlin {}` DSL, which works for both AGP 8.7 (engine build) and AGP 9 (game). Verified here: the debug APK builds with the Kotlin host and `dialogue-core`, with the llama.cpp CMake step left out locally because GitHub is not reachable from this container. The CI `android` job in `game.yml` runs the full build, including the native llama.cpp step.
+
+AGP 9.1.1 works, but Flutter already warns that 9.3.1 will be required soon, and the llama bridge still applies KGP through `imaginarium`. Both are for a later migration.
 
 ## Phase 3 (Mundo), CLAUDE.md section 8
 
