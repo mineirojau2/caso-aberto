@@ -51,6 +51,13 @@ jobs:
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
 
+      # pipeline-tts-native pins CMake 3.31.6, which the hosted image does not ship. Install it into the SDK.
+      - name: Install CMake 3.31.6 for the native build
+        run: |
+          SDKMANAGER=$(ls -d "$ANDROID_HOME"/cmdline-tools/*/bin/sdkmanager | head -1)
+          yes | "$SDKMANAGER" --licenses > /dev/null || true
+          "$SDKMANAGER" "cmake;3.31.6"
+
       # Models are big (about 640 MB) and never go into git. They are cached by their sha256.
       - name: Cache pinned models
         uses: actions/cache@v4
