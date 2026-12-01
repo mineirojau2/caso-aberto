@@ -62,3 +62,10 @@ Brazilian Portuguese (`pt-br`) is supported by the voices in `VOICES.md`, but it
 | Common Voice (Mozilla) | training data candidate | current dataset terms (Mozilla Data Collective) | https://datacollective.mozillafoundation.org | NOT CONFIRMED: since October 2025 the datasets are distributed only via Mozilla Data Collective under its own terms; the terms page was not readable from this session | to confirm | candidate, not in use |
 | VITS (`jaywalnut310/vits`) | TTS model architecture candidate | master on 2026-12-01 (not pinned) | https://github.com/jaywalnut310/vits | MIT, Copyright (c) 2021 Jaehyeon Kim (LICENSE file at source) | yes | candidate, not in use |
 | Matcha-TTS (`shivammehta25/Matcha-TTS`) | TTS model architecture candidate | master on 2026-12-01 (not pinned) | https://github.com/shivammehta25/Matcha-TTS | MIT, Copyright (c) 2023 Shivam Mehta (LICENSE file at source) | yes | candidate, not in use |
+
+## Phase 1 spikes: runtimes and models in use (host builds only)
+
+| Component | Role | Version | Source | License | Commercial use | Status |
+| --- | --- | --- | --- | --- | --- | --- |
+| llama.cpp (`ggml-org/llama.cpp`), pinned | LLM runtime, spike `engine/spike-llm` | commit `75bfc7de2e3ef91254aae7dac51a382465b66e76` (master, 2026-12-01) | https://github.com/ggml-org/llama.cpp | MIT, Copyright (c) 2023-2026 The ggml authors (LICENSE file at source, checked 2026-12-01) | yes | spike, host build only, not in the app |
+| Qwen2.5-0.5B-Instruct, GGUF Q4_K_M (`Qwen/Qwen2.5-0.5B-Instruct-GGUF`, file `qwen2.5-0.5b-instruct-q4_k_m.gguf`) | LLM model for the spike | repo commit `9217f5db79a29953eb74d5343926648285ec7e67`; sha256 `74a4da8c9fdbcd15bd1f6d01d621410d31c6fc00986f5eb687824e7b93d7a9db` | https://huggingface.co/Qwen/Qwen2.5-0.5B-Instruct-GGUF | Apache-2.0 (model card metadata `license: apache-2.0`; check the repo LICENSE before release) | yes, to confirm in the model card before release | spike, not in the app |
