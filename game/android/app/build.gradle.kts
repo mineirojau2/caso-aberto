@@ -6,7 +6,7 @@ plugins {
 }
 
 android {
-    namespace = "com.example.caso_aberto"
+    namespace = "dev.imaginarium.casoaberto"
     compileSdk = flutter.compileSdkVersion
     ndkVersion = flutter.ndkVersion
 
@@ -21,7 +21,7 @@ android {
 
     defaultConfig {
         // TODO: Specify your own unique Application ID (https://developer.android.com/studio/build/application-id.html).
-        applicationId = "com.example.caso_aberto"
+        applicationId = "dev.imaginarium.casoaberto"
         // You can update the following values to match your application needs.
         // For more information, see: https://flutter.dev/to/review-gradle-config.
         // The engine (imaginarium) needs API 26 (Android 8.0); see docs/decisions when written.
