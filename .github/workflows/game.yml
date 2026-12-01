@@ -3,10 +3,10 @@ name: game
 # Flutter app. Runs once game/pubspec.yaml exists (see docs/STATUS.md).
 on:
   pull_request:
-    paths: ["game/**"]
+    paths: ["game/**", "engine/dialogue-core/**", "engine/imaginarium/**", ".github/workflows/game.yml"]
   push:
     branches: [main]
-    paths: ["game/**"]
+    paths: ["game/**", "engine/dialogue-core/**", "engine/imaginarium/**", ".github/workflows/game.yml"]
 
 jobs:
   game:
@@ -28,3 +28,10 @@ jobs:
           flutter pub get
           flutter analyze
           flutter test
+      # The Pigeon bindings are generated files: fail when they are out of date with the definition.
+      - name: Pigeon bindings are up to date
+        if: steps.check.outputs.present == 'true'
+        working-directory: game
+        run: |
+          dart run pigeon --input pigeons/engine_api.dart
+          git diff --exit-code -- lib/engine/native android/app/src/main/kotlin/dev/imaginarium/game/EngineApi.g.kt

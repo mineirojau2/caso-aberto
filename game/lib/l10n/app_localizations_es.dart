@@ -503,4 +503,17 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get settingsEngine => 'Motor';
+
+  @override
+  String get homeEngineScripted =>
+      'Demostración: guion fijo, sin motor del dispositivo.';
+
+  @override
+  String get homeEngineControl =>
+      'Motor del dispositivo, sin modelo de lenguaje: respuestas de control.';
+
+  @override
+  String homeEngineModel(Object boca) {
+    return 'Motor del dispositivo. Boca: $boca.';
+  }
 }

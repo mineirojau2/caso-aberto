@@ -505,4 +505,17 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get settingsEngine => 'Motor';
+
+  @override
+  String get homeEngineScripted =>
+      'Demonstração: roteiro fixo, sem motor do aparelho.';
+
+  @override
+  String get homeEngineControl =>
+      'Motor do aparelho, sem modelo de linguagem: falas de controle.';
+
+  @override
+  String homeEngineModel(Object boca) {
+    return 'Motor do aparelho. Boca: $boca.';
+  }
 }

@@ -27,7 +27,7 @@ Phase 1 is not finished. The founder cannot enable USB debugging, so the default
 | pt-BR, en, es strings; loading, empty and error states | done in container | `game/lib/l10n/*.arb` |
 | `flutter analyze` and `flutter test` (31 game tests plus the engine bridge tests) | done in container | `game/test/` |
 | Run on a device, screen reader pass, performance | **pending**: needs an Android device | `docs/demo.md` |
-| Real engine behind `GameEngine` (Pigeon or FFI, through `EngineBridge`) | **pending**: depends on phases 1 to 8 | |
+| Real engine behind `GameEngine` (Pigeon or FFI, through `EngineBridge`) | **partly done** (branch `claude/game-real-engine`, PR not merged): Pigeon channel `game/pigeons/engine_api.dart`, `NativeGameEngine` in Dart, `NativeGameHost` in Kotlin running `dialogue-core` (`CaseSession`) with Boca through llama.cpp when the model file is on the phone and the control replies otherwise. The screen shows which one runs. Not done: confrontation, clues, microphone and speech (the native engine throws, so the screens show their error states), model download, learning. The case is the SAMPLE document (`case_seed3`), not a generated case. | `game/test/engine/native_game_engine_test.dart`, `engine/dialogue-core/src/test/.../CaseSessionTest.kt`; on-phone run pending (needs the GGUF file and a device) |
 
 ## Pending from the founder
 
@@ -44,6 +44,10 @@ Phase 1 is not finished. The founder cannot enable USB debugging, so the default
 - Model versions are not recorded yet. They must be added to the app's file before any real report.
 - Raw output goes to `bench/results/` and is not committed.
 - Emulator CI (`.github/workflows/emulator.yml`): the pipeline app (`engine/spike-pipeline-android`) runs `PipelineEmulatorTest` on an x86_64 emulator (API 34). Models are downloaded in the job, checked by sha256 and cached, never committed. Every result line is marked `EMULATOR`. These are functional checks, not measurements: no timing or memory number from the emulator is a result. The first run is pending on this PR; it has not been run yet.
+
+## Game Android build (blocker, found on this branch)
+
+`game/android` does not configure with the current Flutter stable (3.50.1 needs Android Gradle Plugin 9.1.1 and Gradle 9.3.1; the project pins AGP 8.11.1 and Gradle 8.14), and `game/pubspec.yaml` needs Dart 3.14, which is only in Flutter 3.50. This is true on `main` too. The Kotlin host and the llama.cpp bridge of the game app are therefore not compiled anywhere yet. The fix is a Flutter/AGP migration of `game/android`, which is a separate change to approve.
 
 ## Phase 3 (Mundo), CLAUDE.md section 8
 

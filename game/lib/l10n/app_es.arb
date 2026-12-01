@@ -146,5 +146,8 @@
   "modelVoice": "Voz (síntesis)",
   "interrogateAudioReply": "Respuesta en audio. Toca para leer.",
   "profileAdaptationEmpty": "Aún no hay datos suficientes para describir la adaptación.",
-  "settingsEngine": "Motor"
+  "settingsEngine": "Motor",
+  "homeEngineScripted": "Demostración: guion fijo, sin motor del dispositivo.",
+  "homeEngineControl": "Motor del dispositivo, sin modelo de lenguaje: respuestas de control.",
+  "homeEngineModel": "Motor del dispositivo. Boca: {boca}."
 }

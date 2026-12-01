@@ -503,4 +503,16 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get settingsEngine => 'Engine';
+
+  @override
+  String get homeEngineScripted => 'Demo: fixed script, no on-device engine.';
+
+  @override
+  String get homeEngineControl =>
+      'On-device engine, no language model: control replies.';
+
+  @override
+  String homeEngineModel(Object boca) {
+    return 'On-device engine. Boca: $boca.';
+  }
 }

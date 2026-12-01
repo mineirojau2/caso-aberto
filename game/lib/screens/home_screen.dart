@@ -96,6 +96,8 @@ class _HomeScreenState extends State<HomeScreen> {
                 label: Text(l10n.homeNewCase),
               ),
             ),
+            const SizedBox(height: 8),
+            _EngineStatusLine(engine: services.engine),
             const SizedBox(height: 16),
             KeyedSubtree(
               key: ValueKey('current-$_version'),
@@ -162,5 +164,31 @@ class _HomeScreenState extends State<HomeScreen> {
       CaseStatus.solved => l10n.homeStatusSolved,
       CaseStatus.wrongAccusation => l10n.homeStatusWrong,
     };
+  }
+}
+
+/// Says which engine runs this game and which Boca answers, so no one mistakes the
+/// scripted demo or the control replies for the language model (CLAUDE.md, rule 1).
+class _EngineStatusLine extends StatelessWidget {
+  const _EngineStatusLine({required this.engine});
+
+  final GameEngine engine;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    return FutureBuilder<EngineInfo>(
+      future: engine.info(),
+      builder: (context, snapshot) {
+        final info = snapshot.data;
+        if (info == null) return const SizedBox.shrink();
+        final text = !info.native
+            ? l10n.homeEngineScripted
+            : info.bocaOnDevice
+                ? l10n.homeEngineModel(info.bocaName)
+                : l10n.homeEngineControl;
+        return Text(text, style: Theme.of(context).textTheme.bodySmall);
+      },
+    );
   }
 }

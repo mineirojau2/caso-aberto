@@ -1,6 +1,8 @@
 plugins {
     id("com.android.application")
     id("kotlin-android")
+    // Same Kotlin version as the Android plugins in settings.gradle.kts (dialogue-core is compiled here).
+    id("org.jetbrains.kotlin.plugin.serialization") version "2.2.20"
     // The Flutter Gradle Plugin must be applied after the Android and Kotlin Gradle plugins.
     id("dev.flutter.flutter-gradle-plugin")
 }
@@ -29,6 +31,24 @@ android {
         targetSdk = flutter.targetSdkVersion
         versionCode = flutter.versionCode
         versionName = flutter.versionName
+        ndk {
+            abiFilters += "arm64-v8a"
+        }
+    }
+
+    // llama.cpp for the on-phone Boca (same pin as engine/sample).
+    externalNativeBuild {
+        cmake {
+            path = file("src/main/cpp/CMakeLists.txt")
+            version = "3.22.1"
+        }
+    }
+
+    sourceSets {
+        getByName("main") {
+            // The dialogue loop (Mente rules, reply checks, Boca prompt) is shared with the sample app.
+            kotlin.srcDir("../../../engine/dialogue-core/src/main/kotlin")
+        }
     }
 
     buildTypes {
@@ -46,4 +66,6 @@ flutter {
 
 dependencies {
     implementation(project(":imaginarium"))
+    implementation("org.jetbrains.kotlinx:kotlinx-serialization-json:1.7.3")
+    implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.9.0")
 }
