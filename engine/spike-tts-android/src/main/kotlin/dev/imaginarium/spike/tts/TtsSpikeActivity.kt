@@ -12,22 +12,21 @@ import android.widget.LinearLayout
 import android.widget.TextView
 import java.io.File
 import java.util.concurrent.Executors
-import kotlin.math.abs
-import kotlin.math.sqrt
 
 /**
  * Phase 1 spike, Android: Piper TTS with the pt_BR cadu (medium) voice. INTERNAL USE ONLY.
  *
  * The first tap downloads the voice (about 63 MB, sha256-checked). The espeak-ng data ships in
- * the APK and is copied to app storage once. Then one fixed Portuguese sentence is synthesized
- * and played. The screen reports load time, synthesis time, real-time factor, a silence check
- * and battery before and after.
+ * the APK and is copied to app storage once. "Falar" synthesizes one sentence and plays it.
+ * "Medir 3x" runs the two-sentence text three times and reports, per run, the time to the first
+ * audio chunk, the total time, and the peak PSS, with medians. Every report names the device.
  */
 class TtsSpikeActivity : Activity() {
     private lateinit var status: TextView
     private lateinit var result: TextView
     private lateinit var downloadButton: Button
     private lateinit var speakButton: Button
+    private lateinit var measureButton: Button
 
     private val piperDir: File by lazy { File(filesDir, "piper") }
     private val modelFile: File by lazy { File(piperDir, VoiceFiles.MODEL_NAME) }
@@ -58,6 +57,11 @@ class TtsSpikeActivity : Activity() {
                 text = "Falar frase de teste"
                 setOnClickListener { speak() }
             }
+        measureButton =
+            Button(this).apply {
+                text = "Medir 3x (primeiro trecho e PSS)"
+                setOnClickListener { measure() }
+            }
         layout.addView(
             TextView(this).apply {
                 text = "USO INTERNO. Piper e espeak-ng são GPL-3.0. Não distribuir o APK."
@@ -67,6 +71,7 @@ class TtsSpikeActivity : Activity() {
         layout.addView(status)
         layout.addView(downloadButton)
         layout.addView(speakButton)
+        layout.addView(measureButton)
         layout.addView(result)
         setContentView(layout)
         refreshState()
@@ -89,6 +94,7 @@ class TtsSpikeActivity : Activity() {
         status.text = if (ready) "Voz pronta (${modelFile.name})" else "Voz ainda não baixada"
         downloadButton.isEnabled = !ready
         speakButton.isEnabled = ready
+        measureButton.isEnabled = ready
     }
 
     private fun downloadVoice() {
@@ -112,12 +118,12 @@ class TtsSpikeActivity : Activity() {
         result.text = "Sintetizando..."
         val batteryBefore = batteryPercent()
         worker.execute {
-            val outcome = runCatching { synthesize() }
+            val outcome = runCatching { synthesize(PHRASE) }
             val batteryAfter = batteryPercent()
             runOnUiThread {
                 result.text =
                     outcome.fold(
-                        onSuccess = { report(it, batteryBefore, batteryAfter) },
+                        onSuccess = { TtsReport.single(PHRASE, it, batteryBefore, batteryAfter) },
                         onFailure = { "Erro: ${it.message}" },
                     )
                 speakButton.isEnabled = true
@@ -126,8 +132,30 @@ class TtsSpikeActivity : Activity() {
         }
     }
 
-    private fun synthesize(): Synthesis {
-        EspeakData.ensureCopied(assets, piperDir)
+    private fun measure() {
+        measureButton.isEnabled = false
+        speakButton.isEnabled = false
+        result.text = "Medindo 3 repetições..."
+        val batteryBefore = batteryPercent()
+        worker.execute {
+            val outcome = runCatching { (1..REPEATS).map { synthesize(PHRASE_TWO_SENTENCES) } }
+            val batteryAfter = batteryPercent()
+            runOnUiThread {
+                result.text =
+                    outcome.fold(
+                        onSuccess = {
+                            TtsReport.repeats(PHRASE_TWO_SENTENCES, it, batteryBefore, batteryAfter)
+                        },
+                        onFailure = { "Erro: ${it.message}" },
+                    )
+                measureButton.isEnabled = true
+                speakButton.isEnabled = true
+            }
+        }
+    }
+
+    /** Synthesizes [text] once and returns the audio, the timing and the PSS peak. */
+    private fun synthesize(text: String): Synthesis {
         var loadMs = 0L
         if (handle == 0L) {
             val started = System.nanoTime()
@@ -135,31 +163,22 @@ class TtsSpikeActivity : Activity() {
             loadMs = (System.nanoTime() - started) / NANOS_PER_MS
             check(handle != 0L) { "piper_create falhou (veja o log CasoTtsSpike)" }
         }
-        val started = System.nanoTime()
-        val samples = TtsBridge.nativeSynthesize(handle, PHRASE) ?: error("síntese falhou (veja o log CasoTtsSpike)")
-        val synthMs = (System.nanoTime() - started) / NANOS_PER_MS
-        val rate = TtsBridge.nativeSampleRate(handle)
-        return Synthesis(samples, rate, loadMs, synthMs)
-    }
-
-    private fun report(
-        synthesis: Synthesis,
-        batteryBefore: Int,
-        batteryAfter: Int,
-    ): String {
-        val samples = synthesis.samples
-        val seconds = if (synthesis.rate > 0) samples.size.toDouble() / synthesis.rate else 0.0
-        val peak = samples.maxOfOrNull { abs(it) } ?: 0f
-        val rms = if (samples.isEmpty()) 0.0 else sqrt(samples.sumOf { (it * it).toDouble() } / samples.size)
-        val audible = samples.isNotEmpty() && rms > SILENCE_RMS
-        val rtf = if (seconds > 0) synthesis.synthMs / MS_PER_S / seconds else 0.0
-        return "Frase: \"$PHRASE\"\n\n" +
-            (if (audible) "OK: áudio com fala\n" else "FALHA: áudio vazio ou silencioso\n") +
-            "[amostras: ${samples.size}, ${synthesis.rate} Hz, ${"%.2f".format(seconds)} s]\n" +
-            "[pico ${"%.3f".format(peak)}, RMS ${"%.4f".format(rms)}]\n" +
-            "[carga da voz: ${synthesis.loadMs} ms (0 = já carregada)]\n" +
-            "[síntese: ${synthesis.synthMs} ms, fator tempo real ${"%.2f".format(rtf)}]\n" +
-            "[bateria: $batteryBefore% -> $batteryAfter%, aparelho]"
+        val sampler = PssSampler().start()
+        val samples =
+            try {
+                TtsBridge.nativeSynthesize(handle, text) ?: error("síntese falhou (veja o log CasoTtsSpike)")
+            } finally {
+                sampler.stop()
+            }
+        val timing = TtsBridge.nativeLastTiming(handle)
+        val measured =
+            Synthesis.Timing(
+                firstChunkMs = timing[0] / US_PER_MS,
+                totalMs = timing[1] / US_PER_MS,
+                chunks = timing[2].toInt(),
+                peakPssKb = sampler.peakKb,
+            )
+        return Synthesis(samples, TtsBridge.nativeSampleRate(handle), loadMs, measured)
     }
 
     private fun play(synthesis: Synthesis) {
@@ -196,20 +215,15 @@ class TtsSpikeActivity : Activity() {
 
     private fun dp(value: Int): Int = (value * resources.displayMetrics.density).toInt()
 
-    private class Synthesis(
-        val samples: FloatArray,
-        val rate: Int,
-        val loadMs: Long,
-        val synthMs: Long,
-    )
-
     private companion object {
         const val PHRASE = "Olá, este é um teste do Piper no Android."
+        const val PHRASE_TWO_SENTENCES =
+            "Olá, este é um teste. Agora a segunda frase chega. E a terceira fecha o texto."
+        const val REPEATS = 3
         const val FLOAT_BYTES = 4
-        const val SILENCE_RMS = 0.005
         const val PADDING_DP = 16
         const val TEXT_SP = 16f
         const val NANOS_PER_MS = 1_000_000L
-        const val MS_PER_S = 1000.0
+        const val US_PER_MS = 1_000.0
     }
 }
