@@ -1,0 +1,5 @@
+setting,mean_avg,mean_sd,spread_avg,spread_sd,win_metodico_avg,win_agressivo_avg,win_aleatorio_avg,win_focado_horarios_avg,win_focado_motivos_avg
+"{""style_heads"": false}",0.4286,0.0318,0.3432,0.1243,0.4889,0.2469,0.3926,0.5778,0.437
+{},0.3985,0.0291,0.2914,0.0898,0.4272,0.2444,0.3728,0.5259,0.4222
+"{""calibration_weight"": 4.0}",0.4232,0.0505,0.442,0.0666,0.5012,0.2494,0.4,0.5432,0.4222
+"{""calibration_weight"": 8.0}",0.4227,0.0233,0.3975,0.0949,0.442,0.2395,0.3778,0.637,0.4173
