@@ -42,8 +42,8 @@ def hardware() -> dict[str, Any]:
     return info
 
 
-def bench(lines: int, rng_seed: int) -> dict[str, Any]:
-    teacher = QwenTeacher()
+def bench(lines: int, rng_seed: int, device: str | None = None) -> dict[str, Any]:
+    teacher = QwenTeacher(device)
     rng = random.Random(rng_seed)
     messages: list[list[dict[str, str]]] = []
     seed = 0
@@ -88,9 +88,10 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--lines", type=int, default=20)
     parser.add_argument("--rng-seed", type=int, default=5)
+    parser.add_argument("--device", default=None, help="cpu or cuda; default: cuda if available")
     parser.add_argument("--out", type=Path, default=REPORTS)
     args = parser.parse_args(argv)
-    result = bench(args.lines, args.rng_seed)
+    result = bench(args.lines, args.rng_seed, args.device)
     args.out.mkdir(parents=True, exist_ok=True)
     name = platform.node().replace(" ", "_") or "machine"
     path = args.out / f"DEVICE_BENCH_phase5_teacher_{name}.json"
