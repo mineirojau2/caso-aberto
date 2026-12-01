@@ -14,7 +14,7 @@ Short experiments, one per candidate in CLAUDE.md section 4.2. Each spike loads 
 
 | Function | Candidate | Version | License (to confirm at source) | pt-BR | 8 GB device | 4 GB device |
 | --- | --- | --- | --- | --- | --- | --- |
-| Language model | llama.cpp (GGUF, NDK) | to fix | to confirm | to test | not started | not started |
+| Language model | llama.cpp (GGUF, NDK) | master `75bfc7de` (pinned) | MIT (LICENSE at source) | yes, Portuguese answer checked on the host (`engine/spike-llm`); device pending | host build only: 1 functional run, HOST timings (not device) | not started |
 | Language model | LiteRT / MediaPipe LLM Inference | to fix | to confirm | to test | not started | not started |
 | Language model | ONNX Runtime GenAI | to fix | to confirm | to test | not started | not started |
 | Language model | MLC LLM | to fix | to confirm | to test | not started | not started |
