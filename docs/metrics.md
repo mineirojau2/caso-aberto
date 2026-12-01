@@ -11,7 +11,12 @@ Exact definitions of the metrics in CLAUDE.md section 2.4. The bench (`bench/cas
 | Temperature | maximum battery temperature in Celsius over the session. | `dumpsys battery` or `BatteryManager` (tenths of a degree) | bench implemented; not measured |
 | WER | word error rate of speech recognition on the game test set. | `training/stt_eval` (to build) | pending |
 | Naturalness | mean listener score, 1 to 5. | listening test (`tools/listening_test`, to build) | pending |
-| Factual contradictions per match | count of replies that contradict the truth table in a match. | game logs (to define in Phase 4) | pending |
+| Factual contradictions per match | count of replies that contradict the truth table in a match. | `training/caso_training/dialogue` (Phase 4 text loop) | SAMPLE: first raw line 0.42, final line 0.00 (10 cases, Qwen Boca v0, see `training/reports/SAMPLE_phase4_qwen_report.md`); per-match definition in game logs still pending |
+| Act fidelity (Phase 4, lexical) | reply states the same rooms and times as the act content (reveal, deny), or none (deflect, omit). Lexical proxy: it does not read negation or meaning. | `dialogue/metrics.py` | SAMPLE only; must be checked by the LLM judge and the hand sample |
+| Persona consistency (Phase 4, lexical) | share of replies with no meta term ("assistente", "inteligência artificial", "modelo de linguagem", "como uma IA"). | `dialogue/metrics.py` | SAMPLE only |
+| Length (Phase 4) | share of replies within the act max_words, and words per line. | `dialogue/metrics.py` | SAMPLE only |
+| Boca latency (Phase 4) | wall-clock ms of the model call, median and p90 over turns, on host CPU. Not a device measurement. | `dialogue/boca.py` | SAMPLE only; device measurement pending |
+| LLM judge agreement (Phase 4) | agreement of the development-only judge with the founder hand sample (fidelity and persona, 1 to 5). | `training/reports/SAMPLE_phase4_hand_review_pending.csv` | pending: judge not run; hand review not done |
 | Case verifier pass rate | share of generated cases that pass the verifier (target at least 95 percent over 10,000 cases). | `training/data_gen` (to build) | pending |
 
 Every metric is reported with its raw CSV, the commit, the device and the model versions. The bench records the commit (`-dirty` when the working tree has changes), the device profile and the scenario hash. It does not record model versions yet; the app contract has no field for them, so they must be added to `meta.json` before the first real report.

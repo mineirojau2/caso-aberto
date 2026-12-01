@@ -5,6 +5,10 @@ Every model, library, voice and dataset must be listed here with source, version
 | Component | Role | Version | Source | License | Commercial use | Status |
 | --- | --- | --- | --- | --- | --- | --- |
 | jsonschema | schema validation (training) | 4.26.0 | PyPI | MIT | yes | in use |
+| Qwen2.5-0.5B-Instruct, transformers weights (`Qwen/Qwen2.5-0.5B-Instruct`) | Boca v0 baseline, Phase 4 (dev only, not in the app) | commit `7ae557604adf67be50417f59c2c2f167def9a775` (checked 2026-12-01) | https://huggingface.co/Qwen/Qwen2.5-0.5B-Instruct | Apache-2.0 (model card metadata; check the repo LICENSE before release) | yes, to confirm in the model card before release | in use, training run only |
+| torch (CPU build) | runs Boca v0 in the Phase 4 SAMPLE run (optional, not in `pyproject.toml`) | 2.15.0+cpu | https://download.pytorch.org/whl/cpu | BSD-3-Clause | yes | in use, optional |
+| transformers | runs Boca v0 in the Phase 4 SAMPLE run (optional, not in `pyproject.toml`) | 4.57.1 | PyPI | Apache-2.0 | yes | in use, optional |
+| accelerate | installed with transformers in the Phase 4 env, not imported by the code | 1.10.1 | PyPI | Apache-2.0 | yes | installed, not used directly |
 | pytest | tests (training) | 9.1.1 | PyPI | MIT | yes | in use |
 | ruff | lint (training) | 0.8.6 | PyPI | MIT | yes | in use |
 | mypy | type check (training) | 1.13.0 | PyPI | MIT | yes | in use |
