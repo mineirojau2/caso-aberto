@@ -72,6 +72,13 @@ Brazilian Portuguese (`pt-br`) is supported by the voices in `VOICES.md`, but it
 | piper-tts 1.8.0 (PyPI), used only to generate the test clip | internal test-fixture generator, not part of the app | 1.8.0 | https://pypi.org/project/piper-tts/ | GPL-3.0-or-later (package metadata). Internal use only, per the founder's decision of 2026-12-01 | no for release; internal tests only | internal only |
 | Test clip `engine/spike-stt/fixtures/ref_pt_01.wav` | pt-BR test audio, 4.2 s, 16 kHz mono | generated with Piper and voice `pt_BR-cadu-medium` (CC0 per the voice card) | https://huggingface.co/rhasspy/piper-voices | the audio is generated output of the internal Piper tool; the voice data is CC0 | internal tests only until the Piper decision is revisited | internal only |
 
+## Phase 1 spikes: runtimes and models in use (host builds only)
+
+| Component | Role | Version | Source | License | Commercial use | Status |
+| --- | --- | --- | --- | --- | --- | --- |
+| llama.cpp (`ggml-org/llama.cpp`), pinned | LLM runtime, spike `engine/spike-llm` | commit `75bfc7de2e3ef91254aae7dac51a382465b66e76` (master, 2026-12-01) | https://github.com/ggml-org/llama.cpp | MIT, Copyright (c) 2023-2026 The ggml authors (LICENSE file at source, checked 2026-12-01) | yes | spike, host build only, not in the app |
+| Qwen2.5-0.5B-Instruct, GGUF Q4_K_M (`Qwen/Qwen2.5-0.5B-Instruct-GGUF`, file `qwen2.5-0.5b-instruct-q4_k_m.gguf`) | LLM model for the spike | repo commit `9217f5db79a29953eb74d5343926648285ec7e67`; sha256 `74a4da8c9fdbcd15bd1f6d01d621410d31c6fc00986f5eb687824e7b93d7a9db` | https://huggingface.co/Qwen/Qwen2.5-0.5B-Instruct-GGUF | Apache-2.0 (model card metadata `license: apache-2.0`; check the repo LICENSE before release) | yes, to confirm in the model card before release | spike, not in the app |
+
 ## Founder decision on Piper (2026-12-01): internal use only
 
 The founder decided to use Piper (`OHF-Voice/piper1-gpl`, GPL-3.0, with espeak-ng GPL-3.0 for phonemisation) for now, **for internal use and tests only**. Conditions:
