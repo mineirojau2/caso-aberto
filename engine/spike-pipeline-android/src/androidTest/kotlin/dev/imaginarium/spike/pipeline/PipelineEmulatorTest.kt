@@ -24,8 +24,9 @@ import kotlin.math.sqrt
  *
  * Every line of output starts with "EMULATOR". These checks prove that the code runs and produces
  * the expected kind of output. They are NOT performance measurements (CLAUDE.md rule 1): timings
- * are never logged here. Models are staged from [MODELS_DIR], which the CI job fills with the
- * pinned files (sha256 checked there).
+ * are never logged here. The CI script (engine/ci/run_emulator_checks.sh) copies the pinned models
+ * (sha256 checked in the job) into the app's own files folder with run-as before the test starts:
+ * the app process cannot read /data/local/tmp under SELinux.
  */
 @RunWith(AndroidJUnit4::class)
 class PipelineEmulatorTest {
@@ -118,7 +119,6 @@ class PipelineEmulatorTest {
 
     companion object {
         private const val TAG = "EMULATOR"
-        private const val MODELS_DIR = "/data/local/tmp/caso-models"
         private const val CLIP_ASSET = "ref_pt_01.wav"
         private const val READY_STATUS = "Modelos prontos"
         private const val EXPECTED_TRANSCRIPT =
@@ -134,22 +134,14 @@ class PipelineEmulatorTest {
 
         @JvmStatic
         @BeforeClass
-        fun stageModels() {
-            val context = InstrumentationRegistry.getInstrumentation().targetContext
-            val source = File(MODELS_DIR)
-            stage(File(source, ModelFiles.LLM_NAME), File(context.filesDir, "llm/${ModelFiles.LLM_NAME}"))
-            stage(File(source, ModelFiles.STT_NAME), File(context.filesDir, "stt/${ModelFiles.STT_NAME}"))
-            stage(File(source, VoiceFiles.MODEL_NAME), File(context.filesDir, "piper/${VoiceFiles.MODEL_NAME}"))
-            stage(File(source, VoiceFiles.CONFIG_NAME), File(context.filesDir, "piper/${VoiceFiles.CONFIG_NAME}"))
-        }
-
-        private fun stage(
-            from: File,
-            to: File,
-        ) {
-            check(from.isFile) { "missing staged model ${from.path} (CI must push it first)" }
-            to.parentFile?.mkdirs()
-            if (!ModelFiles.ready(to, from.length())) from.copyTo(to, overwrite = true)
+        fun checkModelsStaged() {
+            val files = InstrumentationRegistry.getInstrumentation().targetContext.filesDir
+            val llm = File(files, "llm/${ModelFiles.LLM_NAME}")
+            val stt = File(files, "stt/${ModelFiles.STT_NAME}")
+            check(ModelFiles.ready(llm, ModelFiles.LLM_BYTES)) { "language model missing or incomplete: $llm" }
+            check(ModelFiles.ready(stt, ModelFiles.STT_BYTES)) { "speech model missing or incomplete: $stt" }
+            check(File(files, "piper/${VoiceFiles.MODEL_NAME}").isFile) { "Piper voice missing" }
+            check(File(files, "piper/${VoiceFiles.CONFIG_NAME}").isFile) { "Piper voice config missing" }
         }
 
         /** Word error rate on normalized words (lower case, no accents, letters and digits only). */

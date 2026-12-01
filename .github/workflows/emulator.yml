@@ -80,6 +80,11 @@ jobs:
           fetch "$VOICE_URL" "$VOICE_NAME" "$VOICE_SHA256"
           fetch "$VOICE_CONFIG_URL" "$VOICE_CONFIG_NAME" "$VOICE_CONFIG_SHA256"
 
+      # Build outside the emulator step, so a compile error shows on its own and no emulator time is spent.
+      - name: Build the pipeline app and its test APK (x86_64, emulator only)
+        working-directory: engine
+        run: ./gradlew --no-daemon --stacktrace :spike-pipeline-android:assembleDebug :spike-pipeline-android:assembleDebugAndroidTest -Pimaginarium.abis=x86_64
+
       - name: Run the pipeline instrumentation test on the emulator (EMULATOR)
         uses: reactivecircus/android-emulator-runner@v2
         with:
@@ -89,27 +94,25 @@ jobs:
           cores: 4
           disable-animations: true
           emulator-options: -no-window -no-snapshot-save -no-boot-anim -gpu swiftshader_indirect -noaudio -memory 4096
-          script: |
-            adb wait-for-device
-            adb shell 'rm -rf /data/local/tmp/caso-models'
-            adb push "$HOME/caso-models" /data/local/tmp/
-            # The runner runs each script line in its own shell, so cd and gradle share one line.
-            cd engine && ./gradlew --no-daemon :spike-pipeline-android:connectedDebugAndroidTest -Pimaginarium.abis=x86_64
+          # One line: the runner runs each script line in its own shell.
+          script: bash engine/ci/run_emulator_checks.sh
 
-      - name: Collect EMULATOR results
+      - name: Summarize EMULATOR results
         if: always()
         run: |
           mkdir -p emulator-results
-          adb logcat -d -s EMULATOR:I > emulator-results/EMULATOR-logcat.txt || true
-          find engine/spike-pipeline-android/build/outputs/androidTest-results -name '*.xml' -exec cp {} emulator-results/ \; || true
           {
             echo "## EMULATOR results (x86_64 emulator, not device measurements)"
             echo
-            if grep -q EMULATOR emulator-results/EMULATOR-logcat.txt; then
+            if grep -q EMULATOR emulator-results/EMULATOR-logcat.txt 2>/dev/null; then
               grep EMULATOR emulator-results/EMULATOR-logcat.txt | sed 's/^.*EMULATOR /- EMULATOR /'
             else
               echo "- no EMULATOR lines were captured"
             fi
+            echo
+            echo '```'
+            tail -n 40 emulator-results/EMULATOR-instrumentation.txt 2>/dev/null || echo "no instrumentation output"
+            echo '```'
           } >> "$GITHUB_STEP_SUMMARY"
 
       - name: Upload EMULATOR results
