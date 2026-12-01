@@ -18,6 +18,7 @@ rootProject.name = "imaginarium-engine"
 include(":imaginarium")
 include(":sample")
 include(":benchcore")
+include(":dialogue-core")
 include(":spike-vad")
 include(":spike-llm-android")
 include(":spike-stt-android")

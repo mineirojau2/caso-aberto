@@ -1,0 +1,48 @@
+diff --git a/training/caso_training/mind/game.py b/training/caso_training/mind/game.py
+index 3c69169..8e05227 100644
+--- a/training/caso_training/mind/game.py
++++ b/training/caso_training/mind/game.py
+@@ -37,6 +37,9 @@ FEATURE_NAMES: tuple[str, ...] = (
+     "game_examine_share",
+     "game_culprit_ask_share",
+     "game_asked_share",
++    "ask_concentration",
++    "repeat_ask_share",
++    "culprit_ask_count",
+ )
+ FEATURE_DIM = len(FEATURE_NAMES)
+ PRESSURE_CAP = 3
+@@ -181,12 +184,33 @@ class Game:
+                 self.counts["examine"] / max(self._turns_used(), 1),
+                 self.counts["culprit_ask"] / max(self._turns_used(), 1),
+                 len(self.asked) / len(self.characters),
++                self._ask_concentration(),
++                self._repeat_ask_share(),
++                min(self.counts["culprit_ask"], PRESSURE_CAP) / PRESSURE_CAP,
+             ],
+             dtype=np.float64,
+         )
+ 
+     # ----------------------------------------------------------------- private
+ 
++    def _total_asks(self) -> int:
++        return sum(self.crime_asks.values()) + sum(self.other_asks.values())
++
++    def _ask_concentration(self) -> float:
++        """Sum of squared shares of the asks per character: 1 when one character gets all asks."""
++        total = self._total_asks()
++        if total == 0:
++            return 0.0
++        per_char = [self.crime_asks[c] + self.other_asks[c] for c in self.characters]
++        return float(sum((n / total) ** 2 for n in per_char))
++
++    def _repeat_ask_share(self) -> float:
++        """Share of asks that went to a character already asked before."""
++        total = self._total_asks()
++        if total == 0:
++            return 0.0
++        return (total - len(self.asked)) / total
++
+     def _turns_used(self) -> int:
+         return self.actions_taken
+ 

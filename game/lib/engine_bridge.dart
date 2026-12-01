@@ -5,7 +5,7 @@ import 'package:flutter/services.dart';
 /// The Android side (see game/android-bridge) forwards the call to the engine's JNI hello.
 class EngineBridge {
   EngineBridge({MethodChannel? channel})
-      : _channel = channel ?? const MethodChannel(_channelName);
+    : _channel = channel ?? const MethodChannel(_channelName);
 
   static const String _channelName = 'dev.imaginarium/engine';
   static const String fallbackMessage = 'Engine unavailable on this platform';

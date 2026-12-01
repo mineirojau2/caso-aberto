@@ -19,6 +19,16 @@ Phase 1 is not finished. The founder cannot enable USB debugging, so the default
 | Runtime ADRs with real results | drafts with one-run spike evidence, none chosen: speech synthesis, speech recognition (misses the latency target), language model | ADR 0002 (proposed); `docs/decisions/0004`, `0005`, `0006` (proposed) |
 | Memory and latency budget | plan, with one-run spike numbers beside the targets; memory not measured | `docs/budget.md` |
 
+## Phase 9 (game UI), built ahead of the engine
+
+| Item | State | Evidence |
+| --- | --- | --- |
+| Nine screens (CLAUDE.md phase 9) on a scripted engine behind `GameEngine` | done in container | `game/lib/screens/`, ADR 0002 |
+| pt-BR, en, es strings; loading, empty and error states | done in container | `game/lib/l10n/*.arb` |
+| `flutter analyze` and `flutter test` (31 game tests plus the engine bridge tests) | done in container | `game/test/` |
+| Run on a device, screen reader pass, performance | **pending**: needs an Android device | `docs/demo.md` |
+| Real engine behind `GameEngine` (Pigeon or FFI, through `EngineBridge`) | **pending**: depends on phases 1 to 8 | |
+
 ## Pending from the founder
 
 1. Install the debug APK from the `apk` job of the `engine` workflow (or build it) and open **Modo bancada**.
@@ -46,7 +56,7 @@ PR #40 (`claude/project-thread-urc3fn`), not merged. Details in `docs/world.md`.
 | Truth table and fiscal API | done | `world/truth.py`, `world/fiscal.py` |
 | Difficulty control (suspects, false clues, lies) | done (ranges only; not calibrated with players) | `world/config.py` |
 | Property-based and mutation tests | done, 45 tests pass | `training/tests/test_world_*.py` |
-| 10,000-case batch, pass rate and failure reasons | done: FULL RUN, 10000 of 10000 passed, 0 failures | `training/reports/world_batch_10000_FULL_RUN.md` |
+| 10,000-case batch, pass rate and failure reasons | done: FULL RUN, 10000 of 10000 passed, 0 failures | `training/reports/SYNTHETIC_world_batch_10000_FULL_RUN.md` |
 | Pass rate of at least 95% | met, but by construction; the verifier is tested by mutations | same report |
 
 Open for the founder: approve Fase 3 and decide whether the 100% pass rate needs a harder generator before Fase 4. Hypothesis (MPL-2.0) is a dev-only dependency; see `docs/third_party.md`.
@@ -64,6 +74,7 @@ Status: implemented and tested on simulated games. Not on-device. The branch is 
 | Real run with fixed seeds, report | done on the stub case (first pass, SYNTHETIC_SAMPLE) and on generated cases (second pass, PR on `claude/project-thread-iuyv0h`) | `training/reports/SYNTHETIC_SAMPLE_phase6_report.md`, `training/reports/SYNTHETIC_SAMPLE_phase6gen_test_report.md`, ADR 0011 |
 | Case from the Phase 3 generator | done: verified, bucketed by type and difficulty, disjoint train/val/test seeds | `training/caso_training/mind/cases.py` |
 | Win rate per style near 0.5 | **not met**: learned mean 0.47 on the test pool, per-style spread 0.55 (agressivo 0.25, focado_horarios 0.80) | `SYNTHETIC_SAMPLE_phase6gen_test_report.md` |
+| Validation search for a smaller per-style spread (ADR 0013) | done: no candidate beat the current configuration on validation, so the test pool was not run again; see `training/reports/SYNTHETIC_SAMPLE_phase6gen_val_grid_v2.csv` | ADR 0013 (proposed) |
 | On-device learning in the app, memory, time, battery on a phone | pending: needs a physical device | |
 
 Reproduce: `cd training && python -m caso_training.mind.evaluate --split test` (about 20 s on the container CPU). The stub-case run is in git history (before the stub was removed); its report is kept as SYNTHETIC_SAMPLE_phase6_report.md.
@@ -77,7 +88,9 @@ Reproduce: `cd training && python -m caso_training.mind.evaluate --split test` (
 | Text loop Mundo -> Mente -> Boca -> fiscal, TurnRecord per turn | done in Python | `dialogue/loop.py` |
 | Automatic metrics (fidelity, persona, contradictions, length, latency) | done, lexical proxies only | `dialogue/metrics.py`, `training/reports/SAMPLE_phase4_*` |
 | LLM judge (development only), validated by hand sample | **pending**: judge not built or run; hand sample not reviewed | `training/reports/SAMPLE_phase4_hand_review_pending.csv` |
-| Full case played in text on the Android `sample` app | **pending**: not started; needs the phone and the Android toolchain | |
+| Text dialogue ported to Kotlin (`engine/dialogue-core`, JVM tests incl. parity with the Python control replies) | done: 8 tests pass in a standalone Gradle copy (the full engine build needs the Android SDK, not in this container) | `engine/dialogue-core/src/test` |
+| Full case in text on the Android `sample` app (screen, on-phone Boca through llama.cpp, TurnRecord log) | written, **not built or run**: no Android SDK here; the APK job in CI builds it | `engine/sample/src/main/kotlin/dev/imaginarium/sample/dialogue/`, `engine/sample/src/main/cpp/` |
+| Boca v0 on the phone (Qwen Q4_K_M file pushed by hand) | **pending**: needs the GGUF file on the phone and a run on the device | path: `Android/data/dev.imaginarium.sample/files/models/qwen2.5-0.5b-instruct-q4_k_m.gguf` |
 | Device latency, memory, battery for Boca v0 | **pending**: no physical device run | |
 
 ## Phase 7: voice (in progress, PR not merged)

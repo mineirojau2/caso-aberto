@@ -13,10 +13,12 @@ object ModelFiles {
     const val LLM_SHA256 = "74a4da8c9fdbcd15bd1f6d01d621410d31c6fc00986f5eb687824e7b93d7a9db"
     const val LLM_BYTES = 491400032L
 
-    const val STT_NAME = "ggml-base.bin"
-    const val STT_URL = "https://huggingface.co/ggerganov/whisper.cpp/resolve/main/ggml-base.bin"
-    const val STT_SHA256 = "60ed5bc3dd14eea856493d334349b405782ddcaf0028d4b5df4088345fba2efe"
-    const val STT_BYTES = 147951465L
+    // whisper base, q5_1 quantized: 60 MB instead of 148 MB, and in the same transcription tests the
+    // transcript matched the f16 model (PR #38, session 2). sha256 checked against the source.
+    const val STT_NAME = "ggml-base-q5_1.bin"
+    const val STT_URL = "https://huggingface.co/ggerganov/whisper.cpp/resolve/main/ggml-base-q5_1.bin"
+    const val STT_SHA256 = "422f1ae452ade6f30a004d7e5c6a43195e4433bc370bf23fac9cc591f01a8898"
+    const val STT_BYTES = 59707625L
 
     private const val BUFFER_BYTES = 1 shl 20
 
