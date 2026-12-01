@@ -22,3 +22,13 @@
 - No change to the default configuration, the policy, or the exported JSON.
 - Not done: the test pool run (reserved for a candidate that wins on validation), per-style calibration beyond the reward term, on-device learning.
 - Proposed next steps, for the founder to decide: (1) add a reveal-timing signal for the detective's accusation pressure (how close the top other suspect is to the style's threshold), which the policy cannot see today; (2) give the belief tracker evidence from reveal (currently zero); (3) accept the spread as a known limit for agressivo and report it per style rather than as one number.
+
+## Second round: ask rhythm and diagnosis (validation only)
+
+**Diagnosis (validation, training seed 1, agressivo, 135 games):** the learned policy answers the detective's questions with almost one act for every style, `concede` with an angry face (139 of 141 culprit answers). The detective wins 24% of games, and it accuses an innocent character in 74% of games. The culprit is the top suspect at some turn in only 26% of games, so agressivo, which keeps asking the top suspect, questions the culprit about once per game. The policy has no input that tells it which style it faces except the memory summary, and the reward averages across styles, so it settles on one compromise behaviour.
+
+**Change tried:** three in-game features that describe the detective's question rhythm, all observable to a player: ask concentration (sum of squared shares of asks per character), repeat-ask share, and the culprit's ask count (capped). Patch: `training/reports/SYNTHETIC_SAMPLE_phase6gen_val_rhythm_v3.patch`. Grid: `training/reports/SYNTHETIC_SAMPLE_phase6gen_val_grid_v3_rhythm.csv`.
+
+**Result:** agressivo stays at 0.23 to 0.24 under every setting. The best mean deviation from 0.5 is 0.114 (entropy 0.05, mean 0.432), which is worse than the current configuration (0.102). Calibration weight 8 gives mean 0.450 and spread 0.425, but a deviation of 0.118. No candidate meets the selection rule, so the test pool was not run again. The change was reverted.
+
+**Reading:** the inputs were not the only bottleneck. The policy has one output distribution for all styles, and the reward's style calibration pulls it in different directions for styles above and below the target. Fixing agressivo likely needs a different action choice or a per-style head, which is a change to the architecture (CLAUDE.md section 3 asks the founder to approve architecture changes). This is a proposal for the founder, not something this pass implements.
