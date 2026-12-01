@@ -87,7 +87,9 @@ Reproduce: `cd training && python -m caso_training.mind.evaluate --split test` (
 | Text loop Mundo -> Mente -> Boca -> fiscal, TurnRecord per turn | done in Python | `dialogue/loop.py` |
 | Automatic metrics (fidelity, persona, contradictions, length, latency) | done, lexical proxies only | `dialogue/metrics.py`, `training/reports/SAMPLE_phase4_*` |
 | LLM judge (development only), validated by hand sample | **pending**: judge not built or run; hand sample not reviewed | `training/reports/SAMPLE_phase4_hand_review_pending.csv` |
-| Full case played in text on the Android `sample` app | **pending**: not started; needs the phone and the Android toolchain | |
+| Text dialogue ported to Kotlin (`engine/dialogue-core`, JVM tests incl. parity with the Python control replies) | done: 8 tests pass in a standalone Gradle copy (the full engine build needs the Android SDK, not in this container) | `engine/dialogue-core/src/test` |
+| Full case in text on the Android `sample` app (screen, on-phone Boca through llama.cpp, TurnRecord log) | written, **not built or run**: no Android SDK here; the APK job in CI builds it | `engine/sample/src/main/kotlin/dev/imaginarium/sample/dialogue/`, `engine/sample/src/main/cpp/` |
+| Boca v0 on the phone (Qwen Q4_K_M file pushed by hand) | **pending**: needs the GGUF file on the phone and a run on the device | path: `Android/data/dev.imaginarium.sample/files/models/qwen2.5-0.5b-instruct-q4_k_m.gguf` |
 | Device latency, memory, battery for Boca v0 | **pending**: no physical device run | |
 
 ## Phase 7: voice (in progress, PR not merged)

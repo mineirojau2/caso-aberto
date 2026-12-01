@@ -12,6 +12,9 @@
             </intent-filter>
         </activity>
         <activity
+            android:name=".dialogue.DialogueActivity"
+            android:exported="false" />
+        <activity
             android:name=".bench.BenchActivity"
             android:exported="false" />
         <provider
