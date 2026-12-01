@@ -10,7 +10,7 @@ from typing import Any
 
 @dataclass(frozen=True)
 class MindConfig:
-    """Knobs of the simulated game and of the offline reinforcement learning loop."""
+    """Knobs of the simulated game, the case pools and the offline reinforcement learning loop."""
 
     seed: int = 20261201
     max_turns: int = 10
@@ -33,7 +33,13 @@ class MindConfig:
     train_steps: int = 300
     entropy_beta: float = 0.01
     intensity_sigma: float = 0.15
-    eval_games_per_style: int = 400
+    train_cases_per_bucket: int = 30
+    val_cases_per_bucket: int = 15
+    test_cases_per_bucket: int = 30
+    train_seed_start: int = 0
+    val_seed_start: int = 1_000_000
+    test_seed_start: int = 2_000_000
+    calibration_scope: str = "batch"  # "batch": one win rate for all styles; "style": per style
     adaptation_games: int = 200
     adaptation_window: int = 25
     styles: tuple[str, ...] = (
@@ -52,6 +58,8 @@ class MindConfig:
         unknown = sorted(set(raw) - known)
         if unknown:
             raise ValueError(f"unknown config keys in {path}: {unknown}")
+        if raw.get("calibration_scope", "batch") not in ("batch", "style"):
+            raise ValueError("calibration_scope must be 'batch' or 'style'")
         if "styles" in raw:
             raw["styles"] = tuple(raw["styles"])
         return cls(**raw)

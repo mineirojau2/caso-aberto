@@ -1,9 +1,11 @@
-"""Phase 6 evaluation: trains the policy, compares it with baselines and writes the reports.
+"""Phase 6 evaluation on generated cases: trains the policy, compares it with baselines, writes reports.
 
-Every output is SYNTHETIC: simulated detectives against a stub case. Files are prefixed
-SYNTHETIC_SAMPLE_ because the case set is one stub case, not a generated set.
+Cases come from the Phase 3 generator (verified, bucketed by case type and difficulty). Training
+uses the train pool. Evaluation uses the validation pool (for choosing settings) or the test pool
+(for the reported numbers). Every output is SYNTHETIC: simulated detectives, generated cases.
+Files are prefixed SYNTHETIC_SAMPLE_ because the pools are small (CLAUDE.md rule 1).
 
-Run from training/:  python -m caso_training.mind.evaluate --config configs/mind_phase6.json
+Run from training/:  python -m caso_training.mind.evaluate --split test
 """
 
 from __future__ import annotations
@@ -20,17 +22,18 @@ import numpy as np
 import numpy.typing as npt
 
 from .baselines import fixed_omit, rule_based, uniform_random
+from .cases import LEVELS, TEMPLATES, PoolCase, build_pool
 from .config import MindConfig
 from .game import EpisodeResult, Game, MemoryBank, Response
 from .policy import PolicyNet
 from .rl import TrainLog, net_responder, train
-from .stub_case import make_stub_case
 
-PREFIX = "SYNTHETIC_SAMPLE_"
-DEFAULT_CONFIG = Path(__file__).resolve().parents[2] / "configs" / "mind_phase6.json"
+PREFIX = "SYNTHETIC_SAMPLE_phase6gen_"
+DEFAULT_CONFIG = Path(__file__).resolve().parents[2] / "configs" / "mind_phase6_gen.json"
 DEFAULT_OUT = Path(__file__).resolve().parents[2] / "reports"
 
 Responder = Callable[[npt.NDArray[np.float64]], Response]
+ResponderFor = Callable[[np.random.Generator], Responder]
 
 
 @dataclass(frozen=True)
@@ -48,30 +51,44 @@ class StyleSummary:
     tracker_recall: float
 
 
+@dataclass(frozen=True)
+class Played:
+    """One evaluated game with the bucket of the case it was played on."""
+
+    case: PoolCase
+    result: EpisodeResult
+
+
 def _game_rng(cfg: MindConfig, style_idx: int, game_idx: int, salt: int) -> np.random.Generator:
     return np.random.default_rng([cfg.seed, salt, style_idx, game_idx])
 
 
 def run_games(
-    policy: str,
-    responder_for: Callable[[np.random.Generator], Responder],
+    responder_for: ResponderFor,
     style: str,
     style_idx: int,
-    n: int,
+    cases: list[PoolCase],
     cfg: MindConfig,
     salt: int,
-) -> list[EpisodeResult]:
-    """Sequential games of one style. Memory carries over between them, like a returning player."""
+) -> list[Played]:
+    """One style plays `cases` in order. Memory carries over, like a returning player."""
     memory: MemoryBank = {}
-    results: list[EpisodeResult] = []
-    for k in range(n):
+    played: list[Played] = []
+    for k, pc in enumerate(cases):
         rng = _game_rng(cfg, style_idx, k, salt)
-        responder = responder_for(rng)
-        results.append(Game(make_stub_case(), style, cfg, rng, memory).run(responder))
-    return results
+        result = Game(pc.spec, style, cfg, rng, memory).run(responder_for(rng))
+        played.append(Played(pc, result))
+    return played
 
 
-def summarize(policy: str, style: str, results: list[EpisodeResult]) -> StyleSummary:
+def _order(pool: list[PoolCase], cfg: MindConfig, style_idx: int, salt: int) -> list[PoolCase]:
+    """A fixed, style-specific shuffle of the pool, so styles do not all meet the same order."""
+    rng = np.random.default_rng([cfg.seed, salt, style_idx, 999])
+    return [pool[i] for i in rng.permutation(len(pool))]
+
+
+def summarize(policy: str, style: str, played: list[Played]) -> StyleSummary:
+    results = [p.result for p in played]
     n = len(results)
     wins = np.array([r.win for r in results], dtype=float)
     p = float(wins.mean())
@@ -100,21 +117,24 @@ def summarize(policy: str, style: str, results: list[EpisodeResult]) -> StyleSum
 
 
 def adaptation_curve(
-    responder_for: Callable[[np.random.Generator], Responder],
+    responder_for: ResponderFor,
     style: str,
     style_idx: int,
+    pool: list[PoolCase],
     cfg: MindConfig,
     salt: int,
 ) -> list[float]:
     """Win rate per window of consecutive games for one returning player."""
-    results = run_games("adapt", responder_for, style, style_idx, cfg.adaptation_games, cfg, salt)
-    wins = [float(r.win) for r in results]
+    order = _order(pool, cfg, style_idx, salt)
+    cases = [order[k % len(order)] for k in range(cfg.adaptation_games)]
+    played = run_games(responder_for, style, style_idx, cases, cfg, salt)
+    wins = [float(p.result.win) for p in played]
     w = cfg.adaptation_window
     return [float(np.mean(wins[i : i + w])) for i in range(0, len(wins) - w + 1, w)]
 
 
 def games_to_target(curve: list[float], cfg: MindConfig) -> int | None:
-    """Index (in games, end of window) of the first window within tolerance of the target."""
+    """Games played (end of window) when the first window is within tolerance of the target."""
     for i, wr in enumerate(curve):
         if abs(wr - cfg.target_win_rate) <= cfg.adaptation_tolerance:
             return (i + 1) * cfg.adaptation_window
@@ -134,18 +154,33 @@ def _fmt(x: float) -> str:
     return f"{x:.3f}"
 
 
-def run_all(cfg: MindConfig, out: Path) -> str:
+def bucket_rates(played: list[Played]) -> dict[tuple[str, str], float]:
+    """Detective win rate per (template, level), pooled over the styles in `played`."""
+    rates: dict[tuple[str, str], float] = {}
+    for t in TEMPLATES:
+        for lv in LEVELS:
+            wins = [p.result.win for p in played if p.case.template == t and p.case.level == lv]
+            rates[(t, lv)] = float(np.mean(wins)) if wins else float("nan")
+    return rates
+
+
+def run_all(cfg: MindConfig, split: str, out: Path) -> str:
     out.mkdir(parents=True, exist_ok=True)
     t0 = time.perf_counter()
-    learned, train_logs = train(cfg, cfg.seed)
+    train_pool = build_pool(cfg.train_seed_start, cfg.train_cases_per_bucket)
+    if split == "test":
+        eval_pool = build_pool(cfg.test_seed_start, cfg.test_cases_per_bucket)
+    else:
+        eval_pool = build_pool(cfg.val_seed_start, cfg.val_cases_per_bucket)
+    learned, train_logs = train(cfg, cfg.seed, train_pool)
     no_mem_cfg = MindConfig(**{**cfg.__dict__, "use_memory": False})
-    learned_nm, train_logs_nm = train(no_mem_cfg, cfg.seed)
+    learned_nm, train_logs_nm = train(no_mem_cfg, cfg.seed, train_pool)
     train_seconds = time.perf_counter() - t0
 
-    def learned_for(net: PolicyNet) -> Callable[[np.random.Generator], Responder]:
+    def learned_for(net: PolicyNet) -> ResponderFor:
         return lambda rng: net_responder(net, rng, cfg.intensity_sigma)
 
-    policies: dict[str, Callable[[np.random.Generator], Responder]] = {
+    policies: dict[str, ResponderFor] = {
         "fixed_omit": lambda rng: fixed_omit,
         "rule_based": lambda rng: rule_based,
         "uniform_random": lambda rng: uniform_random(rng),
@@ -154,10 +189,14 @@ def run_all(cfg: MindConfig, out: Path) -> str:
     }
 
     summaries: list[StyleSummary] = []
+    by_policy: dict[str, list[Played]] = {}
     for name, factory in policies.items():
+        by_policy[name] = []
         for idx, style in enumerate(cfg.styles):
-            res = run_games(name, factory, style, idx, cfg.eval_games_per_style, cfg, salt=1)
-            summaries.append(summarize(name, style, res))
+            cases = _order(eval_pool, cfg, idx, salt=1)
+            played = run_games(factory, style, idx, cases, cfg, salt=1)
+            by_policy[name].extend(played)
+            summaries.append(summarize(name, style, played))
 
     adaptation: list[dict[str, object]] = []
     for name, factory in (
@@ -165,7 +204,7 @@ def run_all(cfg: MindConfig, out: Path) -> str:
         ("learned_no_memory", learned_for(learned_nm)),
     ):
         for idx, style in enumerate(cfg.styles):
-            curve = adaptation_curve(factory, style, idx, cfg, salt=2)
+            curve = adaptation_curve(factory, style, idx, eval_pool, cfg, salt=2)
             adaptation.append(
                 {
                     "policy": name,
@@ -178,29 +217,34 @@ def run_all(cfg: MindConfig, out: Path) -> str:
                 }
             )
 
-    policy_path = out / f"{PREFIX}policy_v0.1.json"
+    tag = f"{PREFIX}{split}_"
+    policy_path = out / f"{tag}policy.json"
     size = learned.save_json(policy_path)
-    _write_csv(
-        out / f"{PREFIX}phase6_eval.csv",
-        [s.__dict__ for s in summaries],
-    )
-    _write_csv(out / f"{PREFIX}phase6_adaptation.csv", adaptation)
+    _write_csv(out / f"{tag}eval.csv", [s.__dict__ for s in summaries])
+    _write_csv(out / f"{tag}adaptation.csv", adaptation)
     training_rows: list[dict[str, object]] = []
     for name, logs in (("learned", train_logs), ("learned_no_memory", train_logs_nm)):
         for log in logs:
             row: dict[str, object] = {"policy": name}
             row.update(log.__dict__)
             training_rows.append(row)
-    _write_csv(out / f"{PREFIX}phase6_training.csv", training_rows)
+    _write_csv(out / f"{tag}training.csv", training_rows)
 
-    report = render_report(cfg, summaries, adaptation, train_logs, train_seconds, learned, size)
-    (out / f"{PREFIX}phase6_report.md").write_text(report, encoding="utf-8")
+    report = render_report(
+        cfg, split, eval_pool, train_pool, summaries, by_policy, adaptation, train_logs,
+        train_seconds, learned, size,
+    )  # fmt: skip
+    (out / f"{tag}report.md").write_text(report, encoding="utf-8")
     return report
 
 
 def render_report(
     cfg: MindConfig,
+    split: str,
+    eval_pool: list[PoolCase],
+    train_pool: list[PoolCase],
     summaries: list[StyleSummary],
+    by_policy: dict[str, list[Played]],
     adaptation: list[dict[str, object]],
     train_logs: list[TrainLog],
     train_seconds: float,
@@ -208,32 +252,52 @@ def render_report(
     policy_bytes: int,
 ) -> str:
     lines: list[str] = []
-    lines.append("# SYNTHETIC_SAMPLE: Phase 6 results (simulated detectives, stub case)")
+    lines.append(f"# SYNTHETIC_SAMPLE: Phase 6 on generated cases ({split} pool)")
     lines.append("")
     lines.append(
         "All numbers come from a real run of `caso_training.mind.evaluate` with fixed seeds. "
-        "They are simulated games on one stub case, not player data, and the case set is too "
-        "small to generalize. Win rate standard error is shown after each rate."
+        "The games are simulated detectives against cases from the Phase 3 generator, not player "
+        "data. The pools are small (see below), so the results are a sample. Standard error is "
+        "shown after each win rate."
     )
     lines.append("")
-    lines.append(f"- Seed: {cfg.seed}; training steps: {cfg.train_steps}; batch: {cfg.batch_size}")
-    lines.append(f"- Games per style per policy: {cfg.eval_games_per_style}")
+    lines.append(f"- Split: {split} (train pool is always the training split)")
+    lines.append(
+        f"- Cases: {len(eval_pool)} evaluation cases, {len(train_pool)} training cases; "
+        f"each style plays every evaluation case once per policy"
+    )
+    lines.append(
+        f"- Seed: {cfg.seed}; training steps: {cfg.train_steps}; batch: {cfg.batch_size}; "
+        f"calibration scope: {cfg.calibration_scope}"
+    )
     lines.append(f"- Target detective win rate: {cfg.target_win_rate}")
     lines.append(f"- Policy parameters: {net.n_params()}; JSON size: {policy_bytes} bytes")
-    lines.append(
-        f"- Training wall time for both learned policies: {train_seconds:.1f} s (container CPU)"
-    )
-    lines.append("")
-    lines.append("## Win rate by policy and detective style")
+    lines.append(f"- Training and evaluation wall time: {train_seconds:.1f} s (container CPU)")
     lines.append("")
     styles = list(cfg.styles)
-    lines.append("| policy | " + " | ".join(styles) + " | mean |")
-    lines.append("|---|" + "---|" * (len(styles) + 1))
+    lines.append("## Win rate by policy and detective style (target 0.5)")
+    lines.append("")
+    lines.append("| policy | " + " | ".join(styles) + " | mean | spread (max-min) |")
+    lines.append("|---|" + "---|" * (len(styles) + 2))
     for policy in dict.fromkeys(s.policy for s in summaries):
         by_style = {s.style: s for s in summaries if s.policy == policy}
         cells = [f"{_fmt(by_style[st].win_rate)} ±{_fmt(by_style[st].win_se)}" for st in styles]
-        mean = float(np.mean([by_style[st].win_rate for st in styles]))
-        lines.append(f"| {policy} | " + " | ".join(cells) + f" | {_fmt(mean)} |")
+        rates = [by_style[st].win_rate for st in styles]
+        lines.append(
+            f"| {policy} | " + " | ".join(cells)
+            + f" | {_fmt(float(np.mean(rates)))} | {_fmt(max(rates) - min(rates))} |"
+        )  # fmt: skip
+    lines.append("")
+    lines.append("## Win rate by case type and difficulty (mean over the five styles)")
+    lines.append("")
+    policies = list(dict.fromkeys(s.policy for s in summaries))
+    lines.append("| case type | level | " + " | ".join(policies) + " |")
+    lines.append("|---|---|" + "---|" * len(policies))
+    rates_by_policy = {p: bucket_rates(by_policy[p]) for p in policies}
+    for t in TEMPLATES:
+        for lv in LEVELS:
+            cells = [_fmt(rates_by_policy[p][(t, lv)]) for p in policies]
+            lines.append(f"| {t} | {lv} | " + " | ".join(cells) + " |")
     lines.append("")
     lines.append("## Caught too early, case made impossible, tracker accuracy (learned policy)")
     lines.append("")
@@ -271,9 +335,7 @@ def render_report(
             f"{_fmt(log.impossible_rate)} | {log.mean_reward:.3f} |"
         )
     lines.append("")
-    lines.append(
-        "Raw data: `*_phase6_eval.csv`, `*_phase6_adaptation.csv`, `*_phase6_training.csv`."
-    )
+    lines.append(f"Raw data: `{PREFIX}{split}_eval.csv`, `_adaptation.csv`, `_training.csv`.")
     lines.append("")
     return "\n".join(lines)
 
@@ -282,9 +344,10 @@ def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--config", type=Path, default=DEFAULT_CONFIG)
     parser.add_argument("--out", type=Path, default=DEFAULT_OUT)
+    parser.add_argument("--split", choices=("val", "test"), default="test")
     args = parser.parse_args()
     cfg = MindConfig.from_json(args.config)
-    report = run_all(cfg, args.out)
+    report = run_all(cfg, args.split, args.out)
     print(report)
 
 
