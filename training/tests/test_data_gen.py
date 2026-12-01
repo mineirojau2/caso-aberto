@@ -120,3 +120,17 @@ def test_sample_run_writes_marked_files(tmp_path: Path) -> None:
     loaded = json.loads((tmp_path / "SAMPLE_phase5_pairs_stats.json").read_text(encoding="utf-8"))
     assert loaded["marker"] == "SAMPLE"
     assert loaded["pairs_total"] == len(pairs)
+
+
+def test_qwen_teacher_is_pinned_to_the_approved_commit() -> None:
+    from caso_training.data_gen.teacher import TEACHER_MODEL, TEACHER_REVISION
+
+    assert TEACHER_MODEL == "Qwen/Qwen2.5-7B-Instruct"
+    assert TEACHER_REVISION == "a09a35458c702b33eeacc393d103063234e8bc28"
+
+
+def test_approved_teacher_name_is_accepted_without_loading_weights() -> None:
+    # make_teacher only builds the class; the weights load in QwenTeacher.__init__.
+    from caso_training.data_gen import pipeline
+
+    assert "qwen2.5-7b-instruct" in pipeline.APPROVED_TEACHERS

@@ -163,3 +163,5 @@ Notes:
 - Apache 2.0 Section 4 applies to redistributing the model weights, not to the outputs. A micro-model trained on outputs and shipped should keep copyright and attribution notices in the app's third-party list.
 - Not checked: Qwen's separate terms of use or privacy policy, if any apply to the hosted or API version (not used here). Only the local weights are proposed.
 - Metadata inconsistency: the model card's description says 8B, its body says 7.61B parameters. Irrelevant to licence; noted.
+
+**Pinned (2026-12-01, approved by the founder):** Qwen2.5-7B-Instruct at commit `a09a35458c702b33eeacc393d103063234e8bc28` (checked through the Hugging Face API). Code: `training/caso_training/data_gen/teacher.py`. Teacher name: `qwen2.5-7b-instruct`. Greedy decoding, bf16.

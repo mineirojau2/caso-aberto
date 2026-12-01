@@ -3,9 +3,9 @@
 Usage (from training/):
     python -m caso_training.data_gen.pipeline --seeds 0-4 --teacher fixture --out reports
 
-The only teacher available without approval is ``fixture``: it echoes the act's content and
-exists to test the pipeline. Any real teacher must first be recorded in docs/third_party.md
-and approved by the founder (CLAUDE.md rules 3 and 10). Outputs are marked SAMPLE.
+``fixture`` echoes the act's content and exists to test the pipeline. ``qwen2.5-7b-instruct`` is the
+approved teacher (see docs/third_party.md). Any other teacher is refused until approved (CLAUDE.md
+rules 3 and 10). Outputs are marked SAMPLE for the fixture; real runs are marked by the dataset card.
 """
 
 from __future__ import annotations
@@ -36,9 +36,16 @@ class EchoFixture:
         return content[:1].upper() + content[1:] + "."
 
 
+APPROVED_TEACHERS = ("qwen2.5-7b-instruct",)
+
+
 def make_teacher(name: str) -> Any:
     if name == FIXTURE:
         return EchoFixture()
+    if name == APPROVED_TEACHERS[0]:
+        from caso_training.data_gen.teacher import QwenTeacher
+
+        return QwenTeacher()
     raise NotImplementedError(
         f"teacher {name!r} is not approved: record it in docs/third_party.md "
         "and get the founder's approval first (CLAUDE.md rules 3 and 10)"
