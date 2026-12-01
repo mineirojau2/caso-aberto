@@ -165,3 +165,12 @@ Notes:
 - Metadata inconsistency: the model card's description says 8B, its body says 7.61B parameters. Irrelevant to licence; noted.
 
 **Pinned (2026-12-01, approved by the founder):** Qwen2.5-7B-Instruct at commit `a09a35458c702b33eeacc393d103063234e8bc28` (checked through the Hugging Face API). Code: `training/caso_training/data_gen/teacher.py`. Teacher name: `qwen2.5-7b-instruct`. Greedy decoding, bf16.
+
+## Phase 5 quantized teacher for the GPU run (2026-12-01, approved by the founder for the benchmark)
+
+| Component | Role | Revision | Source | License | Use of outputs | Status |
+| --- | --- | --- | --- | --- | --- | --- |
+| Qwen2.5-7B-Instruct-GGUF, Q4_K_M, 2 shards (`Qwen/Qwen2.5-7B-Instruct-GGUF`) | quantized teacher for the RTX 4060 (8 GB VRAM), same weights as the pinned teacher | commit `bb5d59e06d9551d752d08b292a50eb208b07ab1f` (API, 2026-12-01) | https://huggingface.co/Qwen/Qwen2.5-7B-Instruct-GGUF ; LICENSE at its root | Apache License 2.0 (LICENSE file read; model card metadata `apache-2.0`) | no restriction in the licence, as for the base model | benchmark only, not approved for data yet |
+| llama-cpp-python (`abetlen/llama-cpp-python`) | runs the GGUF on the PC, not a project dependency | version to record on the PC | https://github.com/abetlen/llama-cpp-python | MIT (to confirm at source) | yes | benchmark only |
+
+The quantizer is the official Qwen GGUF conversion of the same weights. The Q8_0 files (3 shards, about 8 GB) are not used: they do not leave room for the context on 8 GB of VRAM.

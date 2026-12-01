@@ -18,7 +18,15 @@ import time
 from pathlib import Path
 from typing import Any
 
-from caso_training.data_gen.teacher import TEACHER_MODEL, TEACHER_REVISION, QwenTeacher
+from caso_training.data_gen.teacher import (
+    GGUF_REPO,
+    GGUF_REVISION,
+    TEACHER_MODEL,
+    TEACHER_REVISION,
+    GgufTeacher,
+    QwenTeacher,
+    fetch_gguf,
+)
 from caso_training.world.generator import generate
 from caso_training.world.verifier import verify
 
@@ -42,8 +50,22 @@ def hardware() -> dict[str, Any]:
     return info
 
 
-def bench(lines: int, rng_seed: int, device: str | None = None) -> dict[str, Any]:
-    teacher = QwenTeacher(device)
+def make(backend: str, device: str | None, model_dir: Path, threads: int) -> Any:
+    if backend == "gguf":
+        fetch_gguf(model_dir)
+        return GgufTeacher(model_dir, n_gpu_layers=-1, n_threads=threads)
+    return QwenTeacher(device)
+
+
+def bench(
+    lines: int,
+    rng_seed: int,
+    backend: str = "transformers",
+    device: str | None = None,
+    model_dir: Path = Path("models"),
+    threads: int = 4,
+) -> dict[str, Any]:
+    teacher = make(backend, device, model_dir, threads)
     rng = random.Random(rng_seed)
     messages: list[list[dict[str, str]]] = []
     seed = 0
@@ -69,11 +91,16 @@ def bench(lines: int, rng_seed: int, device: str | None = None) -> dict[str, Any
         start = time.perf_counter()
         reply = teacher.generate(prompt, 80)
         times.append(time.perf_counter() - start)
-        tokens.append(len(teacher._tokenizer.encode(reply)))  # noqa: SLF001
+        tokens.append(teacher.count_tokens(reply))
     total = sum(times)
     return {
         "marker": "DEVICE_BENCH",
-        "model": f"{TEACHER_MODEL}@{TEACHER_REVISION}",
+        "backend": backend,
+        "model": f"{TEACHER_MODEL}@{TEACHER_REVISION}"
+        if backend == "transformers"
+        else f"{GGUF_REPO}@{GGUF_REVISION}",
+        "threads": threads,
+        "teacher": teacher.name,
         "lines": len(times),
         "hardware": hardware(),
         "seconds_per_line_median": statistics.median(times),
@@ -89,9 +116,14 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--lines", type=int, default=20)
     parser.add_argument("--rng-seed", type=int, default=5)
     parser.add_argument("--device", default=None, help="cpu or cuda; default: cuda if available")
+    parser.add_argument("--backend", default="transformers", choices=["transformers", "gguf"])
+    parser.add_argument("--model-dir", type=Path, default=Path("models/qwen2.5-7b-instruct-gguf"))
+    parser.add_argument("--threads", type=int, default=4)
     parser.add_argument("--out", type=Path, default=REPORTS)
     args = parser.parse_args(argv)
-    result = bench(args.lines, args.rng_seed, args.device)
+    result = bench(
+        args.lines, args.rng_seed, args.backend, args.device, args.model_dir, args.threads
+    )
     args.out.mkdir(parents=True, exist_ok=True)
     name = platform.node().replace(" ", "_") or "machine"
     path = args.out / f"DEVICE_BENCH_phase5_teacher_{name}.json"
