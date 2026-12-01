@@ -7,8 +7,13 @@ import kotlin.test.assertTrue
 
 class DeviceProfileTest {
     private val config = ProfileConfig()
-    private fun sample(ram: Int = 8_192, temp: Float = 30f, battery: Int = 80, charging: Boolean = true) =
-        DeviceSample(ram, temp, battery, charging)
+
+    private fun sample(
+        ram: Int = 8_192,
+        temp: Float = 30f,
+        battery: Int = 80,
+        charging: Boolean = true,
+    ) = DeviceSample(ram, temp, battery, charging)
 
     @Test
     fun ramSelectsTheStartingProfile() {
@@ -27,9 +32,9 @@ class DeviceProfileTest {
     @Test
     fun upgradeNeedsAColdDeviceAndMovesOneLevelAtATime() {
         val c = DeviceProfileController(config, sample(ram = 12_288))
-        c.update(sample(ram = 12_288, temp = 43f))           // HIGH -> STANDARD
-        assertEquals(DeviceLevel.STANDARD, c.update(sample(ram = 12_288, temp = 41f)))  // inside hysteresis band
-        assertEquals(DeviceLevel.HIGH, c.update(sample(ram = 12_288, temp = 38f)))      // cool: one step up
+        c.update(sample(ram = 12_288, temp = 43f)) // HIGH -> STANDARD
+        assertEquals(DeviceLevel.STANDARD, c.update(sample(ram = 12_288, temp = 41f))) // inside hysteresis band
+        assertEquals(DeviceLevel.HIGH, c.update(sample(ram = 12_288, temp = 38f))) // cool: one step up
     }
 
     @Test

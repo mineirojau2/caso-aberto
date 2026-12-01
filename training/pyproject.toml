@@ -5,6 +5,7 @@ description = "Training, evaluation and data tooling for the Imaginarium engine 
 requires-python = ">=3.11"
 dependencies = [
     "jsonschema==4.26.0",
+    "numpy==2.2.6",
 ]
 
 [dependency-groups]
@@ -13,6 +14,7 @@ dev = [
     "ruff==0.8.6",
     "mypy==1.13.0",
     "types-jsonschema==4.26.0.20261006",
+    "hypothesis==6.135.26",
 ]
 
 [build-system]
@@ -29,6 +31,10 @@ target-version = "py311"
 [tool.mypy]
 strict = true
 files = ["caso_training"]
+
+[[tool.mypy.overrides]]
+module = ["torch", "torch.*", "transformers", "transformers.*"]
+ignore_missing_imports = true
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

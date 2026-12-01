@@ -1,8 +1,6 @@
 package com.casoaberto.engine.orchestrator
 
-import java.nio.file.Files
-import java.nio.file.Path
-import java.nio.file.StandardOpenOption
+import java.io.File
 
 /** Where a measurement was taken. Results from the emulator are never performance claims. */
 enum class MeasurementEnvironment { EMULATOR, DEVICE }
@@ -35,24 +33,25 @@ fun interface TelemetrySink {
  * (e.g. `EMULATOR_turns.csv`), so emulator numbers cannot be mistaken for device numbers.
  */
 class CsvTelemetrySink(
-    private val file: Path,
+    private val file: File,
     private val environment: MeasurementEnvironment,
 ) : TelemetrySink {
     init {
-        require(file.fileName.toString().startsWith(environment.name)) {
-            "file name must start with ${environment.name}, got ${file.fileName}"
+        require(file.name.startsWith(environment.name)) {
+            "file name must start with ${environment.name}, got ${file.name}"
         }
-        if (!Files.exists(file)) Files.writeString(file, HEADER + "\n")
+        if (!file.exists()) file.writeText(HEADER + "\n")
     }
 
     override fun record(metrics: TurnMetrics) {
         val m = metrics
-        val row = listOf(
-            environment.name, m.turn, m.level, m.sttFinalMs, m.mindMs, m.firstSentenceMs,
-            m.ttsFirstSampleMs, m.firstAudioMs, m.anticipated, m.anticipationSavedMs,
-            m.rejectedSentences, m.interrupted, m.completed,
-        ).joinToString(",")
-        Files.writeString(file, row + "\n", StandardOpenOption.APPEND, StandardOpenOption.CREATE)
+        val row =
+            listOf(
+                environment.name, m.turn, m.level, m.sttFinalMs, m.mindMs, m.firstSentenceMs,
+                m.ttsFirstSampleMs, m.firstAudioMs, m.anticipated, m.anticipationSavedMs,
+                m.rejectedSentences, m.interrupted, m.completed,
+            ).joinToString(",")
+        file.appendText(row + "\n")
     }
 
     companion object {

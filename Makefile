@@ -1,14 +1,21 @@
 # Caso Aberto / Imaginarium monorepo. Run `make help` for the list of targets.
 #
 # Android (engine, sample) and Flutter (game) targets need the toolchain on the
-# developer machine: Android SDK + NDK, JDK 17 and Flutter stable. They fail
-# with a clear message if the tool is missing; nothing is installed silently.
+# developer machine: Android SDK + NDK, JDK 17 and Flutter stable. A missing
+# tool makes the target fail; nothing is installed silently.
 
 PYTHON ?= python3
 UV ?= uv
 TRAINING := training
 
-.PHONY: help setup lint test build-android bench training-setup game-setup game-lint game-test engine-lint engine-test
+# Windows runs make through cmd.exe, which cannot run ./gradlew or shell tests like [ -x ... ].
+ifeq ($(OS),Windows_NT)
+GRADLEW := gradlew.bat
+else
+GRADLEW := ./gradlew
+endif
+
+.PHONY: help setup lint test build-android bench bench-test training-setup game-setup game-lint game-test engine-lint engine-test
 
 help:
 	@echo "Targets:"
@@ -16,7 +23,8 @@ help:
 	@echo "  lint            lint Python (ruff, mypy) and check Kotlin/C++/Flutter when their tools exist"
 	@echo "  test            run all tests that the local machine can run"
 	@echo "  build-android   assemble the engine .aar and the sample app (needs Android SDK + NDK)"
-	@echo "  bench           run the device bench (needs a physical Android device over adb)"
+	@echo "  bench           run the standard session on a physical Android device over adb (1 repetition, ~40 min with rest)"
+	@echo "  bench-test      unit tests of the bench parsers and statistics (no device needed)"
 
 setup: training-setup
 
@@ -30,7 +38,7 @@ lint: training-lint
 training-lint:
 	cd $(TRAINING) && $(UV) run ruff check . && $(UV) run ruff format --check . && $(UV) run mypy
 
-test: training-test
+test: training-test bench-test
 	@$(MAKE) --no-print-directory engine-test
 	@$(MAKE) --no-print-directory game-test
 
@@ -38,24 +46,22 @@ training-test:
 	cd $(TRAINING) && $(UV) run pytest
 
 engine-lint:
-	@if [ -x engine/gradlew ]; then cd engine && ./gradlew ktlintCheck detekt; \
-	else echo "engine-lint: skipped (engine/gradlew not present yet, see docs/STATUS.md)"; fi
+	cd engine && $(GRADLEW) ktlintCheck detekt
 
 engine-test:
-	@if [ -x engine/gradlew ]; then cd engine && ./gradlew test; \
-	else echo "engine-test: skipped (engine/gradlew not present yet, see docs/STATUS.md)"; fi
+	cd engine && $(GRADLEW) test
 
 game-lint:
-	@if [ -f game/pubspec.yaml ]; then cd game && flutter analyze; \
-	else echo "game-lint: skipped (game/pubspec.yaml not present yet, see docs/STATUS.md)"; fi
+	cd game && flutter analyze
 
 game-test:
-	@if [ -f game/pubspec.yaml ]; then cd game && flutter test; \
-	else echo "game-test: skipped (game/pubspec.yaml not present yet, see docs/STATUS.md)"; fi
+	cd game && flutter test
 
 build-android:
-	@if [ -x engine/gradlew ]; then cd engine && ./gradlew assembleRelease; \
-	else echo "build-android: needs engine/gradlew (Android SDK and NDK on this machine)"; exit 1; fi
+	cd engine && $(GRADLEW) assembleDebug
 
 bench:
-	@echo "bench: not implemented until Phase 1 (needs a physical device, see docs/device_lab.md)"; exit 1
+	cd bench && $(PYTHON) -m caso_bench run --scenario scenarios/standard_session_v1.json --repetitions 1
+
+bench-test:
+	cd bench && $(PYTHON) -m unittest discover -s tests

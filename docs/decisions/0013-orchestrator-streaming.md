@@ -1,6 +1,6 @@
-# ADR 0002: Real-time orchestrator (Phase 8)
+# ADR 0013: Real-time orchestrator (Phase 8)
 
-**Status:** proposed, for founder review. Nothing here is measured on a device.
+**Status:** proposed, for founder review. Nothing here is measured on a device. The emulator run checks function only (EMULATOR).
 
 **Decision:** the orchestrator is a pure Kotlin module (`engine/orchestrator`). Each stage runs in its own coroutine and talks through bounded channels:
 
@@ -22,7 +22,8 @@
 - The Checker's rejection is replaced by a fixed fallback sentence. Regenerating the sentence is left to the Mouth, a Phase 4/5 concern.
 - Thresholds in `ProfileConfig` and `OrchestratorConfig` are placeholders. They must be calibrated on the reference devices in Phase 1 bench and in this phase's device test.
 - Echo: `bargeInGraceMs` only ignores speech at the start of playback. Real echo cancellation has to come from the platform (Android `VOICE_COMMUNICATION` audio source). That is a device-side requirement, not something this module can prove.
-- The Ear, Mind, Mouth and Voice modules are not in this repository yet (see `docs/STATUS.md`). The orchestrator depends only on the interfaces in `Contracts.kt`.
+- The orchestrator is pure JVM and depends only on the interfaces in `Contracts.kt`. The Android side is adapters in `spike-pipeline-android` (`dev.imaginarium.spike.pipeline.orchestration`): whisper for Ear, Qwen for Mouth, Piper for Voice, AudioTrack for Player. Mind is a placeholder and the checker is a persona stand-in (see the adapter docs).
+- On the real pipeline, whisper is batch and llama.cpp returns the whole reply. So there are no partial hypotheses (anticipation stays idle) and first-sentence latency equals full generation. Streaming STT and token streaming are future work.
 
 **Alternatives considered:**
 

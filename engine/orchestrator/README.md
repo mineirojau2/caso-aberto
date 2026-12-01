@@ -1,15 +1,17 @@
 # engine/orchestrator
 
-Real-time voice orchestrator for CLAUDE.md section 5.6 and Phase 8. Pure Kotlin, JVM tests, no Android dependency yet.
+Real-time voice orchestrator for CLAUDE.md section 5.6 and Phase 8. Pure Kotlin/JVM core. Its Android adapters live in `spike-pipeline-android` (package `dev.imaginarium.spike.pipeline.orchestration`), so this module has no Android dependency.
 
-## Run the tests
+## Run the checks
 
 ```
 cd engine
-gradle :orchestrator:test
+./gradlew :orchestrator:test :orchestrator:ktlintCheck :orchestrator:detekt
 ```
 
-The tests use virtual time (`runTest`). They check ordering, cancellation and counters. **They are not performance results.** Anything measured here is `EMULATOR` and must be labelled that way (CLAUDE.md rule 1).
+The JVM tests use virtual time (`runTest`). They check ordering, cancellation and counters. **They are not performance results.**
+
+The emulator test (`OrchestratorEmulatorTest`, run by `.github/workflows/emulator.yml`) runs one turn on the real whisper, Qwen and Piper models on an x86_64 emulator. It proves wiring and output, not speed. Every line is marked EMULATOR.
 
 ## What is here
 
@@ -22,11 +24,24 @@ The tests use virtual time (`runTest`). They check ordering, cancellation and co
 | `Orchestrator.kt` | The streaming pipeline, barge-in and telemetry per turn |
 | `Telemetry.kt` | Per-turn metrics and a CSV sink that requires the `EMULATOR`/`DEVICE` label |
 
-Design: `docs/decisions/0002-orchestrator-streaming.md`.
+Android adapters (in `spike-pipeline-android`):
+
+| Adapter | Real component | Limitation |
+| --- | --- | --- |
+| `ClipEar` | whisper.cpp (`SttBridge`) | batch: one Final, no partials; a live microphone needs streaming STT |
+| `ReplyMind` | none | placeholder: fixed act; the rule policy is Python (Phase 4) and the learned one is Phase 6 |
+| `QwenMouth` | Qwen2.5-0.5B (`LlmBridge`) | the reply comes whole, so the first sentence waits for full generation |
+| `PersonaChecker` | none | persona and bracket check only; no truth-table check on device |
+| `PiperVoice` | Piper pt_BR cadu (`TtsBridge`) | one quality, so SIMPLE and FULL are the same |
+| `AudioTrackPlayer` | `Speaker` / AudioTrack | `stop()` cuts playback for barge-in |
+| `AndroidDeviceSampler` | ActivityManager, battery intent | feeds the device profile |
+
+Design: `docs/decisions/0013-orchestrator-streaming.md`.
 
 ## Not done yet
 
-- The Ear, Mind, Mouth and Voice modules this depends on are not in the repository, so the tests use fakes.
-- No Android module, no Gradle wrapper (`engine/gradlew`), so `.github/workflows/engine.yml` still skips. Add it with the Android SDK work.
-- Thresholds in `ProfileConfig` and `OrchestratorConfig` are unmeasured placeholders. They have to be calibrated on the reference devices (`docs/device_lab.md`).
-- The phone measurements (perceived latency, memory, battery, temperature) are a single batched device test, not part of this PR.
+- Streaming STT and token streaming from the LLM (needed for a real first-sentence and anticipation gain).
+- Mind policy on device and the checker against the truth table.
+- A live microphone conversation in the app.
+- Thresholds in `ProfileConfig` and `OrchestratorConfig` are unmeasured placeholders. They have to be calibrated on the reference devices.
+- Latency, memory and battery on phones: one batched device test, not run.

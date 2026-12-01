@@ -1,0 +1,140 @@
+name: emulator
+
+# Functional checks of the conversation pipeline app on an x86_64 Android EMULATOR.
+# EMULATOR results only: they prove the app runs and gives the right kind of output.
+# They are not performance measurements (CLAUDE.md rule 1); the real numbers come from a phone.
+on:
+  pull_request:
+    paths: ["engine/**", ".github/workflows/emulator.yml"]
+  push:
+    branches: [main]
+    paths: ["engine/**", ".github/workflows/emulator.yml"]
+  workflow_dispatch:
+
+concurrency:
+  group: emulator-${{ github.ref }}
+  cancel-in-progress: true
+
+# Pinned model files. They must match ModelFiles.kt and VoiceFiles.kt in
+# engine/spike-pipeline-android and engine/spike-tts-android (same revisions and sha256).
+env:
+  LLM_NAME: qwen2.5-0.5b-instruct-q4_k_m.gguf
+  LLM_URL: https://huggingface.co/Qwen/Qwen2.5-0.5B-Instruct-GGUF/resolve/9217f5db79a29953eb74d5343926648285ec7e67/qwen2.5-0.5b-instruct-q4_k_m.gguf
+  LLM_SHA256: 74a4da8c9fdbcd15bd1f6d01d621410d31c6fc00986f5eb687824e7b93d7a9db
+  STT_NAME: ggml-base.bin
+  STT_URL: https://huggingface.co/ggerganov/whisper.cpp/resolve/main/ggml-base.bin
+  STT_SHA256: 60ed5bc3dd14eea856493d334349b405782ddcaf0028d4b5df4088345fba2efe
+  VOICE_NAME: pt_BR-cadu-medium.onnx
+  VOICE_URL: https://huggingface.co/rhasspy/piper-voices/resolve/a2a2ad2739cb8a08e4fca97d6d08cd635d8333b7/pt/pt_BR/cadu/medium/pt_BR-cadu-medium.onnx
+  VOICE_SHA256: d5a662e3f606d5a49dd29ba9ce90c304ae45dd9543f8b0c773bcb0de282499de
+  VOICE_CONFIG_NAME: pt_BR-cadu-medium.onnx.json
+  VOICE_CONFIG_URL: https://huggingface.co/rhasspy/piper-voices/resolve/a2a2ad2739cb8a08e4fca97d6d08cd635d8333b7/pt/pt_BR/cadu/medium/pt_BR-cadu-medium.onnx.json
+  VOICE_CONFIG_SHA256: 28c27ae86debf5e304176c5be533bbb3a483e456f42272eeb7dbfede48dae741
+
+jobs:
+  emulator:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      # The native build (llama.cpp, whisper.cpp, Piper, ONNX Runtime), the models and the emulator image
+      # do not fit in the runner's free disk by default. Remove preinstalled tools this job never uses.
+      - name: Free disk space
+        run: |
+          df -h /
+          sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/.ghcup /opt/hostedtoolcache/CodeQL \
+            /usr/local/share/boost /usr/local/lib/node_modules /usr/share/swift /usr/local/julia* \
+            /usr/local/share/powershell /usr/local/share/chromium /opt/microsoft /opt/google || true
+          sudo docker image prune --all --force > /dev/null 2>&1 || true
+          df -h /
+
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      # The hosted runner already ships the Android SDK (ANDROID_HOME). setup-android fails on this image.
+
+      - name: Enable KVM for the emulator
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      # pipeline-tts-native pins CMake 3.31.6, which the hosted image does not ship. Install it into the SDK.
+      - name: Install CMake 3.31.6 for the native build
+        run: |
+          SDKMANAGER=$(ls -d "$ANDROID_HOME"/cmdline-tools/*/bin/sdkmanager | head -1)
+          yes | "$SDKMANAGER" --licenses > /dev/null || true
+          "$SDKMANAGER" "cmake;3.31.6"
+
+      # Models are big (about 640 MB) and never go into git. They are cached by their sha256.
+      - name: Cache pinned models
+        uses: actions/cache@v4
+        with:
+          path: ~/caso-models
+          key: caso-models-${{ env.LLM_SHA256 }}-${{ env.STT_SHA256 }}-${{ env.VOICE_SHA256 }}-${{ env.VOICE_CONFIG_SHA256 }}
+
+      - name: Download and verify pinned models
+        run: |
+          mkdir -p ~/caso-models
+          fetch() {
+            local url="$1" name="$2" sha="$3" target="$HOME/caso-models/$2"
+            if [ ! -f "$target" ] || ! echo "$sha  $target" | sha256sum -c --status; then
+              curl -fL --retry 4 --retry-delay 5 -o "$target" "$url"
+            fi
+            echo "$sha  $target" | sha256sum -c -
+          }
+          fetch "$LLM_URL" "$LLM_NAME" "$LLM_SHA256"
+          fetch "$STT_URL" "$STT_NAME" "$STT_SHA256"
+          fetch "$VOICE_URL" "$VOICE_NAME" "$VOICE_SHA256"
+          fetch "$VOICE_CONFIG_URL" "$VOICE_CONFIG_NAME" "$VOICE_CONFIG_SHA256"
+
+      # Build outside the emulator step, so a compile error shows on its own and no emulator time is spent.
+      - name: Build the pipeline app and its test APK (x86_64, emulator only)
+        working-directory: engine
+        run: |
+          ./gradlew --no-daemon --stacktrace :spike-pipeline-android:assembleDebug :spike-pipeline-android:assembleDebugAndroidTest -Pimaginarium.abis=x86_64
+          # Keep only the two APKs: native build trees and Gradle caches are not needed after this.
+          rm -rf ./*/.cxx ./*/build/intermediates ~/.gradle/caches
+          ls -l spike-pipeline-android/build/outputs/apk/debug spike-pipeline-android/build/outputs/apk/androidTest/debug
+          df -h /
+
+      - name: Run the pipeline instrumentation test on the emulator (EMULATOR)
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          target: google_apis
+          arch: x86_64
+          cores: 4
+          disable-animations: true
+          emulator-options: -no-window -no-snapshot-save -no-boot-anim -gpu swiftshader_indirect -noaudio -memory 4096
+          # One line: the runner runs each script line in its own shell.
+          script: bash engine/ci/run_emulator_checks.sh
+
+      - name: Summarize EMULATOR results
+        if: always()
+        run: |
+          mkdir -p emulator-results
+          {
+            echo "## EMULATOR results (x86_64 emulator, not device measurements)"
+            echo
+            if grep -q EMULATOR emulator-results/EMULATOR-logcat.txt 2>/dev/null; then
+              grep EMULATOR emulator-results/EMULATOR-logcat.txt | sed 's/^.*EMULATOR /- EMULATOR /'
+            else
+              echo "- no EMULATOR lines were captured"
+            fi
+            echo
+            echo '```'
+            tail -n 40 emulator-results/EMULATOR-instrumentation.txt 2>/dev/null || echo "no instrumentation output"
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload EMULATOR results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: EMULATOR-pipeline-results
+          path: emulator-results/
+          if-no-files-found: warn

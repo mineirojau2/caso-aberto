@@ -1,9 +1,6 @@
+// Pure Kotlin/JVM orchestrator. Android adapters live in spike-pipeline-android and depend on this module.
 plugins {
-    kotlin("jvm") version "2.0.21"
-}
-
-repositories {
-    mavenCentral()
+    id("org.jetbrains.kotlin.jvm")
 }
 
 dependencies {

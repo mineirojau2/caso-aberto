@@ -31,10 +31,16 @@ interface Mind {
     fun predictIntent(text: String): String?
 
     /** speculative = true means this is an anticipation: the call must not change beliefs. */
-    suspend fun decide(text: String, speculative: Boolean): DialogAct
+    suspend fun decide(
+        text: String,
+        speculative: Boolean,
+    ): DialogAct
 
     /** Records the turn in the player's beliefs once the response is actually taken. */
-    fun commit(utterance: String, act: DialogAct)
+    fun commit(
+        utterance: String,
+        act: DialogAct,
+    )
 
     /** The player talked over the character after sentence [sentenceIndex] of the response. */
     fun recordInterruption(sentenceIndex: Int)
@@ -42,7 +48,10 @@ interface Mind {
 
 fun interface Mouth {
     /** Streams the character's text as tokens. */
-    fun speak(act: DialogAct, utterance: String): Flow<String>
+    fun speak(
+        act: DialogAct,
+        utterance: String,
+    ): Flow<String>
 }
 
 /** Fiscal: true when a sentence agrees with the truth table and the dialog act. */
@@ -52,14 +61,21 @@ fun interface Checker {
 
 enum class VoiceQuality { FULL, SIMPLE }
 
+/** Mono float PCM in [-1, 1] at [sampleRate] Hz. */
+class AudioChunk(val samples: FloatArray, val sampleRate: Int)
+
 fun interface Voice {
     /** Streams PCM audio for one sentence. */
-    fun synthesize(sentence: String, act: DialogAct, quality: VoiceQuality): Flow<ByteArray>
+    fun synthesize(
+        sentence: String,
+        act: DialogAct,
+        quality: VoiceQuality,
+    ): Flow<AudioChunk>
 }
 
 interface Player {
     /** Plays one PCM chunk. Suspends until the chunk has been handed to the audio device. */
-    suspend fun play(pcm: ByteArray)
+    suspend fun play(chunk: AudioChunk)
 
     /** Stops the audio device at once (barge-in). */
     fun stop()

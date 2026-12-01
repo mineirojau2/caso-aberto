@@ -1,0 +1,97 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/mineirojau2/caso-aberto/schemas/voice_config.schema.json",
+  "title": "VoiceConfig v0.1",
+  "description": "Prosody mapping and per-character vocal tells (CLAUDE.md section 5.5, Phase 7). Values are configuration, not contracts: they are validated here and tuned by listening tests.",
+  "type": "object",
+  "required": ["schema_version", "neutral", "emotions", "acts", "characters"],
+  "properties": {
+    "schema_version": { "const": "0.1" },
+    "neutral": { "$ref": "#/$defs/ProsodyValues" },
+    "emotions": {
+      "type": "object",
+      "required": ["neutral", "nervous", "angry", "calm", "sad", "amused"],
+      "properties": {
+        "neutral": { "$ref": "#/$defs/ProsodyValues" },
+        "nervous": { "$ref": "#/$defs/ProsodyValues" },
+        "angry": { "$ref": "#/$defs/ProsodyValues" },
+        "calm": { "$ref": "#/$defs/ProsodyValues" },
+        "sad": { "$ref": "#/$defs/ProsodyValues" },
+        "amused": { "$ref": "#/$defs/ProsodyValues" }
+      },
+      "additionalProperties": false
+    },
+    "acts": {
+      "type": "object",
+      "required": ["reveal", "omit", "deflect", "deny", "get_angry", "concede"],
+      "properties": {
+        "reveal": { "$ref": "#/$defs/ActDelta" },
+        "omit": { "$ref": "#/$defs/ActDelta" },
+        "deflect": { "$ref": "#/$defs/ActDelta" },
+        "deny": { "$ref": "#/$defs/ActDelta" },
+        "get_angry": { "$ref": "#/$defs/ActDelta" },
+        "concede": { "$ref": "#/$defs/ActDelta" }
+      },
+      "additionalProperties": false
+    },
+    "characters": {
+      "type": "object",
+      "additionalProperties": { "$ref": "#/$defs/CharacterVoice" }
+    }
+  },
+  "additionalProperties": false,
+  "$defs": {
+    "ProsodyValues": {
+      "type": "object",
+      "required": ["rate", "pause_ms", "pitch_shift", "hesitation"],
+      "properties": {
+        "rate": { "type": "number", "minimum": 0.5, "maximum": 1.5 },
+        "pause_ms": { "type": "integer", "minimum": 0, "maximum": 2000 },
+        "pitch_shift": { "type": "number", "minimum": -6, "maximum": 6 },
+        "hesitation": { "type": "number", "minimum": 0, "maximum": 1 }
+      },
+      "additionalProperties": false
+    },
+    "ActDelta": {
+      "type": "object",
+      "required": ["rate_delta", "pause_ms_delta", "hesitation_delta"],
+      "properties": {
+        "rate_delta": { "type": "number", "minimum": -0.5, "maximum": 0.5 },
+        "pause_ms_delta": { "type": "integer", "minimum": -2000, "maximum": 2000 },
+        "hesitation_delta": { "type": "number", "minimum": -1, "maximum": 1 }
+      },
+      "additionalProperties": false
+    },
+    "CharacterVoice": {
+      "type": "object",
+      "required": ["voice_id", "tells"],
+      "properties": {
+        "voice_id": { "type": "string", "minLength": 1 },
+        "tells": {
+          "type": "object",
+          "required": ["enabled"],
+          "properties": {
+            "enabled": { "type": "boolean" },
+            "active_acts": {
+              "type": "array",
+              "uniqueItems": true,
+              "items": { "enum": ["reveal", "omit", "deflect", "deny", "get_angry", "concede"] }
+            },
+            "active_emotions": {
+              "type": "array",
+              "uniqueItems": true,
+              "items": { "enum": ["neutral", "nervous", "angry", "calm", "sad", "amused"] }
+            },
+            "min_intensity": { "type": "number", "minimum": 0, "maximum": 1 },
+            "pause_before_ms": { "type": "integer", "minimum": 0, "maximum": 1000 },
+            "hesitation_gain": { "type": "number", "minimum": -1, "maximum": 1 },
+            "rate_gain": { "type": "number", "minimum": -0.5, "maximum": 0.5 },
+            "pitch_shift": { "type": "number", "minimum": -6, "maximum": 6 }
+          },
+          "additionalProperties": false
+        }
+      },
+      "additionalProperties": false
+    }
+  }
+}

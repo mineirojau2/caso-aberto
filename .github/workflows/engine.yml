@@ -3,10 +3,10 @@ name: engine
 # Kotlin and C++ build. Runs once engine/gradlew exists (see docs/STATUS.md).
 on:
   pull_request:
-    paths: ["engine/**"]
+    paths: ["engine/**", ".github/workflows/engine.yml"]
   push:
     branches: [main]
-    paths: ["engine/**"]
+    paths: ["engine/**", ".github/workflows/engine.yml"]
 
 jobs:
   engine:
@@ -22,11 +22,81 @@ jobs:
         with:
           distribution: temurin
           java-version: "17"
-      - uses: android-actions/setup-android@v3
-        if: steps.check.outputs.present == 'true'
+      # The Ubuntu runner image ships the Android SDK (ANDROID_HOME); Gradle installs the NDK it needs.
       - name: Lint and test
         if: steps.check.outputs.present == 'true'
         working-directory: engine
         run: |
           ./gradlew ktlintCheck detekt
           ./gradlew test
+
+  # Debug APK of the sample app, for installing by hand on a phone (no USB debugging needed).
+  apk:
+    runs-on: ubuntu-latest
+    needs: engine
+    # Also on pull_request, so a PR gets its debug APKs as artifacts for hand installs.
+    if: github.event_name == 'push' || github.event_name == 'pull_request'
+    steps:
+      - uses: actions/checkout@v4
+      - name: Skip until the Gradle wrapper exists
+        id: check
+        run: |
+          if [ -x engine/gradlew ]; then echo "present=true" >> "$GITHUB_OUTPUT"; else echo "present=false" >> "$GITHUB_OUTPUT"; fi
+      - uses: actions/setup-java@v4
+        if: steps.check.outputs.present == 'true'
+        with:
+          distribution: temurin
+          java-version: "17"
+      # Gradle installs the NDK it needs, but not the CMake version the TTS spike pins (3.31.6,
+      # libpiper requires CMake >= 3.26). Install it explicitly so the build does not depend on it.
+      - name: Install CMake 3.31.6 for the TTS spike
+        if: steps.check.outputs.present == 'true'
+        run: |
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --install "cmake;3.31.6" > /dev/null
+          "$ANDROID_HOME/cmake/3.31.6/bin/cmake" --version | head -n 1
+      - name: Build debug APK
+        if: steps.check.outputs.present == 'true'
+        working-directory: engine
+        run: ./gradlew :sample:assembleDebug :spike-vad:assembleDebug :spike-llm-android:assembleDebug :spike-stt-android:assembleDebug :spike-tts-android:assembleDebug :spike-pipeline-android:assembleDebug
+      - name: Upload APK
+        if: steps.check.outputs.present == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: imaginarium-sample-debug-apk
+          path: engine/sample/build/outputs/apk/debug/*.apk
+          if-no-files-found: error
+      - name: Upload VAD spike APK
+        if: steps.check.outputs.present == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: imaginarium-vad-spike-debug-apk
+          path: engine/spike-vad/build/outputs/apk/debug/*.apk
+          if-no-files-found: error
+      - name: Upload LLM spike APK
+        if: steps.check.outputs.present == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: imaginarium-llm-spike-debug-apk
+          path: engine/spike-llm-android/build/outputs/apk/debug/*.apk
+          if-no-files-found: error
+      - name: Upload STT spike APK
+        if: steps.check.outputs.present == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: imaginarium-stt-spike-debug-apk
+          path: engine/spike-stt-android/build/outputs/apk/debug/*.apk
+          if-no-files-found: error
+      - name: Upload pipeline spike APK (internal use only, GPL-3.0 components)
+        if: steps.check.outputs.present == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: imaginarium-pipeline-spike-debug-apk
+          path: engine/spike-pipeline-android/build/outputs/apk/debug/*.apk
+          if-no-files-found: error
+      - name: Upload TTS spike APK (internal use only, GPL-3.0 components)
+        if: steps.check.outputs.present == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: imaginarium-tts-spike-debug-apk
+          path: engine/spike-tts-android/build/outputs/apk/debug/*.apk
+          if-no-files-found: error

@@ -1,0 +1,174 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Teste de audição</title>
+<style>
+  :root {
+    --bg: #f6f4ef; --fg: #1d1b18; --muted: #6b665d; --card: #ffffff;
+    --line: #dcd7cc; --accent: #7a3e1d; --ok: #2f6b3a;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #161513; --fg: #f1eee7; --muted: #a39d91; --card: #201e1b;
+      --line: #3a3732; --accent: #e0a57a; --ok: #8ccf97;
+    }
+  }
+  :root[data-theme="dark"] {
+    --bg: #161513; --fg: #f1eee7; --muted: #a39d91; --card: #201e1b;
+    --line: #3a3732; --accent: #e0a57a; --ok: #8ccf97;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--fg); font: 16px/1.5 system-ui, sans-serif; }
+  main { max-width: 720px; margin: 0 auto; padding: 16px; }
+  h1 { font-size: 1.5rem; margin: 8px 0 4px; }
+  p.lead { color: var(--muted); margin: 0 0 16px; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 16px; margin: 12px 0; }
+  .card h2 { font-size: 1.05rem; margin: 0 0 8px; }
+  fieldset { border: 0; padding: 0; margin: 12px 0 0; }
+  legend { font-weight: 600; margin-bottom: 6px; }
+  .scale { display: flex; flex-wrap: wrap; gap: 8px; }
+  .scale label, .choices label {
+    display: inline-flex; align-items: center; gap: 6px; border: 1px solid var(--line);
+    border-radius: 999px; padding: 8px 14px; cursor: pointer; min-height: 44px;
+  }
+  .choices { display: flex; flex-wrap: wrap; gap: 8px; }
+  input[type="text"] {
+    width: 100%; padding: 10px; font: inherit; border-radius: 8px;
+    border: 1px solid var(--line); background: var(--bg); color: var(--fg);
+  }
+  audio { width: 100%; margin: 8px 0 4px; }
+  .progress { color: var(--muted); font-size: 0.95rem; }
+  button {
+    font: inherit; font-weight: 600; background: var(--accent); color: #fff; border: 0;
+    border-radius: 10px; padding: 12px 18px; min-height: 44px; cursor: pointer;
+  }
+  button:disabled { opacity: 0.5; cursor: default; }
+  .bar { height: 6px; background: var(--line); border-radius: 3px; overflow: hidden; margin: 8px 0 16px; }
+  .bar > div { height: 100%; background: var(--ok); width: 0; }
+  #status { color: var(--muted); font-size: 0.95rem; margin-top: 8px; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Teste de audição</h1>
+  <p class="lead">
+    Ouça cada fala, com fones se possível. Avalie quão natural ela soa e, em seguida,
+    diga se o personagem parece estar mentindo. Não há resposta certa: use a sua impressão.
+    Nada é enviado pela internet; ao final você baixa um arquivo CSV e o devolve ao organizador.
+  </p>
+
+  <div class="card">
+    <label for="code"><strong>Código do voluntário</strong> (opcional, qualquer apelido que você use)</label>
+    <input id="code" type="text" maxlength="40" placeholder="ex.: V07">
+  </div>
+
+  <div class="progress"><span id="done">0</span> de <span id="total">0</span> avaliadas</div>
+  <div class="bar"><div id="bar"></div></div>
+
+  <div id="samples"></div>
+
+  <div class="card">
+    <button id="save" disabled>Baixar respostas (CSV)</button>
+    <div id="status">Responda todas as amostras para liberar o download.</div>
+  </div>
+</main>
+
+<script>
+(function () {
+  "use strict";
+  var SAMPLES = __SAMPLES__;
+  var answers = {};
+  var root = document.getElementById("samples");
+  var saveBtn = document.getElementById("save");
+
+  function el(tag, attrs, children) {
+    var node = document.createElement(tag);
+    Object.keys(attrs || {}).forEach(function (k) {
+      if (k === "text") node.textContent = attrs[k];
+      else node.setAttribute(k, attrs[k]);
+    });
+    (children || []).forEach(function (c) { node.appendChild(c); });
+    return node;
+  }
+
+  function radioGroup(name, options, sampleId, cls) {
+    var wrap = el("div", { class: cls });
+    options.forEach(function (opt) {
+      var input = el("input", { type: "radio", name: name + "_" + sampleId, value: opt.value });
+      input.addEventListener("change", function () {
+        answers[sampleId] = answers[sampleId] || {};
+        answers[sampleId][name] = opt.value;
+        refresh();
+      });
+      wrap.appendChild(el("label", {}, [input, document.createTextNode(" " + opt.label)]));
+    });
+    return wrap;
+  }
+
+  var NATURAL = [1, 2, 3, 4, 5].map(function (n) { return { value: String(n), label: String(n) }; });
+  var LIE = [
+    { value: "sim", label: "Sim, parece mentir" },
+    { value: "nao", label: "Não, parece falar a verdade" },
+    { value: "nao_sei", label: "Não sei" }
+  ];
+
+  SAMPLES.forEach(function (s, i) {
+    var audio = el("audio", { controls: "", preload: "none", src: s.file });
+    var card = el("div", { class: "card" }, [
+      el("h2", { text: "Amostra " + (i + 1) + " · " + s.character }),
+      audio,
+      el("fieldset", {}, [
+        el("legend", { text: "Quão natural soa esta fala? (1 = robótica, 5 = muito natural)" }),
+        radioGroup("naturalness", NATURAL, s.id, "scale")
+      ]),
+      el("fieldset", {}, [
+        el("legend", { text: "O personagem parece estar mentindo?" }),
+        radioGroup("lie_guess", LIE, s.id, "choices")
+      ])
+    ]);
+    root.appendChild(card);
+  });
+
+  function refresh() {
+    var done = SAMPLES.filter(function (s) {
+      var a = answers[s.id];
+      return a && a.naturalness && a.lie_guess;
+    }).length;
+    document.getElementById("done").textContent = String(done);
+    document.getElementById("total").textContent = String(SAMPLES.length);
+    document.getElementById("bar").style.width = SAMPLES.length ? (100 * done / SAMPLES.length) + "%" : "0";
+    saveBtn.disabled = done !== SAMPLES.length;
+    document.getElementById("status").textContent = done === SAMPLES.length
+      ? "Tudo respondido. Obrigado!"
+      : "Responda todas as amostras para liberar o download.";
+  }
+
+  function csvCell(v) {
+    var s = String(v == null ? "" : v);
+    return /[",\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s;
+  }
+
+  saveBtn.addEventListener("click", function () {
+    var code = document.getElementById("code").value.trim();
+    var lines = ["sample_id,naturalness,lie_guess,volunteer_code"];
+    SAMPLES.forEach(function (s) {
+      var a = answers[s.id];
+      lines.push([s.id, a.naturalness, a.lie_guess, code].map(csvCell).join(","));
+    });
+    var blob = new Blob([lines.join("\n") + "\n"], { type: "text/csv;charset=utf-8" });
+    var url = URL.createObjectURL(blob);
+    var link = el("a", { href: url, download: "respostas_teste_audicao.csv" });
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
+  });
+
+  document.getElementById("total").textContent = String(SAMPLES.length);
+  refresh();
+})();
+</script>
+</body>
+</html>

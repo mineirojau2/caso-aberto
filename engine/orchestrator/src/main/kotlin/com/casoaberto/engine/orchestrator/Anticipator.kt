@@ -50,7 +50,10 @@ class Anticipator(
     private var streak = 0
     private var speculation: Speculation? = null
 
-    fun onPartial(text: String, stableAfter: Int) {
+    fun onPartial(
+        text: String,
+        stableAfter: Int,
+    ) {
         val intent = mind.predictIntent(text)
         synchronized(lock) {
             if (intent == null) {
@@ -78,31 +81,50 @@ class Anticipator(
      * Always clears the speculation: a speculation belongs to one utterance.
      */
     suspend fun takeFor(finalText: String): Prepared? {
-        val taken = synchronized(lock) {
+        val taken = claimSpeculation()
+        val finalAt = clock.nowMs()
+        return when {
+            taken == null -> null
+            mind.predictIntent(finalText) != taken.intent -> {
+                taken.job.cancel()
+                recordMiss()
+                null
+            }
+            else -> awaitOrMiss(taken.job)?.let { credit(it, waitedMs = clock.nowMs() - finalAt) }
+        }
+    }
+
+    private fun claimSpeculation(): Speculation? =
+        synchronized(lock) {
             val s = speculation
             speculation = null
             streakIntent = null
             streak = 0
             if (s == null) stats.turnsWithoutSpeculation++
             s
-        } ?: return null
-
-        val finalAt = clock.nowMs()
-        if (mind.predictIntent(finalText) != taken.intent) {
-            taken.job.cancel()
-            synchronized(lock) { stats.misses++ }
-            return null
         }
-        val prepared = try {
-            taken.job.await()
+
+    private fun recordMiss() {
+        synchronized(lock) { stats.misses++ }
+    }
+
+    /** A failed speculation must never break the real response: it counts as a miss and generation runs again. */
+    @Suppress("TooGenericExceptionCaught", "SwallowedException")
+    private suspend fun awaitOrMiss(job: Deferred<Prepared>): Prepared? =
+        try {
+            job.await()
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
-            synchronized(lock) { stats.misses++ }
-            return null
+            recordMiss()
+            null
         }
-        val waited = clock.nowMs() - finalAt
-        val saved = (prepared.generationMs - waited).coerceAtLeast(0L)
+
+    private fun credit(
+        prepared: Prepared,
+        waitedMs: Long,
+    ): Prepared {
+        val saved = (prepared.generationMs - waitedMs).coerceAtLeast(0L)
         synchronized(lock) {
             stats.hits++
             stats.savedMs += saved
@@ -110,10 +132,11 @@ class Anticipator(
         return prepared.copy(savedMs = saved)
     }
 
-    private fun startSpeculation(text: String): Deferred<Prepared> = scope.async {
-        val t0 = clock.nowMs()
-        val act = mind.decide(text, speculative = true)
-        val sentences = mouth.speak(act, text).toSentences()
-        Prepared(act, sentences, generationMs = clock.nowMs() - t0)
-    }
+    private fun startSpeculation(text: String): Deferred<Prepared> =
+        scope.async {
+            val t0 = clock.nowMs()
+            val act = mind.decide(text, speculative = true)
+            val sentences = mouth.speak(act, text).toSentences()
+            Prepared(act, sentences, generationMs = clock.nowMs() - t0)
+        }
 }

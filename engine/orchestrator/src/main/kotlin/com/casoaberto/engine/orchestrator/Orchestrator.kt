@@ -25,9 +25,12 @@ data class OrchestratorConfig(
  * backpressure instead of growing memory. A new final utterance or a barge-in cancels the current
  * response. Sentence N+1 is synthesized while sentence N plays.
  *
+ * Each module is one constructor argument: the port count is the design, so LongParameterList is suppressed.
+ *
  * Response jobs are launched in [scope]. [run] returns when the Ear's flow ends; the caller
  * keeps [scope] alive until the responses finish (tests use runTest, which waits for them).
  */
+@Suppress("LongParameterList")
 class Orchestrator(
     private val scope: CoroutineScope,
     private val clock: Clock,
@@ -55,10 +58,16 @@ class Orchestrator(
     @Volatile
     private var currentSentenceIndex = -1
 
-    suspend fun run() = coroutineScope {
-        val sampling = launch { deviceSamples.collect { profile.update(it) } }
-        ear.events().collect { handle(it) }
-        sampling.cancel()
+    suspend fun run() =
+        coroutineScope {
+            val sampling = launch { deviceSamples.collect { profile.update(it) } }
+            ear.events().collect { handle(it) }
+            sampling.cancel()
+        }
+
+    /** Waits for the response in progress, if any. Used by hosts and tests after [run] returns. */
+    suspend fun awaitIdle() {
+        responseJob?.join()
     }
 
     private suspend fun handle(event: EarEvent) {
@@ -76,9 +85,9 @@ class Orchestrator(
 
     /** Barge-in: the player talked over the character while it was speaking. */
     private fun onSpeechStart() {
-        val job = responseJob?.takeIf { it.isActive } ?: return
-        val started = playbackStartedMs ?: return
-        if (clock.nowMs() - started < config.bargeInGraceMs) return
+        val job = responseJob?.takeIf { it.isActive }
+        val started = playbackStartedMs
+        if (job == null || started == null || clock.nowMs() - started < config.bargeInGraceMs) return
         activeTurn?.interrupted = true
         mind.recordInterruption(currentSentenceIndex)
         player.stop()
@@ -93,13 +102,17 @@ class Orchestrator(
         responseJob = scope.launch { respond(turn, event.text, settings) }
     }
 
-    private suspend fun respond(turn: TurnState, utterance: String, settings: LevelSettings) {
+    private suspend fun respond(
+        turn: TurnState,
+        utterance: String,
+        settings: LevelSettings,
+    ) {
         activeTurn = turn
         var finished = false
         try {
             coroutineScope {
                 val sentences = Channel<Sentence>(settings.sentenceBuffer)
-                val audio = Channel<AudioChunk>(settings.audioBuffer)
+                val audio = Channel<SentenceAudio>(settings.audioBuffer)
                 val prepared = anticipator.takeFor(utterance)
                 turn.anticipated = prepared != null
                 turn.anticipationSavedMs = prepared?.savedMs ?: 0L
@@ -124,7 +137,11 @@ class Orchestrator(
         out: SendChannel<Sentence>,
     ) {
         var index = 0
-        suspend fun say(act: DialogAct, raw: String) {
+
+        suspend fun say(
+            act: DialogAct,
+            raw: String,
+        ) {
             val accepted = checker.accepts(raw)
             if (!accepted) turn.rejectedSentences++
             val text = if (accepted) raw else config.fallbackSentence
@@ -156,14 +173,14 @@ class Orchestrator(
     private suspend fun synthesize(
         turn: TurnState,
         input: ReceiveChannel<Sentence>,
-        out: SendChannel<AudioChunk>,
+        out: SendChannel<SentenceAudio>,
         settings: LevelSettings,
     ) {
         try {
             for (sentence in input) {
                 voice.synthesize(sentence.text, sentence.act, settings.voiceQuality).collect { pcm ->
                     if (turn.ttsFirstSampleMs < 0) turn.ttsFirstSampleMs = clock.nowMs() - turn.speechEndMs
-                    out.send(AudioChunk(sentence.index, pcm))
+                    out.send(SentenceAudio(sentence.index, pcm))
                 }
             }
         } finally {
@@ -171,7 +188,10 @@ class Orchestrator(
         }
     }
 
-    private suspend fun play(turn: TurnState, input: ReceiveChannel<AudioChunk>) {
+    private suspend fun play(
+        turn: TurnState,
+        input: ReceiveChannel<SentenceAudio>,
+    ) {
         for (chunk in input) {
             if (turn.firstAudioMs < 0) {
                 turn.firstAudioMs = clock.nowMs() - turn.speechEndMs
@@ -193,23 +213,24 @@ class Orchestrator(
         var rejectedSentences = 0
         var interrupted = false
 
-        fun toMetrics(completed: Boolean) = TurnMetrics(
-            turn = id,
-            level = level,
-            sttFinalMs = sttFinalMs,
-            mindMs = mindMs,
-            firstSentenceMs = firstSentenceMs,
-            ttsFirstSampleMs = ttsFirstSampleMs,
-            firstAudioMs = firstAudioMs,
-            anticipated = anticipated,
-            anticipationSavedMs = anticipationSavedMs,
-            rejectedSentences = rejectedSentences,
-            interrupted = interrupted,
-            completed = completed,
-        )
+        fun toMetrics(completed: Boolean) =
+            TurnMetrics(
+                turn = id,
+                level = level,
+                sttFinalMs = sttFinalMs,
+                mindMs = mindMs,
+                firstSentenceMs = firstSentenceMs,
+                ttsFirstSampleMs = ttsFirstSampleMs,
+                firstAudioMs = firstAudioMs,
+                anticipated = anticipated,
+                anticipationSavedMs = anticipationSavedMs,
+                rejectedSentences = rejectedSentences,
+                interrupted = interrupted,
+                completed = completed,
+            )
     }
 
     private data class Sentence(val index: Int, val act: DialogAct, val text: String)
 
-    private data class AudioChunk(val sentenceIndex: Int, val pcm: ByteArray)
+    private data class SentenceAudio(val sentenceIndex: Int, val pcm: AudioChunk)
 }

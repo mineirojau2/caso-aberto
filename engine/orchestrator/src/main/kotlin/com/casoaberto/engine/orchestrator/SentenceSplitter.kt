@@ -40,23 +40,51 @@ class SentenceSplitter(private val abbreviations: Set<String> = DEFAULT_ABBREVIA
 
     /** Index just after the boundary whitespace, or -1 when no complete sentence is buffered. */
     private fun findBoundary(): Int {
-        val len = buffer.length
-        for (i in 0 until len) {
-            if (buffer[i] !in TERMINATORS) continue
-            var j = i + 1
-            while (j < len && buffer[j] in CLOSERS) j++
-            if (j >= len) return -1
-            if (!buffer[j].isWhitespace()) continue
-            var k = j
-            while (k < len && buffer[k].isWhitespace()) k++
-            val hasClosers = j > i + 1
-            val isAbbreviation = buffer[i] == '.' && isAbbreviation(i)
-            if (k >= len) return if (hasClosers || isAbbreviation) -1 else k
-            if (buffer[k].isLowerCase()) continue
-            if (isAbbreviation) continue
-            return k
+        var result = SKIP
+        var i = 0
+        while (result == SKIP && i < buffer.length) {
+            result = decideAt(i)
+            i++
         }
-        return -1
+        return if (result == SKIP) WAIT else result
+    }
+
+    /** A boundary index, [WAIT] (need more text) or [SKIP] (not a sentence end here). */
+    private fun decideAt(i: Int): Int {
+        val j = closersEnd(i)
+        return when {
+            buffer[i] !in TERMINATORS -> SKIP
+            j >= buffer.length -> WAIT
+            !buffer[j].isWhitespace() -> SKIP
+            else -> decideAfterWhitespace(i, j)
+        }
+    }
+
+    private fun decideAfterWhitespace(
+        i: Int,
+        j: Int,
+    ): Int {
+        val k = whitespaceEnd(j)
+        val hasClosers = j > i + 1
+        val abbreviation = buffer[i] == '.' && isAbbreviation(i)
+        return when {
+            k >= buffer.length -> if (hasClosers || abbreviation) WAIT else k
+            buffer[k].isLowerCase() || abbreviation -> SKIP
+            else -> k
+        }
+    }
+
+    /** Index just after the terminator at [i] and any closing quotes or brackets that follow it. */
+    private fun closersEnd(i: Int): Int {
+        var j = i + 1
+        while (j < buffer.length && buffer[j] in CLOSERS) j++
+        return j
+    }
+
+    private fun whitespaceEnd(from: Int): Int {
+        var k = from
+        while (k < buffer.length && buffer[k].isWhitespace()) k++
+        return k
     }
 
     private fun isAbbreviation(dotIndex: Int): Boolean {
@@ -69,10 +97,13 @@ class SentenceSplitter(private val abbreviations: Set<String> = DEFAULT_ABBREVIA
     companion object {
         private val TERMINATORS = setOf('.', '!', '?', '…')
         private val CLOSERS = setOf('"', '”', '»', ')', '\'')
-        val DEFAULT_ABBREVIATIONS = setOf(
-            "sr", "sra", "srs", "sras", "dr", "dra", "drs", "dras",
-            "prof", "profa", "sta", "jr", "av", "tel", "vs", "pe",
-        )
+        private const val SKIP = -2
+        private const val WAIT = -1
+        val DEFAULT_ABBREVIATIONS =
+            setOf(
+                "sr", "sra", "srs", "sras", "dr", "dra", "drs", "dras",
+                "prof", "profa", "sta", "jr", "av", "tel", "vs", "pe",
+            )
     }
 }
 
