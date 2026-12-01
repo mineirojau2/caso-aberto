@@ -21,9 +21,9 @@ env:
   LLM_NAME: qwen2.5-0.5b-instruct-q4_k_m.gguf
   LLM_URL: https://huggingface.co/Qwen/Qwen2.5-0.5B-Instruct-GGUF/resolve/9217f5db79a29953eb74d5343926648285ec7e67/qwen2.5-0.5b-instruct-q4_k_m.gguf
   LLM_SHA256: 74a4da8c9fdbcd15bd1f6d01d621410d31c6fc00986f5eb687824e7b93d7a9db
-  STT_NAME: ggml-base.bin
-  STT_URL: https://huggingface.co/ggerganov/whisper.cpp/resolve/main/ggml-base.bin
-  STT_SHA256: 60ed5bc3dd14eea856493d334349b405782ddcaf0028d4b5df4088345fba2efe
+  STT_NAME: ggml-base-q5_1.bin
+  STT_URL: https://huggingface.co/ggerganov/whisper.cpp/resolve/main/ggml-base-q5_1.bin
+  STT_SHA256: 422f1ae452ade6f30a004d7e5c6a43195e4433bc370bf23fac9cc591f01a8898
   VOICE_NAME: pt_BR-cadu-medium.onnx
   VOICE_URL: https://huggingface.co/rhasspy/piper-voices/resolve/a2a2ad2739cb8a08e4fca97d6d08cd635d8333b7/pt/pt_BR/cadu/medium/pt_BR-cadu-medium.onnx
   VOICE_SHA256: d5a662e3f606d5a49dd29ba9ce90c304ae45dd9543f8b0c773bcb0de282499de
