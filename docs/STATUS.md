@@ -56,7 +56,7 @@ PR #40 (`claude/project-thread-urc3fn`), not merged. Details in `docs/world.md`.
 | Truth table and fiscal API | done | `world/truth.py`, `world/fiscal.py` |
 | Difficulty control (suspects, false clues, lies) | done (ranges only; not calibrated with players) | `world/config.py` |
 | Property-based and mutation tests | done, 45 tests pass | `training/tests/test_world_*.py` |
-| 10,000-case batch, pass rate and failure reasons | done: FULL RUN, 10000 of 10000 passed, 0 failures | `training/reports/world_batch_10000_FULL_RUN.md` |
+| 10,000-case batch, pass rate and failure reasons | done: FULL RUN, 10000 of 10000 passed, 0 failures | `training/reports/SYNTHETIC_world_batch_10000_FULL_RUN.md` |
 | Pass rate of at least 95% | met, but by construction; the verifier is tested by mutations | same report |
 
 Open for the founder: approve Fase 3 and decide whether the 100% pass rate needs a harder generator before Fase 4. Hypothesis (MPL-2.0) is a dev-only dependency; see `docs/third_party.md`.

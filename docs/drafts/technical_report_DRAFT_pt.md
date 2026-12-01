@@ -50,7 +50,7 @@ As metas são hipóteses que podem falhar (CLAUDE.md, seção 2.4). A tabela mos
 | Contradições factuais por partida | 0 | Modo de controle: 0,00. Modo Qwen 0,5B: 0,42 na primeira linha, 0,00 na linha final, em amostra de 40 turnos. | `training/reports/SAMPLE_phase4_*_report.md` |
 | Micro-modelo vs. modelo geral de mesmo tamanho | melhor fidelidade ao ato e à persona | **Não iniciado.** A fase 5 não tem código no repositório. | `training/distill/`, `training/data_gen/` vazios |
 | Adaptação da Mente | taxa-alvo em poucas partidas, melhor que política fixa | Parcial. Ver seção 7.6. | `training/reports/SYNTHETIC_SAMPLE_phase6gen_test_report.md` |
-| Casos gerados que passam no verificador | ≥ 95% | 100% (10.000 de 10.000) | `training/reports/world_batch_10000_FULL_RUN.md` |
+| Casos gerados que passam no verificador | ≥ 95% | 100% (10.000 de 10.000) | `training/reports/SYNTHETIC_world_batch_10000_FULL_RUN.md` |
 
 ---
 
@@ -126,6 +126,21 @@ Outros registros da mesma sessão dão 8153 ms, 8138 ms e 613 ms de carga (`docs
 - O reconhecimento de fala não teve PSS medido.
 - `TODO`: três repetições com o protocolo de bancada em cada candidato, e o modelo do aparelho registrado no arquivo de medição.
 
+#### 7.1.1 Ajuste do reconhecimento de fala, sessão 2 (SESSÃO ÚNICA, celular do fundador)
+
+Fonte: `docs/measurements/2026-12-01-stt-whisper-tuning-session2.md` (PR #49, ainda aberto). Clipe `ref_pt_01.wav`, 4,2 s. Três execuções por configuração. O modelo do aparelho não está registrado na captura de tela, e a configuração greedy com quantização q5_1 não foi registrada.
+
+| Configuração | Mediana da transcrição | Transcrição igual à referência |
+| --- | --- | --- |
+| f16 base, beam 5, 4 threads (atual) | 8345 ms | sim (referência) |
+| f16 base, greedy, 4 threads | 6679 ms | não ("Lavanda Loça", "ouviu") |
+| f16 base, greedy, 2 threads | 12548 ms | não |
+| q5_1 base, beam 5, 4 threads | **6268 ms** | sim |
+
+Leitura: a versão quantizada com beam 5 é a melhor configuração testada. Ela acerta a transcrição e é cerca de 25% mais rápida que a atual, com 60 MB em vez de 148 MB. Mesmo assim, o passo de transcrição sozinho leva cerca de 6,3 s para 4,2 s de fala, muito acima da meta de 0,20 s a 0,30 s após o fim da fala. Ajustar o decodificador não atinge essa meta.
+
+Limites: um clipe, um aparelho, sem WER em conjunto de teste, sem medição de memória ou bateria, sem fala ao vivo. `TODO`: confirmar o modelo do aparelho e medir a configuração greedy com q5_1.
+
 ### 7.2 Fase 2: reconhecimento de fala, script e ferramentas de WER
 
 - Script determinístico de 300 perguntas em português, com nomes e lugares do gerador (`tools/recorder/prompts/perguntas_pt_br_v1.json`). Testado.
@@ -137,7 +152,7 @@ Outros registros da mesma sessão dão 8153 ms, 8138 ms e 613 ms de carga (`docs
 
 ### 7.3 Fase 3: Mundo (SYNTHETIC)
 
-Fonte: `training/reports/world_batch_10000_FULL_RUN.md`, `docs/world.md`.
+Fonte: `training/reports/SYNTHETIC_world_batch_10000_FULL_RUN.md`, `docs/world.md`.
 
 | Item | Valor |
 | --- | --- |
@@ -146,7 +161,7 @@ Fonte: `training/reports/world_batch_10000_FULL_RUN.md`, `docs/world.md`.
 | Distribuição por tipo | furto 3.413; sabotagem 3.234; desaparecimento 3.353 |
 | Tempo de execução | 11,6 s em Python 3.13.18 |
 
-**Ressalva importante:** a taxa de 100% vem da construção do gerador, que só produz casos com as propriedades que o verificador exige. O verificador foi testado por mutações (45 testes). A taxa mostra que o gerador é consistente, não que os casos são difíceis ou divertidos. A dificuldade não foi calibrada com jogadores. O relatório de execução não tem a marca `SYNTHETIC` no nome do arquivo. `TODO`: renomear com a marca, em um PR separado, ou pedir ao fundador a permissão para renomear.
+**Ressalva importante:** a taxa de 100% vem da construção do gerador, que só produz casos com as propriedades que o verificador exige. O verificador foi testado por mutações (45 testes). A taxa mostra que o gerador é consistente, não que os casos são difíceis ou divertidos. A dificuldade não foi calibrada com jogadores. O arquivo foi renomeado com o prefixo `SYNTHETIC_`, e as referências foram atualizadas (regra 1 do CLAUDE.md).
 
 ### 7.4 Fase 4: Boca v0 e ciclo de texto (SAMPLE, CPU do host)
 
@@ -230,7 +245,7 @@ Não iniciadas no repositório. A fase 5 (micro-modelo destilado) e a fase 8 (or
 
 Esta seção reúne o que não funcionou ou não foi resolvido. A banca deve ler esta seção com atenção.
 
-1. **Reconhecimento de fala longe da meta.** O whisper-base levou cerca de 8,1 s para um clipe de 4,2 s, com fator de tempo real de cerca de 1,9. A meta é 0,20 s (8 GB) ou 0,30 s (4 GB) após o fim da fala. O candidato medido não atinge a meta (ADR 0005). Próximos candidatos: sherpa-onnx em streaming e um modelo menor, com a perda de precisão medida em um conjunto de clipes.
+1. **Reconhecimento de fala longe da meta.** O whisper-base levou cerca de 8,1 s para um clipe de 4,2 s, com fator de tempo real de cerca de 1,9. Na sessão 2, a versão quantizada levou 6,3 s no celular do fundador, ainda muito acima da meta. A meta é 0,20 s (8 GB) ou 0,30 s (4 GB) após o fim da fala. O candidato medido não atinge a meta (ADR 0005). Próximos candidatos: sherpa-onnx em streaming e um modelo menor, com a perda de precisão medida em um conjunto de clipes.
 2. **Modelo de 0,5 bilhão de parâmetros com erros factuais.** Contradição na primeira linha em 42% dos turnos da amostra. O recuo para o modelo fixo cobre esses casos, mas o recuo não é uma solução.
 3. **Dispersão da política entre estilos.** A dispersão de 0,55 é o principal resultado negativo da fase 6. A meta não foi atingida, e a configuração que reduziu a dispersão na validação não se manteve no teste.
 4. **Política aprendida pior que a aleatória uniforme no caso único de teste ("stub").** Esse resultado existiu na primeira rodada e não foi escondido (`training/reports/SYNTHETIC_SAMPLE_phase6_report.md`).
@@ -278,9 +293,10 @@ Resumo de `docs/third_party.md`. A lista completa, com fonte e versão, está l�
 ## Fontes
 
 - `docs/measurements/2026-12-01-xiaomi-220333ql-session1.md`
+- `docs/measurements/2026-12-01-stt-whisper-tuning-session2.md` (PR #49, ainda aberto)
 - `docs/budget.md`, `docs/metrics.md`, `docs/STATUS.md`
 - `docs/decisions/0002` a `0012`
 - `docs/third_party.md`
 - `training/reports/SAMPLE_phase4_control_report.md`, `SAMPLE_phase4_qwen_report.md`
 - `training/reports/SYNTHETIC_SAMPLE_phase6_report.md`, `SYNTHETIC_SAMPLE_phase6gen_test_report.md`
-- `training/reports/world_batch_10000_FULL_RUN.md`, `world_batch_10000_FULL_RUN.json`
+- `training/reports/SYNTHETIC_world_batch_10000_FULL_RUN.md`, `SYNTHETIC_world_batch_10000_FULL_RUN.json`
