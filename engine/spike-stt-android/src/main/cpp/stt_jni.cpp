@@ -12,6 +12,7 @@ namespace {
 
 constexpr const char* kTag = "CasoSttSpike";
 constexpr int kThreads = 4;
+constexpr int kBeamSize = 5;
 
 std::string to_std(JNIEnv* env, jstring value) {
     const char* chars = env->GetStringUTFChars(value, nullptr);
@@ -45,7 +46,10 @@ Java_dev_imaginarium_spike_stt_SttBridge_nativeTranscribe(JNIEnv* env, jobject /
         jfloat* data = env->GetFloatArrayElements(samples, nullptr);
         const std::string lang = to_std(env, language);
 
-        whisper_full_params params = whisper_full_default_params(WHISPER_SAMPLING_GREEDY);
+        // Beam search with beam size 5, the whisper-cli default. Greedy decoding gave a different
+        // transcript from whisper-cli on the same clip (see the STT spike notes in the PR).
+        whisper_full_params params = whisper_full_default_params(WHISPER_SAMPLING_BEAM_SEARCH);
+        params.beam_search.beam_size = kBeamSize;
         params.language = lang.c_str();
         params.n_threads = kThreads;
         params.print_progress = false;
