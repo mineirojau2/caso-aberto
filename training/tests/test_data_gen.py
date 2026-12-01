@@ -1,0 +1,122 @@
+"""Tests for the Phase 5 data pipeline: pairs, filters, determinism, SAMPLE run."""
+
+from __future__ import annotations
+
+import json
+import random
+from pathlib import Path
+
+import pytest
+
+from caso_training.contracts import validate
+from caso_training.data_gen.filters import SECRET_LEAK, TOO_SHORT, check_line
+from caso_training.data_gen.pairs import build_pairs
+from caso_training.data_gen.pipeline import EchoFixture, make_teacher, parse_seeds, run, write
+from caso_training.dialogue.policy_rules import choose_act, suspect_questions
+from caso_training.world.fiscal import Fiscal
+from caso_training.world.generator import generate
+from caso_training.world.verifier import verify
+
+
+class FixedTeacher:
+    name = "fixed (tests only)"
+
+    def __init__(self, line: str) -> None:
+        self._line = line
+
+    def generate(self, messages: list[dict[str, str]], max_new_tokens: int) -> str:
+        return self._line
+
+
+def _verified_spec(seed: int) -> dict[str, object]:
+    spec = generate(seed)
+    assert verify(spec).ok
+    return spec
+
+
+def test_echo_fixture_passes_filters_for_every_pair() -> None:
+    spec = _verified_spec(0)
+    pairs = build_pairs(spec, 0, EchoFixture(), random.Random(1))
+    assert pairs
+    assert all(p.accepted for p in pairs), [p.issues for p in pairs]
+
+
+def test_pair_json_is_valid_act_and_chat_shape() -> None:
+    spec = _verified_spec(0)
+    pairs = build_pairs(spec, 0, EchoFixture(), random.Random(1))
+    for pair in pairs:
+        record = pair.to_json()
+        assert validate("DialogAct", pair.act) == []
+        assert record["messages"][0]["role"] == "system"
+        assert record["messages"][-1]["role"] == "user"
+        assert record["target"]
+
+
+def test_wrong_room_is_rejected_by_check_reply() -> None:
+    spec = _verified_spec(0)
+    fiscal = Fiscal(spec)
+    question = suspect_questions(spec)[0]
+    decision = choose_act(spec, question)
+    if decision.claim is None:
+        pytest.skip("first suspect has no claim in seed 0")
+    wrong = "Eu estava na biblioteca às 00:01."
+    result = check_line(spec, fiscal, decision.act, decision.claim, wrong)
+    assert not result.accepted
+    assert any(issue.startswith("ROOM") or issue.startswith("TIME") for issue in result.issues)
+
+
+def test_short_line_is_rejected() -> None:
+    spec = _verified_spec(0)
+    fiscal = Fiscal(spec)
+    question = suspect_questions(spec)[0]
+    decision = choose_act(spec, question)
+    result = check_line(spec, fiscal, decision.act, decision.claim, "Sim.")
+    assert TOO_SHORT in result.issues
+
+
+def test_secret_leak_is_rejected_when_case_has_a_secret() -> None:
+    spec = _verified_spec(0)
+    spec = json.loads(json.dumps(spec))
+    spec["characters"][0]["secret"] = "dívida de jogo escondida"
+    fiscal = Fiscal(spec)
+    question = suspect_questions(spec)[0]
+    decision = choose_act(spec, question)
+    line = "Eu tenho uma dívida de jogo escondida desde ontem."
+    result = check_line(spec, fiscal, decision.act, decision.claim, line)
+    assert SECRET_LEAK in result.issues
+
+
+def test_rejected_pairs_have_no_target_and_count_attempts() -> None:
+    spec = _verified_spec(0)
+    pairs = build_pairs(spec, 0, FixedTeacher("Sim."), random.Random(1))
+    assert pairs
+    for pair in pairs:
+        assert not pair.accepted
+        assert pair.target is None
+        assert pair.attempts == 3
+
+
+def test_pipeline_is_deterministic_for_fixed_seeds() -> None:
+    first, stats_a = run([0, 1], "fixture", rng_seed=5)
+    second, stats_b = run([0, 1], "fixture", rng_seed=5)
+    assert [p.to_json() for p in first] == [p.to_json() for p in second]
+    assert stats_a == stats_b
+
+
+def test_unapproved_teacher_is_refused() -> None:
+    with pytest.raises(NotImplementedError, match="not approved"):
+        make_teacher("some-hosted-api")
+
+
+def test_parse_seeds_accepts_range_and_list() -> None:
+    assert parse_seeds("0-2") == [0, 1, 2]
+    assert parse_seeds("4,7") == [4, 7]
+
+
+def test_sample_run_writes_marked_files(tmp_path: Path) -> None:
+    pairs, stats = run([0, 1, 2], "fixture", rng_seed=5)
+    write(pairs, stats, tmp_path)
+    assert (tmp_path / "SAMPLE_phase5_pairs.jsonl").exists()
+    loaded = json.loads((tmp_path / "SAMPLE_phase5_pairs_stats.json").read_text(encoding="utf-8"))
+    assert loaded["marker"] == "SAMPLE"
+    assert loaded["pairs_total"] == len(pairs)

@@ -115,3 +115,19 @@ Branch `claude/project-thread-ro9j8k`, based on `main`. Decision record: `docs/d
 | STT latency on the bench | pending (needs device) | |
 
 Next: recordings by the founder and volunteers (`tools/recorder`), then the first real WER run. Model choice stays with Phase 1 ADRs.
+
+## Phase 5: distilled micro-model (in progress, PR not merged)
+
+Branch `claude/project-thread-5zq7sn`, based on `main`. Nothing here is a result: no real teacher has been approved, no data has been generated with a model, and no model has been trained.
+
+| Item | State | Evidence |
+| --- | --- | --- |
+| Teacher licence research, recommendation, approval | done for research; recommendation: OLMo 2 7B Instruct; **waiting for the founder's approval** | `docs/third_party.md` (Phase 5 section) |
+| Data pipeline: pairs (act + sheet + facts + history -> line), filters, fiscal and fact checks | done, tested; runs with the `fixture` teacher only | `training/caso_training/data_gen/`, `training/tests/test_data_gen.py` |
+| Dataset card template and SAMPLE card | done | `docs/dataset_cards/TEMPLATE.md`, `docs/dataset_cards/SAMPLE_phase5_pairs.md` |
+| Fine-tuning scaffolding: SFT format, config validation, run plan (no training loop) | done, tested; training not implemented | `training/caso_training/distill/`, `training/tests/test_distill_export.py` |
+| Export scaffolding: SHA-256 manifest | done, tested; no quantisation or GGUF conversion run | `training/caso_training/export/` |
+| Real generated dataset | **pending**: needs an approved teacher and the founder's go-ahead | |
+| Fine-tuned micro-model, model card, comparison with Boca v0 and a same-size general model on the Phase 4 metrics, latency, memory, battery | **pending**: none run; no claimed results | |
+
+Next step for the founder: approve a teacher (recommended: OLMo 2 7B Instruct, after confirming its licence at source and pinning the commit), then approve the first data run.

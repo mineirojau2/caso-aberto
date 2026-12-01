@@ -1,0 +1,11 @@
+{
+  "marker": "SAMPLE",
+  "teacher": "fixture (pipeline test only, not a model)",
+  "seeds_requested": 5,
+  "seeds_skipped_by_verifier": [],
+  "pairs_total": 21,
+  "pairs_accepted": 21,
+  "pass_rate": 1.0,
+  "rejection_reasons": {},
+  "rng_seed": 5
+}
