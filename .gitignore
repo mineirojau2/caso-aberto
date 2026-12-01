@@ -41,3 +41,5 @@ bench/results/
 __pycache__/
 # Local Hypothesis example database
 .hypothesis/
+# Listening test kit output (internal; audio and keys are not committed)
+tools/listening_test/build/
