@@ -13,6 +13,7 @@ from dataclasses import dataclass, field
 from typing import Any
 
 import numpy as np
+import numpy.typing as npt
 
 from .belief import BeliefTracker, Observation
 from .config import MindConfig
@@ -38,7 +39,7 @@ FEATURE_DIM = len(FEATURE_NAMES)
 PRESSURE_CAP = 3
 
 # Per-style memory of the detective's past games: [examine rate, culprit ask rate, early accuse].
-MemoryBank = dict[str, np.ndarray]
+MemoryBank = dict[str, npt.NDArray[np.float64]]
 
 
 @dataclass(frozen=True)
@@ -49,12 +50,12 @@ class Response:
     sample: Any = None  # learner-only data (the sampled indices), None for baselines
 
 
-Responder = Callable[[np.ndarray], Response]
+Responder = Callable[[npt.NDArray[np.float64]], Response]
 
 
 @dataclass
 class Step:
-    features: np.ndarray
+    features: npt.NDArray[np.float64]
     response: Response
 
 
@@ -155,7 +156,7 @@ class Game:
             steps=steps,
         )
 
-    def features(self, topic: str) -> np.ndarray:
+    def features(self, topic: str) -> npt.NDArray[np.float64]:
         """Policy input for a question about `topic` to the culprit. Shape (FEATURE_DIM,)."""
         mem = self.memory.get(self.style.name, np.zeros(3))
         if not self.cfg.use_memory:

@@ -17,6 +17,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 import numpy as np
+import numpy.typing as npt
 
 from .baselines import fixed_omit, rule_based, uniform_random
 from .config import MindConfig
@@ -29,7 +30,7 @@ PREFIX = "SYNTHETIC_SAMPLE_"
 DEFAULT_CONFIG = Path(__file__).resolve().parents[2] / "configs" / "mind_phase6.json"
 DEFAULT_OUT = Path(__file__).resolve().parents[2] / "reports"
 
-Responder = Callable[[np.ndarray], Response]
+Responder = Callable[[npt.NDArray[np.float64]], Response]
 
 
 @dataclass(frozen=True)

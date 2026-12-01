@@ -14,6 +14,7 @@ from dataclasses import dataclass
 from typing import Any
 
 import numpy as np
+import numpy.typing as npt
 
 from .config import MindConfig
 from .game import FEATURE_DIM, Game, MemoryBank, Response
@@ -50,8 +51,8 @@ def episode_reward(
 
 def net_responder(
     net: PolicyNet, rng: np.random.Generator, sigma: float
-) -> Callable[[np.ndarray], Response]:
-    def respond(features: np.ndarray) -> Response:
+) -> Callable[[npt.NDArray[np.float64]], Response]:
+    def respond(features: npt.NDArray[np.float64]) -> Response:
         response, _ = net.sample(features, rng, sigma)
         return response
 
@@ -62,7 +63,7 @@ def play(
     case_provider: CaseProvider,
     style: str,
     cfg: MindConfig,
-    responder: Callable[[np.ndarray], Response],
+    responder: Callable[[npt.NDArray[np.float64]], Response],
     rng: np.random.Generator,
     memory: MemoryBank,
     case_seed: int,
