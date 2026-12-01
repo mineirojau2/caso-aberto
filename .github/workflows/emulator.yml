@@ -43,7 +43,7 @@ jobs:
           distribution: temurin
           java-version: "17"
 
-      - uses: android-actions/setup-android@v3
+      # The hosted runner already ships the Android SDK (ANDROID_HOME). setup-android fails on this image.
 
       - name: Enable KVM for the emulator
         run: |
