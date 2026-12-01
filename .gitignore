@@ -43,3 +43,7 @@ __pycache__/
 .hypothesis/
 # Listening test kit output (internal; audio and keys are not committed)
 tools/listening_test/build/
+
+# Phase 2 voice recordings and WER results (personal data and local output)
+tools/recorder/data/
+training/stt_eval/results/

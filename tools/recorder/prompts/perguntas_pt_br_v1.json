@@ -1,0 +1,2760 @@
+{
+  "script_version": "1",
+  "language": "pt-BR",
+  "seed": 20261201,
+  "count": 300,
+  "purpose": "STT test set (CLAUDE.md Phase 2): typical interrogation questions, read aloud",
+  "normalization": "see caso_training/stt/wer.py",
+  "items": [
+    {
+      "id": "Q001",
+      "text": "Por que você não estava na Mansão Vale Verde naquela noite?",
+      "template": 18,
+      "slots": {
+        "lugar": "Mansão Vale Verde"
+      },
+      "words": 11
+    },
+    {
+      "id": "Q002",
+      "text": "O relógio de bolso estava no hall quando você saiu?",
+      "template": 10,
+      "slots": {
+        "comodo": "hall",
+        "objeto": "o relógio de bolso"
+      },
+      "words": 10
+    },
+    {
+      "id": "Q003",
+      "text": "O que você sabe sobre o dinheiro do cofre?",
+      "template": 12,
+      "slots": {
+        "objeto": "o dinheiro do cofre"
+      },
+      "words": 9
+    },
+    {
+      "id": "Q004",
+      "text": "Alguém te ofereceu dinheiro para ficar calado?",
+      "template": 32,
+      "slots": {},
+      "words": 7
+    },
+    {
+      "id": "Q005",
+      "text": "Quem estava no jardim às nove da noite?",
+      "template": 3,
+      "slots": {
+        "comodo": "jardim",
+        "hora": "às nove da noite"
+      },
+      "words": 8
+    },
+    {
+      "id": "Q006",
+      "text": "Tito, você esteve com Lia no jardim?",
+      "template": 43,
+      "slots": {
+        "nome": "Tito",
+        "outro": "Lia"
+      },
+      "words": 7
+    },
+    {
+      "id": "Q007",
+      "text": "Por que você voltou para a Mansão Vale Verde tão tarde?",
+      "template": 41,
+      "slots": {
+        "lugar": "Mansão Vale Verde"
+      },
+      "words": 11
+    },
+    {
+      "id": "Q008",
+      "text": "Por que você mentiu para o delegado?",
+      "template": 34,
+      "slots": {},
+      "words": 7
+    },
+    {
+      "id": "Q009",
+      "text": "Você já esteve no quarto 3 sem permissão?",
+      "template": 36,
+      "slots": {
+        "comodo": "quarto 3"
+      },
+      "words": 8
+    },
+    {
+      "id": "Q010",
+      "text": "Por que você voltou para a Pensão Santa Clara tão tarde?",
+      "template": 41,
+      "slots": {
+        "lugar": "Pensão Santa Clara"
+      },
+      "words": 11
+    },
+    {
+      "id": "Q011",
+      "text": "Qual foi a última coisa que você viu no quarto 1?",
+      "template": 56,
+      "slots": {
+        "comodo": "quarto 1"
+      },
+      "words": 11
+    },
+    {
+      "id": "Q012",
+      "text": "Que horas você foi dormir?",
+      "template": 25,
+      "slots": {},
+      "words": 5
+    },
+    {
+      "id": "Q013",
+      "text": "Por que você voltou para a Teatro São Pedro tão tarde?",
+      "template": 41,
+      "slots": {
+        "lugar": "Teatro São Pedro"
+      },
+      "words": 11
+    },
+    {
+      "id": "Q014",
+      "text": "Há quanto tempo você trabalha na Pensão Santa Clara?",
+      "template": 17,
+      "slots": {
+        "lugar": "Pensão Santa Clara"
+      },
+      "words": 9
+    },
+    {
+      "id": "Q015",
+      "text": "Você deixou a Teatro São Pedro com alguém?",
+      "template": 62,
+      "slots": {
+        "lugar": "Teatro São Pedro"
+      },
+      "words": 8
+    },
+    {
+      "id": "Q016",
+      "text": "Você foi visto perto da Mansão Vale Verde. Por que estava lá?",
+      "template": 61,
+      "slots": {
+        "lugar": "Mansão Vale Verde"
+      },
+      "words": 12
+    },
+    {
+      "id": "Q017",
+      "text": "Eu não entendi. Pode explicar de novo?",
+      "template": 50,
+      "slots": {},
+      "words": 7
+    },
+    {
+      "id": "Q018",
+      "text": "Você costuma andar pela casa de madrugada?",
+      "template": 45,
+      "slots": {},
+      "words": 7
+    },
+    {
+      "id": "Q019",
+      "text": "Alguém pode confirmar onde você estava às onze e dez da noite?",
+      "template": 2,
+      "slots": {
+        "hora": "às onze e dez da noite"
+      },
+      "words": 12
+    },
+    {
+      "id": "Q020",
+      "text": "Você sabe por que o colar de pérolas sumiu?",
+      "template": 33,
+      "slots": {
+        "objeto": "o colar de pérolas"
+      },
+      "words": 9
+    },
+    {
+      "id": "Q021",
+      "text": "Onde o colar de pérolas foi encontrado, exatamente?",
+      "template": 13,
+      "slots": {
+        "objeto": "o colar de pérolas"
+      },
+      "words": 8
+    },
+    {
+      "id": "Q022",
+      "text": "Você pode repetir o que disse sobre o biblioteca?",
+      "template": 35,
+      "slots": {
+        "comodo": "biblioteca"
+      },
+      "words": 9
+    },
+    {
+      "id": "Q023",
+      "text": "Você viu a garrafa de vinho pela última vez onde?",
+      "template": 8,
+      "slots": {
+        "objeto": "a garrafa de vinho"
+      },
+      "words": 10
+    },
+    {
+      "id": "Q024",
+      "text": "Quem sabia que o colar de pérolas estava guardado no biblioteca?",
+      "template": 14,
+      "slots": {
+        "comodo": "biblioteca",
+        "objeto": "o colar de pérolas"
+      },
+      "words": 11
+    },
+    {
+      "id": "Q025",
+      "text": "Você sabe dizer se Célia saiu da Mansão Vale Verde naquela noite?",
+      "template": 30,
+      "slots": {
+        "outro": "Célia",
+        "lugar": "Mansão Vale Verde"
+      },
+      "words": 12
+    },
+    {
+      "id": "Q026",
+      "text": "Você foi ao biblioteca depois que as luzes se apagaram?",
+      "template": 40,
+      "slots": {
+        "comodo": "biblioteca"
+      },
+      "words": 10
+    },
+    {
+      "id": "Q027",
+      "text": "Quem serviu o chá às onze da noite?",
+      "template": 39,
+      "slots": {
+        "hora": "às onze da noite"
+      },
+      "words": 8
+    },
+    {
+      "id": "Q028",
+      "text": "Você discutiu com alguém às nove e meia da noite?",
+      "template": 5,
+      "slots": {
+        "hora": "às nove e meia da noite"
+      },
+      "words": 10
+    },
+    {
+      "id": "Q029",
+      "text": "Você tem alguma prova do que está dizendo?",
+      "template": 53,
+      "slots": {},
+      "words": 8
+    },
+    {
+      "id": "Q030",
+      "text": "Quero que você conte tudo desde o começo da noite.",
+      "template": 51,
+      "slots": {},
+      "words": 10
+    },
+    {
+      "id": "Q031",
+      "text": "Quem mais tinha a chave do garagem?",
+      "template": 20,
+      "slots": {
+        "comodo": "garagem"
+      },
+      "words": 7
+    },
+    {
+      "id": "Q032",
+      "text": "Você discutiu com alguém às dez da noite?",
+      "template": 5,
+      "slots": {
+        "hora": "às dez da noite"
+      },
+      "words": 8
+    },
+    {
+      "id": "Q033",
+      "text": "Você sabe dizer se Lia saiu da Teatro São Pedro naquela noite?",
+      "template": 30,
+      "slots": {
+        "outro": "Lia",
+        "lugar": "Teatro São Pedro"
+      },
+      "words": 12
+    },
+    {
+      "id": "Q034",
+      "text": "Você pode repetir o que disse sobre o quarto 3?",
+      "template": 35,
+      "slots": {
+        "comodo": "quarto 3"
+      },
+      "words": 10
+    },
+    {
+      "id": "Q035",
+      "text": "Você pegou alguma coisa do quarto 1 sem avisar ninguém?",
+      "template": 27,
+      "slots": {
+        "comodo": "quarto 1"
+      },
+      "words": 10
+    },
+    {
+      "id": "Q036",
+      "text": "Por que você está tão tenso agora?",
+      "template": 48,
+      "slots": {},
+      "words": 7
+    },
+    {
+      "id": "Q037",
+      "text": "Aonde você foi depois que saiu da Teatro São Pedro?",
+      "template": 55,
+      "slots": {
+        "lugar": "Teatro São Pedro"
+      },
+      "words": 10
+    },
+    {
+      "id": "Q038",
+      "text": "O que aconteceu exatamente às onze da noite?",
+      "template": 6,
+      "slots": {
+        "hora": "às onze da noite"
+      },
+      "words": 8
+    },
+    {
+      "id": "Q039",
+      "text": "Você trancou a porta do biblioteca ao sair?",
+      "template": 42,
+      "slots": {
+        "comodo": "biblioteca"
+      },
+      "words": 8
+    },
+    {
+      "id": "Q040",
+      "text": "Mais alguém confirma o que você disse?",
+      "template": 54,
+      "slots": {},
+      "words": 7
+    },
+    {
+      "id": "Q041",
+      "text": "Você esteve a sós com Bento em algum momento da noite?",
+      "template": 23,
+      "slots": {
+        "outro": "Bento"
+      },
+      "words": 11
+    },
+    {
+      "id": "Q042",
+      "text": "Qual foi a última coisa que você viu no sala?",
+      "template": 56,
+      "slots": {
+        "comodo": "sala"
+      },
+      "words": 10
+    },
+    {
+      "id": "Q043",
+      "text": "Você deve dinheiro a alguém?",
+      "template": 31,
+      "slots": {},
+      "words": 5
+    },
+    {
+      "id": "Q044",
+      "text": "Quanto valia o colar de pérolas?",
+      "template": 15,
+      "slots": {
+        "objeto": "o colar de pérolas"
+      },
+      "words": 6
+    },
+    {
+      "id": "Q045",
+      "text": "Você sabe dizer se Lia saiu da Hotel Estrela do Sul naquela noite?",
+      "template": 30,
+      "slots": {
+        "outro": "Lia",
+        "lugar": "Hotel Estrela do Sul"
+      },
+      "words": 13
+    },
+    {
+      "id": "Q046",
+      "text": "Você acha que Bento é capaz de mentir?",
+      "template": 47,
+      "slots": {
+        "outro": "Bento"
+      },
+      "words": 8
+    },
+    {
+      "id": "Q047",
+      "text": "Você viu a chave do cofre pela última vez onde?",
+      "template": 8,
+      "slots": {
+        "objeto": "a chave do cofre"
+      },
+      "words": 10
+    },
+    {
+      "id": "Q048",
+      "text": "Quando você viu a agenda azul pela última vez?",
+      "template": 9,
+      "slots": {
+        "objeto": "a agenda azul"
+      },
+      "words": 9
+    },
+    {
+      "id": "Q049",
+      "text": "Não minta para mim. Onde você estava?",
+      "template": 52,
+      "slots": {},
+      "words": 7
+    },
+    {
+      "id": "Q050",
+      "text": "Ary disse que você estava no jardim. Isso é verdade?",
+      "template": 21,
+      "slots": {
+        "nome": "Ary"
+      },
+      "words": 10
+    },
+    {
+      "id": "Q051",
+      "text": "Lia, o que você fez às onze e dez da noite?",
+      "template": 1,
+      "slots": {
+        "nome": "Lia",
+        "hora": "às onze e dez da noite"
+      },
+      "words": 11
+    },
+    {
+      "id": "Q052",
+      "text": "Você deixou a Mansão Vale Verde com alguém?",
+      "template": 62,
+      "slots": {
+        "lugar": "Mansão Vale Verde"
+      },
+      "words": 8
+    },
+    {
+      "id": "Q053",
+      "text": "Você já esteve no biblioteca sem permissão?",
+      "template": 36,
+      "slots": {
+        "comodo": "biblioteca"
+      },
+      "words": 7
+    },
+    {
+      "id": "Q054",
+      "text": "Você já esteve no garagem sem permissão?",
+      "template": 36,
+      "slots": {
+        "comodo": "garagem"
+      },
+      "words": 7
+    },
+    {
+      "id": "Q055",
+      "text": "Você foi visto perto da Teatro São Pedro. Por que estava lá?",
+      "template": 61,
+      "slots": {
+        "lugar": "Teatro São Pedro"
+      },
+      "words": 12
+    },
+    {
+      "id": "Q056",
+      "text": "Célia diz que você nunca entrou no quarto 1. Quem está falando a verdade?",
+      "template": 58,
+      "slots": {
+        "nome": "Célia",
+        "comodo": "quarto 1"
+      },
+      "words": 14
+    },
+    {
+      "id": "Q057",
+      "text": "Onde a agenda azul foi encontrado, exatamente?",
+      "template": 13,
+      "slots": {
+        "objeto": "a agenda azul"
+      },
+      "words": 7
+    },
+    {
+      "id": "Q058",
+      "text": "Você já esteve no palco sem permissão?",
+      "template": 36,
+      "slots": {
+        "comodo": "palco"
+      },
+      "words": 7
+    },
+    {
+      "id": "Q059",
+      "text": "Lia, você conhecia a vítima?",
+      "template": 16,
+      "slots": {
+        "nome": "Lia"
+      },
+      "words": 5
+    },
+    {
+      "id": "Q060",
+      "text": "Qual foi a última coisa que você viu no quarto 3?",
+      "template": 56,
+      "slots": {
+        "comodo": "quarto 3"
+      },
+      "words": 11
+    },
+    {
+      "id": "Q061",
+      "text": "Você pode repetir o que disse sobre o varanda?",
+      "template": 35,
+      "slots": {
+        "comodo": "varanda"
+      },
+      "words": 9
+    },
+    {
+      "id": "Q062",
+      "text": "Você sabe dizer se Nilo saiu da Hotel Estrela do Sul naquela noite?",
+      "template": 30,
+      "slots": {
+        "outro": "Nilo",
+        "lugar": "Hotel Estrela do Sul"
+      },
+      "words": 13
+    },
+    {
+      "id": "Q063",
+      "text": "Você costuma falar com Lia sobre dinheiro?",
+      "template": 60,
+      "slots": {
+        "outro": "Lia"
+      },
+      "words": 7
+    },
+    {
+      "id": "Q064",
+      "text": "Quando você viu a carta escondida pela última vez?",
+      "template": 9,
+      "slots": {
+        "objeto": "a carta escondida"
+      },
+      "words": 9
+    },
+    {
+      "id": "Q065",
+      "text": "Você ainda tem a sua roupa daquela noite?",
+      "template": 63,
+      "slots": {},
+      "words": 8
+    },
+    {
+      "id": "Q066",
+      "text": "O que você sabe sobre o relógio de bolso?",
+      "template": 12,
+      "slots": {
+        "objeto": "o relógio de bolso"
+      },
+      "words": 9
+    },
+    {
+      "id": "Q067",
+      "text": "Quanto valia a agenda azul?",
+      "template": 15,
+      "slots": {
+        "objeto": "a agenda azul"
+      },
+      "words": 5
+    },
+    {
+      "id": "Q068",
+      "text": "Você costuma falar com Inês sobre dinheiro?",
+      "template": 60,
+      "slots": {
+        "outro": "Inês"
+      },
+      "words": 7
+    },
+    {
+      "id": "Q069",
+      "text": "Alguém pode confirmar onde você estava às oito e quarenta da noite?",
+      "template": 2,
+      "slots": {
+        "hora": "às oito e quarenta da noite"
+      },
+      "words": 12
+    },
+    {
+      "id": "Q070",
+      "text": "Onde você estava às dez da noite?",
+      "template": 0,
+      "slots": {
+        "hora": "às dez da noite"
+      },
+      "words": 7
+    },
+    {
+      "id": "Q071",
+      "text": "O que você sabe sobre a agenda azul?",
+      "template": 12,
+      "slots": {
+        "objeto": "a agenda azul"
+      },
+      "words": 8
+    },
+    {
+      "id": "Q072",
+      "text": "Bento, você esteve com Lia no jardim?",
+      "template": 43,
+      "slots": {
+        "nome": "Bento",
+        "outro": "Lia"
+      },
+      "words": 7
+    },
+    {
+      "id": "Q073",
+      "text": "Quem serviu o chá às dez e quinze da noite?",
+      "template": 39,
+      "slots": {
+        "hora": "às dez e quinze da noite"
+      },
+      "words": 10
+    },
+    {
+      "id": "Q074",
+      "text": "Qual foi a última coisa que você viu no cozinha?",
+      "template": 56,
+      "slots": {
+        "comodo": "cozinha"
+      },
+      "words": 10
+    },
+    {
+      "id": "Q075",
+      "text": "Rosa diz que você nunca entrou no hall. Quem está falando a verdade?",
+      "template": 58,
+      "slots": {
+        "nome": "Rosa",
+        "comodo": "hall"
+      },
+      "words": 13
+    },
+    {
+      "id": "Q076",
+      "text": "Você pode repetir o que disse sobre o hall?",
+      "template": 35,
+      "slots": {
+        "comodo": "hall"
+      },
+      "words": 9
+    },
+    {
+      "id": "Q077",
+      "text": "Você costuma falar com Célia sobre dinheiro?",
+      "template": 60,
+      "slots": {
+        "outro": "Célia"
+      },
+      "words": 7
+    },
+    {
+      "id": "Q078",
+      "text": "Quem sabia que o relógio de bolso estava guardado no quarto 2?",
+      "template": 14,
+      "slots": {
+        "comodo": "quarto 2",
+        "objeto": "o relógio de bolso"
+      },
+      "words": 12
+    },
+    {
+      "id": "Q079",
+      "text": "Você ouviu algum barulho às dez da noite?",
+      "template": 4,
+      "slots": {
+        "hora": "às dez da noite"
+      },
+      "words": 8
+    },
+    {
+      "id": "Q080",
+      "text": "Você ouviu algum barulho às onze e dez da noite?",
+      "template": 4,
+      "slots": {
+        "hora": "às onze e dez da noite"
+      },
+      "words": 10
+    },
+    {
+      "id": "Q081",
+      "text": "Você já tinha visto a agenda azul antes?",
+      "template": 11,
+      "slots": {
+        "objeto": "a agenda azul"
+      },
+      "words": 8
+    },
+    {
+      "id": "Q082",
+      "text": "Desde quando você conhece a família?",
+      "template": 37,
+      "slots": {},
+      "words": 6
+    },
+    {
+      "id": "Q083",
+      "text": "Você percebeu algo estranho na Pensão Santa Clara antes do jantar?",
+      "template": 38,
+      "slots": {
+        "lugar": "Pensão Santa Clara"
+      },
+      "words": 11
+    },
+    {
+      "id": "Q084",
+      "text": "Com quem você discutiu naquela noite?",
+      "template": 28,
+      "slots": {},
+      "words": 6
+    },
+    {
+      "id": "Q085",
+      "text": "Você sabe por que o relógio de bolso sumiu?",
+      "template": 33,
+      "slots": {
+        "objeto": "o relógio de bolso"
+      },
+      "words": 9
+    },
+    {
+      "id": "Q086",
+      "text": "Você pegou alguma coisa do varanda sem avisar ninguém?",
+      "template": 27,
+      "slots": {
+        "comodo": "varanda"
+      },
+      "words": 9
+    },
+    {
+      "id": "Q087",
+      "text": "Bento diz que você nunca entrou no quarto 3. Quem está falando a verdade?",
+      "template": 58,
+      "slots": {
+        "nome": "Bento",
+        "comodo": "quarto 3"
+      },
+      "words": 14
+    },
+    {
+      "id": "Q088",
+      "text": "Você tinha a chave do hall?",
+      "template": 19,
+      "slots": {
+        "comodo": "hall"
+      },
+      "words": 6
+    },
+    {
+      "id": "Q089",
+      "text": "Você discutiu com alguém às dez e quinze da noite?",
+      "template": 5,
+      "slots": {
+        "hora": "às dez e quinze da noite"
+      },
+      "words": 10
+    },
+    {
+      "id": "Q090",
+      "text": "Você costuma falar com Ary sobre dinheiro?",
+      "template": 60,
+      "slots": {
+        "outro": "Ary"
+      },
+      "words": 7
+    },
+    {
+      "id": "Q091",
+      "text": "Você viu a carta escondida pela última vez onde?",
+      "template": 8,
+      "slots": {
+        "objeto": "a carta escondida"
+      },
+      "words": 9
+    },
+    {
+      "id": "Q092",
+      "text": "Você deixou a Pensão Santa Clara com alguém?",
+      "template": 62,
+      "slots": {
+        "lugar": "Pensão Santa Clara"
+      },
+      "words": 8
+    },
+    {
+      "id": "Q093",
+      "text": "Célia disse que você estava no jardim. Isso é verdade?",
+      "template": 21,
+      "slots": {
+        "nome": "Célia"
+      },
+      "words": 10
+    },
+    {
+      "id": "Q094",
+      "text": "Onde o relógio de bolso foi encontrado, exatamente?",
+      "template": 13,
+      "slots": {
+        "objeto": "o relógio de bolso"
+      },
+      "words": 8
+    },
+    {
+      "id": "Q095",
+      "text": "Por que você não estava na Hotel Estrela do Sul naquela noite?",
+      "template": 18,
+      "slots": {
+        "lugar": "Hotel Estrela do Sul"
+      },
+      "words": 12
+    },
+    {
+      "id": "Q096",
+      "text": "Onde você guardou suas coisas depois do jantar?",
+      "template": 26,
+      "slots": {},
+      "words": 8
+    },
+    {
+      "id": "Q097",
+      "text": "Você ouviu algum barulho às dez e meia da noite?",
+      "template": 4,
+      "slots": {
+        "hora": "às dez e meia da noite"
+      },
+      "words": 10
+    },
+    {
+      "id": "Q098",
+      "text": "Quanto valia o broche de esmeralda?",
+      "template": 15,
+      "slots": {
+        "objeto": "o broche de esmeralda"
+      },
+      "words": 6
+    },
+    {
+      "id": "Q099",
+      "text": "Você foi ao varanda depois que as luzes se apagaram?",
+      "template": 40,
+      "slots": {
+        "comodo": "varanda"
+      },
+      "words": 10
+    },
+    {
+      "id": "Q100",
+      "text": "Lia disse que você estava no jardim. Isso é verdade?",
+      "template": 21,
+      "slots": {
+        "nome": "Lia"
+      },
+      "words": 10
+    },
+    {
+      "id": "Q101",
+      "text": "Quantas pessoas estavam na Teatro São Pedro à meia-noite?",
+      "template": 24,
+      "slots": {
+        "lugar": "Teatro São Pedro",
+        "hora": "à meia-noite"
+      },
+      "words": 9
+    },
+    {
+      "id": "Q102",
+      "text": "Quanto tempo você ficou no quarto 1?",
+      "template": 46,
+      "slots": {
+        "comodo": "quarto 1"
+      },
+      "words": 7
+    },
+    {
+      "id": "Q103",
+      "text": "Aonde você foi depois que saiu da Hotel Estrela do Sul?",
+      "template": 55,
+      "slots": {
+        "lugar": "Hotel Estrela do Sul"
+      },
+      "words": 11
+    },
+    {
+      "id": "Q104",
+      "text": "Ary, você esteve com Nilo no jardim?",
+      "template": 43,
+      "slots": {
+        "nome": "Ary",
+        "outro": "Nilo"
+      },
+      "words": 7
+    },
+    {
+      "id": "Q105",
+      "text": "Onde você estava às onze e dez da noite?",
+      "template": 0,
+      "slots": {
+        "hora": "às onze e dez da noite"
+      },
+      "words": 9
+    },
+    {
+      "id": "Q106",
+      "text": "Você saiu do sala antes às nove da noite?",
+      "template": 7,
+      "slots": {
+        "comodo": "sala",
+        "hora": "às nove da noite"
+      },
+      "words": 9
+    },
+    {
+      "id": "Q107",
+      "text": "A agenda azul estava no quarto 3 quando você saiu?",
+      "template": 10,
+      "slots": {
+        "comodo": "quarto 3",
+        "objeto": "a agenda azul"
+      },
+      "words": 10
+    },
+    {
+      "id": "Q108",
+      "text": "Onde você estava às nove da noite?",
+      "template": 0,
+      "slots": {
+        "hora": "às nove da noite"
+      },
+      "words": 7
+    },
+    {
+      "id": "Q109",
+      "text": "Você percebeu algo estranho na Hotel Estrela do Sul antes do jantar?",
+      "template": 38,
+      "slots": {
+        "lugar": "Hotel Estrela do Sul"
+      },
+      "words": 12
+    },
+    {
+      "id": "Q110",
+      "text": "Você pegou alguma coisa do biblioteca sem avisar ninguém?",
+      "template": 27,
+      "slots": {
+        "comodo": "biblioteca"
+      },
+      "words": 9
+    },
+    {
+      "id": "Q111",
+      "text": "Você foi visto perto da Pensão Santa Clara. Por que estava lá?",
+      "template": 61,
+      "slots": {
+        "lugar": "Pensão Santa Clara"
+      },
+      "words": 12
+    },
+    {
+      "id": "Q112",
+      "text": "Você sabe quem entrou pelo portão de trás?",
+      "template": 44,
+      "slots": {},
+      "words": 8
+    },
+    {
+      "id": "Q113",
+      "text": "Inês, você esteve com Bento no jardim?",
+      "template": 43,
+      "slots": {
+        "nome": "Inês",
+        "outro": "Bento"
+      },
+      "words": 7
+    },
+    {
+      "id": "Q114",
+      "text": "Você saiu do escritorio antes às onze da noite?",
+      "template": 7,
+      "slots": {
+        "comodo": "escritorio",
+        "hora": "às onze da noite"
+      },
+      "words": 9
+    },
+    {
+      "id": "Q115",
+      "text": "Há quanto tempo você trabalha na Teatro São Pedro?",
+      "template": 17,
+      "slots": {
+        "lugar": "Teatro São Pedro"
+      },
+      "words": 9
+    },
+    {
+      "id": "Q116",
+      "text": "Você costuma falar com Tito sobre dinheiro?",
+      "template": 60,
+      "slots": {
+        "outro": "Tito"
+      },
+      "words": 7
+    },
+    {
+      "id": "Q117",
+      "text": "Você sabe dizer se Rosa saiu da Teatro São Pedro naquela noite?",
+      "template": 30,
+      "slots": {
+        "outro": "Rosa",
+        "lugar": "Teatro São Pedro"
+      },
+      "words": 12
+    },
+    {
+      "id": "Q118",
+      "text": "Você sabe por que a chave do cofre sumiu?",
+      "template": 33,
+      "slots": {
+        "objeto": "a chave do cofre"
+      },
+      "words": 9
+    },
+    {
+      "id": "Q119",
+      "text": "Quem serviu o chá às dez e meia da noite?",
+      "template": 39,
+      "slots": {
+        "hora": "às dez e meia da noite"
+      },
+      "words": 10
+    },
+    {
+      "id": "Q120",
+      "text": "Você ouviu algum barulho às onze da noite?",
+      "template": 4,
+      "slots": {
+        "hora": "às onze da noite"
+      },
+      "words": 8
+    },
+    {
+      "id": "Q121",
+      "text": "Por que você voltou para a Hotel Estrela do Sul tão tarde?",
+      "template": 41,
+      "slots": {
+        "lugar": "Hotel Estrela do Sul"
+      },
+      "words": 12
+    },
+    {
+      "id": "Q122",
+      "text": "Quantas pessoas estavam na Pensão Santa Clara às onze da noite?",
+      "template": 24,
+      "slots": {
+        "lugar": "Pensão Santa Clara",
+        "hora": "às onze da noite"
+      },
+      "words": 11
+    },
+    {
+      "id": "Q123",
+      "text": "Você pode repetir o que disse sobre o quarto 2?",
+      "template": 35,
+      "slots": {
+        "comodo": "quarto 2"
+      },
+      "words": 10
+    },
+    {
+      "id": "Q124",
+      "text": "Onde o broche de esmeralda foi encontrado, exatamente?",
+      "template": 13,
+      "slots": {
+        "objeto": "o broche de esmeralda"
+      },
+      "words": 8
+    },
+    {
+      "id": "Q125",
+      "text": "Você ouviu algum barulho às dez e quinze da noite?",
+      "template": 4,
+      "slots": {
+        "hora": "às dez e quinze da noite"
+      },
+      "words": 10
+    },
+    {
+      "id": "Q126",
+      "text": "A agenda azul estava no palco quando você saiu?",
+      "template": 10,
+      "slots": {
+        "comodo": "palco",
+        "objeto": "a agenda azul"
+      },
+      "words": 9
+    },
+    {
+      "id": "Q127",
+      "text": "Onde a chave do cofre foi encontrado, exatamente?",
+      "template": 13,
+      "slots": {
+        "objeto": "a chave do cofre"
+      },
+      "words": 8
+    },
+    {
+      "id": "Q128",
+      "text": "Quantas pessoas estavam na Hotel Estrela do Sul à meia-noite?",
+      "template": 24,
+      "slots": {
+        "lugar": "Hotel Estrela do Sul",
+        "hora": "à meia-noite"
+      },
+      "words": 10
+    },
+    {
+      "id": "Q129",
+      "text": "Você já tinha visto o broche de esmeralda antes?",
+      "template": 11,
+      "slots": {
+        "objeto": "o broche de esmeralda"
+      },
+      "words": 9
+    },
+    {
+      "id": "Q130",
+      "text": "Quantas pessoas estavam na Teatro São Pedro às onze e dez da noite?",
+      "template": 24,
+      "slots": {
+        "lugar": "Teatro São Pedro",
+        "hora": "às onze e dez da noite"
+      },
+      "words": 13
+    },
+    {
+      "id": "Q131",
+      "text": "Lia afirma que viu você perto do escritorio. Você confirma?",
+      "template": 22,
+      "slots": {
+        "outro": "Lia",
+        "comodo": "escritorio"
+      },
+      "words": 10
+    },
+    {
+      "id": "Q132",
+      "text": "Você acha que Ary é capaz de mentir?",
+      "template": 47,
+      "slots": {
+        "outro": "Ary"
+      },
+      "words": 8
+    },
+    {
+      "id": "Q133",
+      "text": "Célia diz que você nunca entrou no casa de maquinas. Quem está falando a verdade?",
+      "template": 58,
+      "slots": {
+        "nome": "Célia",
+        "comodo": "casa de maquinas"
+      },
+      "words": 15
+    },
+    {
+      "id": "Q134",
+      "text": "Você tem alguém que comprove onde estava às oito e quarenta da noite?",
+      "template": 29,
+      "slots": {
+        "hora": "às oito e quarenta da noite"
+      },
+      "words": 13
+    },
+    {
+      "id": "Q135",
+      "text": "Você tinha a chave do escritorio?",
+      "template": 19,
+      "slots": {
+        "comodo": "escritorio"
+      },
+      "words": 6
+    },
+    {
+      "id": "Q136",
+      "text": "Você esteve a sós com Ary em algum momento da noite?",
+      "template": 23,
+      "slots": {
+        "outro": "Ary"
+      },
+      "words": 11
+    },
+    {
+      "id": "Q137",
+      "text": "Quem mais tinha a chave do palco?",
+      "template": 20,
+      "slots": {
+        "comodo": "palco"
+      },
+      "words": 7
+    },
+    {
+      "id": "Q138",
+      "text": "Você esteve com o dinheiro do cofre nas mãos alguma vez?",
+      "template": 57,
+      "slots": {
+        "objeto": "o dinheiro do cofre"
+      },
+      "words": 11
+    },
+    {
+      "id": "Q139",
+      "text": "Quem serviu o chá à meia-noite?",
+      "template": 39,
+      "slots": {
+        "hora": "à meia-noite"
+      },
+      "words": 6
+    },
+    {
+      "id": "Q140",
+      "text": "Quantas pessoas estavam na Teatro São Pedro às dez e meia da noite?",
+      "template": 24,
+      "slots": {
+        "lugar": "Teatro São Pedro",
+        "hora": "às dez e meia da noite"
+      },
+      "words": 13
+    },
+    {
+      "id": "Q141",
+      "text": "Bento, o que você fez às nove e meia da noite?",
+      "template": 1,
+      "slots": {
+        "nome": "Bento",
+        "hora": "às nove e meia da noite"
+      },
+      "words": 11
+    },
+    {
+      "id": "Q142",
+      "text": "Quem serviu o chá às onze e dez da noite?",
+      "template": 39,
+      "slots": {
+        "hora": "às onze e dez da noite"
+      },
+      "words": 10
+    },
+    {
+      "id": "Q143",
+      "text": "O que você sabe sobre a carta escondida?",
+      "template": 12,
+      "slots": {
+        "objeto": "a carta escondida"
+      },
+      "words": 8
+    },
+    {
+      "id": "Q144",
+      "text": "Você tinha a chave do sala?",
+      "template": 19,
+      "slots": {
+        "comodo": "sala"
+      },
+      "words": 6
+    },
+    {
+      "id": "Q145",
+      "text": "Quem serviu o chá às nove da noite?",
+      "template": 39,
+      "slots": {
+        "hora": "às nove da noite"
+      },
+      "words": 8
+    },
+    {
+      "id": "Q146",
+      "text": "Você deixou a Hotel Estrela do Sul com alguém?",
+      "template": 62,
+      "slots": {
+        "lugar": "Hotel Estrela do Sul"
+      },
+      "words": 9
+    },
+    {
+      "id": "Q147",
+      "text": "Você costuma falar com Bento sobre dinheiro?",
+      "template": 60,
+      "slots": {
+        "outro": "Bento"
+      },
+      "words": 7
+    },
+    {
+      "id": "Q148",
+      "text": "Você ouviu algum barulho à meia-noite?",
+      "template": 4,
+      "slots": {
+        "hora": "à meia-noite"
+      },
+      "words": 6
+    },
+    {
+      "id": "Q149",
+      "text": "Por que você não contou isso antes?",
+      "template": 59,
+      "slots": {},
+      "words": 7
+    },
+    {
+      "id": "Q150",
+      "text": "Quem estava no quarto 3 às onze da noite?",
+      "template": 3,
+      "slots": {
+        "comodo": "quarto 3",
+        "hora": "às onze da noite"
+      },
+      "words": 9
+    },
+    {
+      "id": "Q151",
+      "text": "Há quanto tempo você trabalha na Hotel Estrela do Sul?",
+      "template": 17,
+      "slots": {
+        "lugar": "Hotel Estrela do Sul"
+      },
+      "words": 10
+    },
+    {
+      "id": "Q152",
+      "text": "Onde você estava à meia-noite?",
+      "template": 0,
+      "slots": {
+        "hora": "à meia-noite"
+      },
+      "words": 5
+    },
+    {
+      "id": "Q153",
+      "text": "Você pegou alguma coisa do garagem sem avisar ninguém?",
+      "template": 27,
+      "slots": {
+        "comodo": "garagem"
+      },
+      "words": 9
+    },
+    {
+      "id": "Q154",
+      "text": "O que você sabe sobre o colar de pérolas?",
+      "template": 12,
+      "slots": {
+        "objeto": "o colar de pérolas"
+      },
+      "words": 9
+    },
+    {
+      "id": "Q155",
+      "text": "Célia afirma que viu você perto do quarto 1. Você confirma?",
+      "template": 22,
+      "slots": {
+        "outro": "Célia",
+        "comodo": "quarto 1"
+      },
+      "words": 11
+    },
+    {
+      "id": "Q156",
+      "text": "Você pegou alguma coisa do hall sem avisar ninguém?",
+      "template": 27,
+      "slots": {
+        "comodo": "hall"
+      },
+      "words": 9
+    },
+    {
+      "id": "Q157",
+      "text": "Ary diz que você nunca entrou no sala. Quem está falando a verdade?",
+      "template": 58,
+      "slots": {
+        "nome": "Ary",
+        "comodo": "sala"
+      },
+      "words": 13
+    },
+    {
+      "id": "Q158",
+      "text": "Quem sabia que a carta escondida estava guardado no varanda?",
+      "template": 14,
+      "slots": {
+        "comodo": "varanda",
+        "objeto": "a carta escondida"
+      },
+      "words": 10
+    },
+    {
+      "id": "Q159",
+      "text": "Você pode repetir isso mais devagar?",
+      "template": 49,
+      "slots": {},
+      "words": 6
+    },
+    {
+      "id": "Q160",
+      "text": "Você trancou a porta do quarto 1 ao sair?",
+      "template": 42,
+      "slots": {
+        "comodo": "quarto 1"
+      },
+      "words": 9
+    },
+    {
+      "id": "Q161",
+      "text": "Você tinha a chave do casa de maquinas?",
+      "template": 19,
+      "slots": {
+        "comodo": "casa de maquinas"
+      },
+      "words": 8
+    },
+    {
+      "id": "Q162",
+      "text": "Você sabe por que a agenda azul sumiu?",
+      "template": 33,
+      "slots": {
+        "objeto": "a agenda azul"
+      },
+      "words": 8
+    },
+    {
+      "id": "Q163",
+      "text": "Você já tinha visto a garrafa de vinho antes?",
+      "template": 11,
+      "slots": {
+        "objeto": "a garrafa de vinho"
+      },
+      "words": 9
+    },
+    {
+      "id": "Q164",
+      "text": "Alguém pode confirmar onde você estava às dez e quinze da noite?",
+      "template": 2,
+      "slots": {
+        "hora": "às dez e quinze da noite"
+      },
+      "words": 12
+    },
+    {
+      "id": "Q165",
+      "text": "Quando você viu o dinheiro do cofre pela última vez?",
+      "template": 9,
+      "slots": {
+        "objeto": "o dinheiro do cofre"
+      },
+      "words": 10
+    },
+    {
+      "id": "Q166",
+      "text": "Quanto tempo você ficou no escritorio?",
+      "template": 46,
+      "slots": {
+        "comodo": "escritorio"
+      },
+      "words": 6
+    },
+    {
+      "id": "Q167",
+      "text": "Quando você viu a garrafa de vinho pela última vez?",
+      "template": 9,
+      "slots": {
+        "objeto": "a garrafa de vinho"
+      },
+      "words": 10
+    },
+    {
+      "id": "Q168",
+      "text": "Quem estava no cozinha às dez e meia da noite?",
+      "template": 3,
+      "slots": {
+        "comodo": "cozinha",
+        "hora": "às dez e meia da noite"
+      },
+      "words": 10
+    },
+    {
+      "id": "Q169",
+      "text": "Você já tinha visto a carta escondida antes?",
+      "template": 11,
+      "slots": {
+        "objeto": "a carta escondida"
+      },
+      "words": 8
+    },
+    {
+      "id": "Q170",
+      "text": "Nilo disse que você estava no jardim. Isso é verdade?",
+      "template": 21,
+      "slots": {
+        "nome": "Nilo"
+      },
+      "words": 10
+    },
+    {
+      "id": "Q171",
+      "text": "Rosa diz que você nunca entrou no biblioteca. Quem está falando a verdade?",
+      "template": 58,
+      "slots": {
+        "nome": "Rosa",
+        "comodo": "biblioteca"
+      },
+      "words": 13
+    },
+    {
+      "id": "Q172",
+      "text": "Célia, o que você fez às onze e dez da noite?",
+      "template": 1,
+      "slots": {
+        "nome": "Célia",
+        "hora": "às onze e dez da noite"
+      },
+      "words": 11
+    },
+    {
+      "id": "Q173",
+      "text": "Você tinha a chave do quarto 3?",
+      "template": 19,
+      "slots": {
+        "comodo": "quarto 3"
+      },
+      "words": 7
+    },
+    {
+      "id": "Q174",
+      "text": "Bento afirma que viu você perto do cozinha. Você confirma?",
+      "template": 22,
+      "slots": {
+        "outro": "Bento",
+        "comodo": "cozinha"
+      },
+      "words": 10
+    },
+    {
+      "id": "Q175",
+      "text": "Quanto valia a carta escondida?",
+      "template": 15,
+      "slots": {
+        "objeto": "a carta escondida"
+      },
+      "words": 5
+    },
+    {
+      "id": "Q176",
+      "text": "Você sabe dizer se Rosa saiu da Hotel Estrela do Sul naquela noite?",
+      "template": 30,
+      "slots": {
+        "outro": "Rosa",
+        "lugar": "Hotel Estrela do Sul"
+      },
+      "words": 13
+    },
+    {
+      "id": "Q177",
+      "text": "Inês diz que você nunca entrou no jardim. Quem está falando a verdade?",
+      "template": 58,
+      "slots": {
+        "nome": "Inês",
+        "comodo": "jardim"
+      },
+      "words": 13
+    },
+    {
+      "id": "Q178",
+      "text": "Você trancou a porta do palco ao sair?",
+      "template": 42,
+      "slots": {
+        "comodo": "palco"
+      },
+      "words": 8
+    },
+    {
+      "id": "Q179",
+      "text": "Você sabe dizer se Bento saiu da Mansão Vale Verde naquela noite?",
+      "template": 30,
+      "slots": {
+        "outro": "Bento",
+        "lugar": "Mansão Vale Verde"
+      },
+      "words": 12
+    },
+    {
+      "id": "Q180",
+      "text": "Rosa, o que você fez às dez e quinze da noite?",
+      "template": 1,
+      "slots": {
+        "nome": "Rosa",
+        "hora": "às dez e quinze da noite"
+      },
+      "words": 11
+    },
+    {
+      "id": "Q181",
+      "text": "A garrafa de vinho estava no escritorio quando você saiu?",
+      "template": 10,
+      "slots": {
+        "comodo": "escritorio",
+        "objeto": "a garrafa de vinho"
+      },
+      "words": 10
+    },
+    {
+      "id": "Q182",
+      "text": "Quem estava no varanda às dez e quinze da noite?",
+      "template": 3,
+      "slots": {
+        "comodo": "varanda",
+        "hora": "às dez e quinze da noite"
+      },
+      "words": 10
+    },
+    {
+      "id": "Q183",
+      "text": "Você esteve com o broche de esmeralda nas mãos alguma vez?",
+      "template": 57,
+      "slots": {
+        "objeto": "o broche de esmeralda"
+      },
+      "words": 11
+    },
+    {
+      "id": "Q184",
+      "text": "Você tem alguém que comprove onde estava às onze da noite?",
+      "template": 29,
+      "slots": {
+        "hora": "às onze da noite"
+      },
+      "words": 11
+    },
+    {
+      "id": "Q185",
+      "text": "Inês, o que você fez às nove da noite?",
+      "template": 1,
+      "slots": {
+        "nome": "Inês",
+        "hora": "às nove da noite"
+      },
+      "words": 9
+    },
+    {
+      "id": "Q186",
+      "text": "Você percebeu algo estranho na Teatro São Pedro antes do jantar?",
+      "template": 38,
+      "slots": {
+        "lugar": "Teatro São Pedro"
+      },
+      "words": 11
+    },
+    {
+      "id": "Q187",
+      "text": "Você esteve com a garrafa de vinho nas mãos alguma vez?",
+      "template": 57,
+      "slots": {
+        "objeto": "a garrafa de vinho"
+      },
+      "words": 11
+    },
+    {
+      "id": "Q188",
+      "text": "Você já tinha visto o dinheiro do cofre antes?",
+      "template": 11,
+      "slots": {
+        "objeto": "o dinheiro do cofre"
+      },
+      "words": 9
+    },
+    {
+      "id": "Q189",
+      "text": "Aonde você foi depois que saiu da Pensão Santa Clara?",
+      "template": 55,
+      "slots": {
+        "lugar": "Pensão Santa Clara"
+      },
+      "words": 10
+    },
+    {
+      "id": "Q190",
+      "text": "Bento, você conhecia a vítima?",
+      "template": 16,
+      "slots": {
+        "nome": "Bento"
+      },
+      "words": 5
+    },
+    {
+      "id": "Q191",
+      "text": "Onde a garrafa de vinho foi encontrado, exatamente?",
+      "template": 13,
+      "slots": {
+        "objeto": "a garrafa de vinho"
+      },
+      "words": 8
+    },
+    {
+      "id": "Q192",
+      "text": "Você pegou alguma coisa do sala sem avisar ninguém?",
+      "template": 27,
+      "slots": {
+        "comodo": "sala"
+      },
+      "words": 9
+    },
+    {
+      "id": "Q193",
+      "text": "Você trancou a porta do sala ao sair?",
+      "template": 42,
+      "slots": {
+        "comodo": "sala"
+      },
+      "words": 8
+    },
+    {
+      "id": "Q194",
+      "text": "Você foi visto perto da Hotel Estrela do Sul. Por que estava lá?",
+      "template": 61,
+      "slots": {
+        "lugar": "Hotel Estrela do Sul"
+      },
+      "words": 13
+    },
+    {
+      "id": "Q195",
+      "text": "Quem serviu o chá às sete e meia da noite?",
+      "template": 39,
+      "slots": {
+        "hora": "às sete e meia da noite"
+      },
+      "words": 10
+    },
+    {
+      "id": "Q196",
+      "text": "Você sabe dizer se Bento saiu da Hotel Estrela do Sul naquela noite?",
+      "template": 30,
+      "slots": {
+        "outro": "Bento",
+        "lugar": "Hotel Estrela do Sul"
+      },
+      "words": 13
+    },
+    {
+      "id": "Q197",
+      "text": "Tito, você conhecia a vítima?",
+      "template": 16,
+      "slots": {
+        "nome": "Tito"
+      },
+      "words": 5
+    },
+    {
+      "id": "Q198",
+      "text": "Qual foi a última coisa que você viu no casa de maquinas?",
+      "template": 56,
+      "slots": {
+        "comodo": "casa de maquinas"
+      },
+      "words": 12
+    },
+    {
+      "id": "Q199",
+      "text": "Qual foi a última coisa que você viu no biblioteca?",
+      "template": 56,
+      "slots": {
+        "comodo": "biblioteca"
+      },
+      "words": 10
+    },
+    {
+      "id": "Q200",
+      "text": "O broche de esmeralda estava no jardim quando você saiu?",
+      "template": 10,
+      "slots": {
+        "comodo": "jardim",
+        "objeto": "o broche de esmeralda"
+      },
+      "words": 10
+    },
+    {
+      "id": "Q201",
+      "text": "Você discutiu com alguém às sete e meia da noite?",
+      "template": 5,
+      "slots": {
+        "hora": "às sete e meia da noite"
+      },
+      "words": 10
+    },
+    {
+      "id": "Q202",
+      "text": "Há quanto tempo você trabalha na Mansão Vale Verde?",
+      "template": 17,
+      "slots": {
+        "lugar": "Mansão Vale Verde"
+      },
+      "words": 9
+    },
+    {
+      "id": "Q203",
+      "text": "Alguém pode confirmar onde você estava às onze da noite?",
+      "template": 2,
+      "slots": {
+        "hora": "às onze da noite"
+      },
+      "words": 10
+    },
+    {
+      "id": "Q204",
+      "text": "Você discutiu com alguém às onze da noite?",
+      "template": 5,
+      "slots": {
+        "hora": "às onze da noite"
+      },
+      "words": 8
+    },
+    {
+      "id": "Q205",
+      "text": "Você saiu do garagem antes às onze e dez da noite?",
+      "template": 7,
+      "slots": {
+        "comodo": "garagem",
+        "hora": "às onze e dez da noite"
+      },
+      "words": 11
+    },
+    {
+      "id": "Q206",
+      "text": "Você saiu do quarto 3 antes às dez da noite?",
+      "template": 7,
+      "slots": {
+        "comodo": "quarto 3",
+        "hora": "às dez da noite"
+      },
+      "words": 10
+    },
+    {
+      "id": "Q207",
+      "text": "Lia diz que você nunca entrou no casa de maquinas. Quem está falando a verdade?",
+      "template": 58,
+      "slots": {
+        "nome": "Lia",
+        "comodo": "casa de maquinas"
+      },
+      "words": 15
+    },
+    {
+      "id": "Q208",
+      "text": "Quem estava no quarto 2 às onze e dez da noite?",
+      "template": 3,
+      "slots": {
+        "comodo": "quarto 2",
+        "hora": "às onze e dez da noite"
+      },
+      "words": 11
+    },
+    {
+      "id": "Q209",
+      "text": "Você tem alguém que comprove onde estava às dez da noite?",
+      "template": 29,
+      "slots": {
+        "hora": "às dez da noite"
+      },
+      "words": 11
+    },
+    {
+      "id": "Q210",
+      "text": "Você sabe dizer se Ary saiu da Teatro São Pedro naquela noite?",
+      "template": 30,
+      "slots": {
+        "outro": "Ary",
+        "lugar": "Teatro São Pedro"
+      },
+      "words": 12
+    },
+    {
+      "id": "Q211",
+      "text": "Você viu o colar de pérolas pela última vez onde?",
+      "template": 8,
+      "slots": {
+        "objeto": "o colar de pérolas"
+      },
+      "words": 10
+    },
+    {
+      "id": "Q212",
+      "text": "Quem mais tinha a chave do quarto 3?",
+      "template": 20,
+      "slots": {
+        "comodo": "quarto 3"
+      },
+      "words": 8
+    },
+    {
+      "id": "Q213",
+      "text": "Você pode repetir o que disse sobre o sala?",
+      "template": 35,
+      "slots": {
+        "comodo": "sala"
+      },
+      "words": 9
+    },
+    {
+      "id": "Q214",
+      "text": "Você já esteve no quarto 2 sem permissão?",
+      "template": 36,
+      "slots": {
+        "comodo": "quarto 2"
+      },
+      "words": 8
+    },
+    {
+      "id": "Q215",
+      "text": "Nilo, você esteve com Ary no jardim?",
+      "template": 43,
+      "slots": {
+        "nome": "Nilo",
+        "outro": "Ary"
+      },
+      "words": 7
+    },
+    {
+      "id": "Q216",
+      "text": "Você saiu do quarto 1 antes à meia-noite?",
+      "template": 7,
+      "slots": {
+        "comodo": "quarto 1",
+        "hora": "à meia-noite"
+      },
+      "words": 8
+    },
+    {
+      "id": "Q217",
+      "text": "Bento diz que você nunca entrou no escritorio. Quem está falando a verdade?",
+      "template": 58,
+      "slots": {
+        "nome": "Bento",
+        "comodo": "escritorio"
+      },
+      "words": 13
+    },
+    {
+      "id": "Q218",
+      "text": "A chave do cofre estava no quarto 3 quando você saiu?",
+      "template": 10,
+      "slots": {
+        "comodo": "quarto 3",
+        "objeto": "a chave do cofre"
+      },
+      "words": 11
+    },
+    {
+      "id": "Q219",
+      "text": "Você já tinha visto o relógio de bolso antes?",
+      "template": 11,
+      "slots": {
+        "objeto": "o relógio de bolso"
+      },
+      "words": 9
+    },
+    {
+      "id": "Q220",
+      "text": "Tito, o que você fez às sete e meia da noite?",
+      "template": 1,
+      "slots": {
+        "nome": "Tito",
+        "hora": "às sete e meia da noite"
+      },
+      "words": 11
+    },
+    {
+      "id": "Q221",
+      "text": "Você trancou a porta do quarto 3 ao sair?",
+      "template": 42,
+      "slots": {
+        "comodo": "quarto 3"
+      },
+      "words": 9
+    },
+    {
+      "id": "Q222",
+      "text": "Onde você estava às dez e meia da noite?",
+      "template": 0,
+      "slots": {
+        "hora": "às dez e meia da noite"
+      },
+      "words": 9
+    },
+    {
+      "id": "Q223",
+      "text": "Onde você estava às nove e meia da noite?",
+      "template": 0,
+      "slots": {
+        "hora": "às nove e meia da noite"
+      },
+      "words": 9
+    },
+    {
+      "id": "Q224",
+      "text": "Tito, o que você fez às oito e quarenta da noite?",
+      "template": 1,
+      "slots": {
+        "nome": "Tito",
+        "hora": "às oito e quarenta da noite"
+      },
+      "words": 11
+    },
+    {
+      "id": "Q225",
+      "text": "Qual foi a última coisa que você viu no hall?",
+      "template": 56,
+      "slots": {
+        "comodo": "hall"
+      },
+      "words": 10
+    },
+    {
+      "id": "Q226",
+      "text": "Quem sabia que a carta escondida estava guardado no hall?",
+      "template": 14,
+      "slots": {
+        "comodo": "hall",
+        "objeto": "a carta escondida"
+      },
+      "words": 10
+    },
+    {
+      "id": "Q227",
+      "text": "Você esteve com a chave do cofre nas mãos alguma vez?",
+      "template": 57,
+      "slots": {
+        "objeto": "a chave do cofre"
+      },
+      "words": 11
+    },
+    {
+      "id": "Q228",
+      "text": "Lia, você esteve com Rosa no jardim?",
+      "template": 43,
+      "slots": {
+        "nome": "Lia",
+        "outro": "Rosa"
+      },
+      "words": 7
+    },
+    {
+      "id": "Q229",
+      "text": "Você ouviu algum barulho às nove da noite?",
+      "template": 4,
+      "slots": {
+        "hora": "às nove da noite"
+      },
+      "words": 8
+    },
+    {
+      "id": "Q230",
+      "text": "Onde você estava às onze da noite?",
+      "template": 0,
+      "slots": {
+        "hora": "às onze da noite"
+      },
+      "words": 7
+    },
+    {
+      "id": "Q231",
+      "text": "Quem mais tinha a chave do jardim?",
+      "template": 20,
+      "slots": {
+        "comodo": "jardim"
+      },
+      "words": 7
+    },
+    {
+      "id": "Q232",
+      "text": "Você tinha a chave do biblioteca?",
+      "template": 19,
+      "slots": {
+        "comodo": "biblioteca"
+      },
+      "words": 6
+    },
+    {
+      "id": "Q233",
+      "text": "Quem serviu o chá às dez da noite?",
+      "template": 39,
+      "slots": {
+        "hora": "às dez da noite"
+      },
+      "words": 8
+    },
+    {
+      "id": "Q234",
+      "text": "Você já esteve no hall sem permissão?",
+      "template": 36,
+      "slots": {
+        "comodo": "hall"
+      },
+      "words": 7
+    },
+    {
+      "id": "Q235",
+      "text": "Você trancou a porta do quarto 2 ao sair?",
+      "template": 42,
+      "slots": {
+        "comodo": "quarto 2"
+      },
+      "words": 9
+    },
+    {
+      "id": "Q236",
+      "text": "Ary, o que você fez às oito e quarenta da noite?",
+      "template": 1,
+      "slots": {
+        "nome": "Ary",
+        "hora": "às oito e quarenta da noite"
+      },
+      "words": 11
+    },
+    {
+      "id": "Q237",
+      "text": "Quem mais tinha a chave do casa de maquinas?",
+      "template": 20,
+      "slots": {
+        "comodo": "casa de maquinas"
+      },
+      "words": 9
+    },
+    {
+      "id": "Q238",
+      "text": "Você saiu do hall antes às onze da noite?",
+      "template": 7,
+      "slots": {
+        "comodo": "hall",
+        "hora": "às onze da noite"
+      },
+      "words": 9
+    },
+    {
+      "id": "Q239",
+      "text": "A garrafa de vinho estava no biblioteca quando você saiu?",
+      "template": 10,
+      "slots": {
+        "comodo": "biblioteca",
+        "objeto": "a garrafa de vinho"
+      },
+      "words": 10
+    },
+    {
+      "id": "Q240",
+      "text": "Quantas pessoas estavam na Teatro São Pedro às dez da noite?",
+      "template": 24,
+      "slots": {
+        "lugar": "Teatro São Pedro",
+        "hora": "às dez da noite"
+      },
+      "words": 11
+    },
+    {
+      "id": "Q241",
+      "text": "Lia diz que você nunca entrou no hall. Quem está falando a verdade?",
+      "template": 58,
+      "slots": {
+        "nome": "Lia",
+        "comodo": "hall"
+      },
+      "words": 13
+    },
+    {
+      "id": "Q242",
+      "text": "Onde o dinheiro do cofre foi encontrado, exatamente?",
+      "template": 13,
+      "slots": {
+        "objeto": "o dinheiro do cofre"
+      },
+      "words": 8
+    },
+    {
+      "id": "Q243",
+      "text": "Você foi ao palco depois que as luzes se apagaram?",
+      "template": 40,
+      "slots": {
+        "comodo": "palco"
+      },
+      "words": 10
+    },
+    {
+      "id": "Q244",
+      "text": "Quanto valia o relógio de bolso?",
+      "template": 15,
+      "slots": {
+        "objeto": "o relógio de bolso"
+      },
+      "words": 6
+    },
+    {
+      "id": "Q245",
+      "text": "Nilo diz que você nunca entrou no varanda. Quem está falando a verdade?",
+      "template": 58,
+      "slots": {
+        "nome": "Nilo",
+        "comodo": "varanda"
+      },
+      "words": 13
+    },
+    {
+      "id": "Q246",
+      "text": "Você acha que Lia é capaz de mentir?",
+      "template": 47,
+      "slots": {
+        "outro": "Lia"
+      },
+      "words": 8
+    },
+    {
+      "id": "Q247",
+      "text": "Você saiu do hall antes às onze e dez da noite?",
+      "template": 7,
+      "slots": {
+        "comodo": "hall",
+        "hora": "às onze e dez da noite"
+      },
+      "words": 11
+    },
+    {
+      "id": "Q248",
+      "text": "Quem estava no varanda às onze e dez da noite?",
+      "template": 3,
+      "slots": {
+        "comodo": "varanda",
+        "hora": "às onze e dez da noite"
+      },
+      "words": 10
+    },
+    {
+      "id": "Q249",
+      "text": "Qual foi a última coisa que você viu no garagem?",
+      "template": 56,
+      "slots": {
+        "comodo": "garagem"
+      },
+      "words": 10
+    },
+    {
+      "id": "Q250",
+      "text": "Você tinha a chave do quarto 1?",
+      "template": 19,
+      "slots": {
+        "comodo": "quarto 1"
+      },
+      "words": 7
+    },
+    {
+      "id": "Q251",
+      "text": "Quem sabia que o broche de esmeralda estava guardado no hall?",
+      "template": 14,
+      "slots": {
+        "comodo": "hall",
+        "objeto": "o broche de esmeralda"
+      },
+      "words": 11
+    },
+    {
+      "id": "Q252",
+      "text": "Nilo diz que você nunca entrou no sala. Quem está falando a verdade?",
+      "template": 58,
+      "slots": {
+        "nome": "Nilo",
+        "comodo": "sala"
+      },
+      "words": 13
+    },
+    {
+      "id": "Q253",
+      "text": "Célia, você conhecia a vítima?",
+      "template": 16,
+      "slots": {
+        "nome": "Célia"
+      },
+      "words": 5
+    },
+    {
+      "id": "Q254",
+      "text": "Você costuma falar com Nilo sobre dinheiro?",
+      "template": 60,
+      "slots": {
+        "outro": "Nilo"
+      },
+      "words": 7
+    },
+    {
+      "id": "Q255",
+      "text": "Quantas pessoas estavam na Mansão Vale Verde às oito e quarenta da noite?",
+      "template": 24,
+      "slots": {
+        "lugar": "Mansão Vale Verde",
+        "hora": "às oito e quarenta da noite"
+      },
+      "words": 13
+    },
+    {
+      "id": "Q256",
+      "text": "Quem mais tinha a chave do biblioteca?",
+      "template": 20,
+      "slots": {
+        "comodo": "biblioteca"
+      },
+      "words": 7
+    },
+    {
+      "id": "Q257",
+      "text": "O que aconteceu exatamente às sete e meia da noite?",
+      "template": 6,
+      "slots": {
+        "hora": "às sete e meia da noite"
+      },
+      "words": 10
+    },
+    {
+      "id": "Q258",
+      "text": "Quanto valia a chave do cofre?",
+      "template": 15,
+      "slots": {
+        "objeto": "a chave do cofre"
+      },
+      "words": 6
+    },
+    {
+      "id": "Q259",
+      "text": "Quem sabia que a chave do cofre estava guardado no cozinha?",
+      "template": 14,
+      "slots": {
+        "comodo": "cozinha",
+        "objeto": "a chave do cofre"
+      },
+      "words": 11
+    },
+    {
+      "id": "Q260",
+      "text": "Alguém pode confirmar onde você estava às dez e meia da noite?",
+      "template": 2,
+      "slots": {
+        "hora": "às dez e meia da noite"
+      },
+      "words": 12
+    },
+    {
+      "id": "Q261",
+      "text": "Quanto tempo você ficou no biblioteca?",
+      "template": 46,
+      "slots": {
+        "comodo": "biblioteca"
+      },
+      "words": 6
+    },
+    {
+      "id": "Q262",
+      "text": "Quanto tempo você ficou no quarto 2?",
+      "template": 46,
+      "slots": {
+        "comodo": "quarto 2"
+      },
+      "words": 7
+    },
+    {
+      "id": "Q263",
+      "text": "Rosa, você esteve com Bento no jardim?",
+      "template": 43,
+      "slots": {
+        "nome": "Rosa",
+        "outro": "Bento"
+      },
+      "words": 7
+    },
+    {
+      "id": "Q264",
+      "text": "Você tinha a chave do garagem?",
+      "template": 19,
+      "slots": {
+        "comodo": "garagem"
+      },
+      "words": 6
+    },
+    {
+      "id": "Q265",
+      "text": "Quem estava no cozinha às dez da noite?",
+      "template": 3,
+      "slots": {
+        "comodo": "cozinha",
+        "hora": "às dez da noite"
+      },
+      "words": 8
+    },
+    {
+      "id": "Q266",
+      "text": "Você viu o dinheiro do cofre pela última vez onde?",
+      "template": 8,
+      "slots": {
+        "objeto": "o dinheiro do cofre"
+      },
+      "words": 10
+    },
+    {
+      "id": "Q267",
+      "text": "Você pode repetir o que disse sobre o palco?",
+      "template": 35,
+      "slots": {
+        "comodo": "palco"
+      },
+      "words": 9
+    },
+    {
+      "id": "Q268",
+      "text": "Lia afirma que viu você perto do quarto 2. Você confirma?",
+      "template": 22,
+      "slots": {
+        "outro": "Lia",
+        "comodo": "quarto 2"
+      },
+      "words": 11
+    },
+    {
+      "id": "Q269",
+      "text": "Você sabe dizer se Nilo saiu da Mansão Vale Verde naquela noite?",
+      "template": 30,
+      "slots": {
+        "outro": "Nilo",
+        "lugar": "Mansão Vale Verde"
+      },
+      "words": 12
+    },
+    {
+      "id": "Q270",
+      "text": "Você sabe dizer se Lia saiu da Pensão Santa Clara naquela noite?",
+      "template": 30,
+      "slots": {
+        "outro": "Lia",
+        "lugar": "Pensão Santa Clara"
+      },
+      "words": 12
+    },
+    {
+      "id": "Q271",
+      "text": "Qual foi a última coisa que você viu no escritorio?",
+      "template": 56,
+      "slots": {
+        "comodo": "escritorio"
+      },
+      "words": 10
+    },
+    {
+      "id": "Q272",
+      "text": "Quem estava no cozinha à meia-noite?",
+      "template": 3,
+      "slots": {
+        "comodo": "cozinha",
+        "hora": "à meia-noite"
+      },
+      "words": 6
+    },
+    {
+      "id": "Q273",
+      "text": "Você pegou alguma coisa do palco sem avisar ninguém?",
+      "template": 27,
+      "slots": {
+        "comodo": "palco"
+      },
+      "words": 9
+    },
+    {
+      "id": "Q274",
+      "text": "Qual foi a última coisa que você viu no jardim?",
+      "template": 56,
+      "slots": {
+        "comodo": "jardim"
+      },
+      "words": 10
+    },
+    {
+      "id": "Q275",
+      "text": "Onde você estava às sete e meia da noite?",
+      "template": 0,
+      "slots": {
+        "hora": "às sete e meia da noite"
+      },
+      "words": 9
+    },
+    {
+      "id": "Q276",
+      "text": "Você esteve com a carta escondida nas mãos alguma vez?",
+      "template": 57,
+      "slots": {
+        "objeto": "a carta escondida"
+      },
+      "words": 10
+    },
+    {
+      "id": "Q277",
+      "text": "Você esteve a sós com Tito em algum momento da noite?",
+      "template": 23,
+      "slots": {
+        "outro": "Tito"
+      },
+      "words": 11
+    },
+    {
+      "id": "Q278",
+      "text": "Célia afirma que viu você perto do quarto 2. Você confirma?",
+      "template": 22,
+      "slots": {
+        "outro": "Célia",
+        "comodo": "quarto 2"
+      },
+      "words": 11
+    },
+    {
+      "id": "Q279",
+      "text": "Você trancou a porta do escritorio ao sair?",
+      "template": 42,
+      "slots": {
+        "comodo": "escritorio"
+      },
+      "words": 8
+    },
+    {
+      "id": "Q280",
+      "text": "Tito afirma que viu você perto do garagem. Você confirma?",
+      "template": 22,
+      "slots": {
+        "outro": "Tito",
+        "comodo": "garagem"
+      },
+      "words": 10
+    },
+    {
+      "id": "Q281",
+      "text": "Qual foi a última coisa que você viu no varanda?",
+      "template": 56,
+      "slots": {
+        "comodo": "varanda"
+      },
+      "words": 10
+    },
+    {
+      "id": "Q282",
+      "text": "Você tem alguém que comprove onde estava às sete e meia da noite?",
+      "template": 29,
+      "slots": {
+        "hora": "às sete e meia da noite"
+      },
+      "words": 13
+    },
+    {
+      "id": "Q283",
+      "text": "Você ouviu algum barulho às nove e meia da noite?",
+      "template": 4,
+      "slots": {
+        "hora": "às nove e meia da noite"
+      },
+      "words": 10
+    },
+    {
+      "id": "Q284",
+      "text": "Você sabe dizer se Ary saiu da Hotel Estrela do Sul naquela noite?",
+      "template": 30,
+      "slots": {
+        "outro": "Ary",
+        "lugar": "Hotel Estrela do Sul"
+      },
+      "words": 13
+    },
+    {
+      "id": "Q285",
+      "text": "Você discutiu com alguém às onze e dez da noite?",
+      "template": 5,
+      "slots": {
+        "hora": "às onze e dez da noite"
+      },
+      "words": 10
+    },
+    {
+      "id": "Q286",
+      "text": "Rosa afirma que viu você perto do cozinha. Você confirma?",
+      "template": 22,
+      "slots": {
+        "outro": "Rosa",
+        "comodo": "cozinha"
+      },
+      "words": 10
+    },
+    {
+      "id": "Q287",
+      "text": "Inês diz que você nunca entrou no escritorio. Quem está falando a verdade?",
+      "template": 58,
+      "slots": {
+        "nome": "Inês",
+        "comodo": "escritorio"
+      },
+      "words": 13
+    },
+    {
+      "id": "Q288",
+      "text": "Você ouviu algum barulho às oito e quarenta da noite?",
+      "template": 4,
+      "slots": {
+        "hora": "às oito e quarenta da noite"
+      },
+      "words": 10
+    },
+    {
+      "id": "Q289",
+      "text": "Você esteve com a agenda azul nas mãos alguma vez?",
+      "template": 57,
+      "slots": {
+        "objeto": "a agenda azul"
+      },
+      "words": 10
+    },
+    {
+      "id": "Q290",
+      "text": "A chave do cofre estava no sala quando você saiu?",
+      "template": 10,
+      "slots": {
+        "comodo": "sala",
+        "objeto": "a chave do cofre"
+      },
+      "words": 10
+    },
+    {
+      "id": "Q291",
+      "text": "Você trancou a porta do varanda ao sair?",
+      "template": 42,
+      "slots": {
+        "comodo": "varanda"
+      },
+      "words": 8
+    },
+    {
+      "id": "Q292",
+      "text": "Você tinha a chave do varanda?",
+      "template": 19,
+      "slots": {
+        "comodo": "varanda"
+      },
+      "words": 6
+    },
+    {
+      "id": "Q293",
+      "text": "Você percebeu algo estranho na Mansão Vale Verde antes do jantar?",
+      "template": 38,
+      "slots": {
+        "lugar": "Mansão Vale Verde"
+      },
+      "words": 11
+    },
+    {
+      "id": "Q294",
+      "text": "Você pegou alguma coisa do casa de maquinas sem avisar ninguém?",
+      "template": 27,
+      "slots": {
+        "comodo": "casa de maquinas"
+      },
+      "words": 11
+    },
+    {
+      "id": "Q295",
+      "text": "Você discutiu com alguém às oito e quarenta da noite?",
+      "template": 5,
+      "slots": {
+        "hora": "às oito e quarenta da noite"
+      },
+      "words": 10
+    },
+    {
+      "id": "Q296",
+      "text": "Você sabe por que a garrafa de vinho sumiu?",
+      "template": 33,
+      "slots": {
+        "objeto": "a garrafa de vinho"
+      },
+      "words": 9
+    },
+    {
+      "id": "Q297",
+      "text": "Quem estava no hall às sete e meia da noite?",
+      "template": 3,
+      "slots": {
+        "comodo": "hall",
+        "hora": "às sete e meia da noite"
+      },
+      "words": 10
+    },
+    {
+      "id": "Q298",
+      "text": "Quanto tempo você ficou no sala?",
+      "template": 46,
+      "slots": {
+        "comodo": "sala"
+      },
+      "words": 6
+    },
+    {
+      "id": "Q299",
+      "text": "Você saiu do hall antes às dez da noite?",
+      "template": 7,
+      "slots": {
+        "comodo": "hall",
+        "hora": "às dez da noite"
+      },
+      "words": 9
+    },
+    {
+      "id": "Q300",
+      "text": "Você saiu do jardim antes às onze e dez da noite?",
+      "template": 7,
+      "slots": {
+        "comodo": "jardim",
+        "hora": "às onze e dez da noite"
+      },
+      "words": 11
+    }
+  ]
+}
