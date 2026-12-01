@@ -140,3 +140,14 @@ No teacher is approved yet. No data has been generated. Each row must be confirm
 | Mistral Small 3 (`mistralai/Mistral-Small-3.1-24B-Instruct-2503`) | teacher candidate (size may be too large for the founder's machine) | not pinned | https://mistral.ai/news/mistral-small-3-1 | Apache-2.0 per the Mistral release (to confirm at the model card) | not found; to confirm | to confirm | candidate, not approved |
 
 Recommendation (for the founder's decision, not yet approved): OLMo 2 7B Instruct, because it is documented as fully open and its licence is the most permissive among these. The founder must confirm the licence and the output terms at source, pin the commit, and approve it before any data is generated. Until then, `make_teacher` refuses every model except the `fixture`, which is a pipeline test and not a model.
+
+## Phase 5 teacher re-check (2026-12-01, after the founder's approval of OLMo 2 7B Instruct)
+
+**Finding: the approval of OLMo 2 7B Instruct was given before this was known, and it needs a new decision.**
+
+- The OLMo 2 7B Instruct model card says the model "has been fine-tuned using a dataset mix with outputs generated from third party models and are subject to additional terms: Gemma Terms of Use" (https://ai.google.dev/gemma/terms). The weights are Apache-2.0 (metadata and body), but this extra term applies to the instruct model.
+- The Gemma terms (last modified 2026-04-01, read in full) say that a model trained on Gemma-generated synthetic outputs is a "Model Derivative" (section 1.1(e)). Outputs themselves are not Model Derivatives. Distributing a derivative brings in conditions: passing the prohibited-use restrictions downstream, providing a copy of the agreement, and a Notice file for non-hosted distribution (section 3.1). No commercial-use restriction appears on the page.
+- Consequence: a micro-model distilled from OLMo 2 7B Instruct's outputs would carry Gemma conditions, and the "Apache-2.0" label would not cover it. The Gemma 4 licence is separate and was not read.
+- Not yet confirmed: whether the OLMo 2 weights' own LICENSE file exists and what it says about outputs; the licence of the training mixes (dolmino-mix-1124, tulu-3-sft-olmo-mixture) is not stated on the model card.
+
+Status: OLMo 2 7B Instruct is **not usable as the teacher** until the founder decides. No data has been generated.
