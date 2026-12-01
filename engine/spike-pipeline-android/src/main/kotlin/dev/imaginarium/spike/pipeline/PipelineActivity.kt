@@ -38,7 +38,7 @@ class PipelineActivity : Activity() {
         result = TextView(this).apply { textSize = TEXT_SP }
         downloadButton =
             Button(this).apply {
-                text = "Baixar modelos (cerca de 700 MB, uma vez)"
+                text = "Baixar modelos (cerca de 620 MB, uma vez)"
                 setOnClickListener { downloadModels() }
             }
         clipButton =
