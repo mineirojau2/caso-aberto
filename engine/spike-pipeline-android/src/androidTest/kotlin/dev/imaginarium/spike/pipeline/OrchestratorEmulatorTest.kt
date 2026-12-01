@@ -93,7 +93,9 @@ class OrchestratorEmulatorTest {
             chunks++
         }
 
-        override fun stop() {}
+        override fun stop() {
+            // Nothing is playing: chunks are only counted.
+        }
     }
 
     private fun log(message: String) {

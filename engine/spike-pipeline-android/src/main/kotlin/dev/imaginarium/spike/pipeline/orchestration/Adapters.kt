@@ -121,9 +121,13 @@ class QwenMouth(
  * persona check). It does not check facts against the truth table; that needs the Mundo module on device.
  */
 object PersonaChecker : Checker {
-    private val META = Regex("assistente|intelig[eê]ncia artificial|modelo de linguagem|como uma ia", RegexOption.IGNORE_CASE)
+    private val META =
+        Regex("assistente|intelig[eê]ncia artificial|modelo de linguagem|como uma ia", RegexOption.IGNORE_CASE)
 
-    override fun accepts(sentence: String): Boolean = !sentence.contains('[') && !sentence.contains(']') && !META.containsMatchIn(sentence)
+    override fun accepts(sentence: String): Boolean {
+        val hasBrackets = sentence.contains('[') || sentence.contains(']')
+        return !hasBrackets && !META.containsMatchIn(sentence)
+    }
 }
 
 /** Voice on Piper (pt_BR cadu). Piper has one quality, so SIMPLE and FULL both use it for now. */
