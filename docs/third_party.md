@@ -43,3 +43,13 @@ Checked at source on 2026-12-01:
 | Piper pt_BR voice `edresson` | voice | low | https://huggingface.co/rhasspy/piper-voices | NOT FOR COMMERCIAL USE (ryan base, CC BY-NC-SA 4.0). Blocked by the founder | no | blocked |
 
 Question for the founder: the TTS runtime is GPL-3.0 through espeak-ng. Options are to accept GPL-3.0 for the app (the app would then need to be GPL), to find a TTS runtime with a permissive licence (for example Kokoro, which is Apache-2.0, with its own phonemiser, to be checked), or to keep Piper for research only. No TTS spike runs until this is decided.
+
+## Permissive TTS search: Kokoro-82M (checked 2026-12-01)
+
+| Component | Role | Version | Source | License | Commercial use | Status |
+| --- | --- | --- | --- | --- | --- | --- |
+| Kokoro-82M weights (`hexgrad/Kokoro-82M`) | TTS model candidate | v1.0 (model card, not pinned) | https://huggingface.co/hexgrad/Kokoro-82M | Apache-2.0 (model card metadata) | yes | candidate, pt-BR blocked (see below) |
+| kokoro package (`hexgrad/kokoro`) | TTS library | main on 2026-12-01 (not pinned) | https://github.com/hexgrad/kokoro | Apache-2.0 (LICENSE file at source) | yes | candidate |
+| misaki (`hexgrad/misaki`) | G2P library used by kokoro for English | main on 2026-12-01 (not pinned) | https://github.com/hexgrad/misaki | Apache-2.0 (LICENSE file at source) | yes | candidate |
+
+Brazilian Portuguese (`pt-br`) is supported by the voices in `VOICES.md`, but its G2P is **espeak-ng** (`EspeakG2P`, language `pt-br`, in `kokoro/pipeline.py`). espeak-ng is GPL-3.0, the same conflict as Piper. So Kokoro's pt-BR path is **blocked** for a closed commercial app until a non-GPL G2P for Portuguese is found or the founder accepts GPL-3.0. English paths use misaki (Apache-2.0), but the English voices are not the goal here.
