@@ -71,3 +71,12 @@ Brazilian Portuguese (`pt-br`) is supported by the voices in `VOICES.md`, but it
 | Whisper multilingual model `ggml-base.bin` (`ggerganov/whisper.cpp`) | STT model for the spike | sha256 `60ed5bc3dd14eea856493d334349b405782ddcaf0028d4b5df4088345fba2efe` (matches the LFS oid) | https://huggingface.co/ggerganov/whisper.cpp | MIT (model card metadata `license: mit`); OpenAI Whisper code is MIT | yes, to confirm in the model card before release | spike, not in the app |
 | piper-tts 1.8.0 (PyPI), used only to generate the test clip | internal test-fixture generator, not part of the app | 1.8.0 | https://pypi.org/project/piper-tts/ | GPL-3.0-or-later (package metadata). Internal use only, per the founder's decision of 2026-12-01 | no for release; internal tests only | internal only |
 | Test clip `engine/spike-stt/fixtures/ref_pt_01.wav` | pt-BR test audio, 4.2 s, 16 kHz mono | generated with Piper and voice `pt_BR-cadu-medium` (CC0 per the voice card) | https://huggingface.co/rhasspy/piper-voices | the audio is generated output of the internal Piper tool; the voice data is CC0 | internal tests only until the Piper decision is revisited | internal only |
+
+## Founder decision on Piper (2026-12-01): internal use only
+
+The founder decided to use Piper (`OHF-Voice/piper1-gpl`, GPL-3.0, with espeak-ng GPL-3.0 for phonemisation) for now, **for internal use and tests only**. Conditions:
+
+- The APK is not distributed outside the founder's own device: no Play Store build, no release, no external tester, and no commercial use while these conditions hold.
+- The licence position (GPL-3.0 for the runtime and espeak-ng, and the per-voice terms for `cadu`, `jeff`, `faber`) must be reviewed before any commercial use or release.
+- The own-voice path (`docs/tts_pt_voice_plan.md`) is on hold and is not being started.
+- `edresson` stays blocked (CC BY-NC-SA via the `ryan` base, non-commercial).
