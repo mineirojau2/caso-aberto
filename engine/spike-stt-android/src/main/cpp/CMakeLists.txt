@@ -2,6 +2,12 @@
 # Built as its own APK on purpose: llama.cpp and whisper.cpp each carry a ggml copy,
 # and two copies in one process would clash.
 cmake_minimum_required(VERSION 3.22.1)
+# Build the native code as Release even in the debug APK. Gradle's debug variant
+# otherwise passes CMAKE_BUILD_TYPE=Debug (-O0), which made the spike about 100x slower.
+if(NOT CMAKE_BUILD_TYPE STREQUAL "Release")
+  set(CMAKE_BUILD_TYPE Release CACHE STRING "" FORCE)
+endif()
+
 project(stt_android_spike C CXX)
 
 set(CMAKE_CXX_STANDARD 17)
