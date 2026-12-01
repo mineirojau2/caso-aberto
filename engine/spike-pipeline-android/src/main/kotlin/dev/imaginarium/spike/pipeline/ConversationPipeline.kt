@@ -100,12 +100,13 @@ class ConversationPipeline(
         return millisSince(started)
     }
 
-    private fun promptFor(transcript: String): String = "Responda em português, em uma ou duas frases curtas. Pergunta: $transcript"
+    private fun promptFor(transcript: String): String = PROMPT_PREFIX + transcript
 
     private fun millisSince(startedNanos: Long): Long = (System.nanoTime() - startedNanos) / NANOS_PER_MS
 
     private companion object {
         const val MAX_TOKENS = 60
+        const val PROMPT_PREFIX = "Responda em português, em uma ou duas frases curtas. Pergunta: "
         const val NANOS_PER_MS = 1_000_000L
     }
 }
