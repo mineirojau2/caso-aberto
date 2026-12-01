@@ -1,4 +1,4 @@
-# ADR 0007: Mind policy and simulated detectives (Phase 6)
+# ADR 0008: Mind policy and simulated detectives (Phase 6)
 
 **Status:** accepted for Phase 6 (pending founder review).
 

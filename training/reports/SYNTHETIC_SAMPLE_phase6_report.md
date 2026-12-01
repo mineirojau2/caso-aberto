@@ -6,7 +6,7 @@ All numbers come from a real run of `caso_training.mind.evaluate` with fixed see
 - Games per style per policy: 400
 - Target detective win rate: 0.5
 - Policy parameters: 1869; JSON size: 38477 bytes
-- Training wall time for both learned policies: 12.8 s (container CPU)
+- Training wall time for both learned policies: 12.6 s (container CPU)
 
 ## Win rate by policy and detective style
 
