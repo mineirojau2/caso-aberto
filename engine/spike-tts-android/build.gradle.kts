@@ -40,7 +40,23 @@ android {
         }
     }
 
+    // Fixed test key, committed on purpose, so every CI debug APK has the same signature and
+    // installs over the previous one (Android refuses an update signed by a different key).
+    // It signs internal test builds only; it is not a release key.
+    signingConfigs {
+        create("ttsSpikeTest") {
+            storeFile = file("ci/tts-spike-debug.p12")
+            storePassword = "imaginarium-tts-debug"
+            keyAlias = "tts-spike-debug"
+            keyPassword = "imaginarium-tts-debug"
+            storeType = "pkcs12"
+        }
+    }
+
     buildTypes {
+        debug {
+            signingConfig = signingConfigs.getByName("ttsSpikeTest")
+        }
         release {
             isMinifyEnabled = false
         }
