@@ -27,20 +27,23 @@ class LlmSpikeActivity : Activity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         val pad = dp(PADDING_DP)
-        val layout = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            setPadding(pad, pad, pad, pad)
-        }
+        val layout =
+            LinearLayout(this).apply {
+                orientation = LinearLayout.VERTICAL
+                setPadding(pad, pad, pad, pad)
+            }
         status = TextView(this).apply { textSize = TEXT_SP }
         reply = TextView(this).apply { textSize = TEXT_SP }
-        downloadButton = Button(this).apply {
-            text = "Baixar modelo (491 MB, uma vez)"
-            setOnClickListener { downloadModel() }
-        }
-        askButton = Button(this).apply {
-            text = "Perguntar ao modelo"
-            setOnClickListener { askModel() }
-        }
+        downloadButton =
+            Button(this).apply {
+                text = "Baixar modelo (491 MB, uma vez)"
+                setOnClickListener { downloadModel() }
+            }
+        askButton =
+            Button(this).apply {
+                text = "Perguntar ao modelo"
+                setOnClickListener { askModel() }
+            }
         layout.addView(status)
         layout.addView(downloadButton)
         layout.addView(askButton)
@@ -68,10 +71,11 @@ class LlmSpikeActivity : Activity() {
         Thread {
             val result = runCatching { fetchAndVerify() }
             runOnUiThread {
-                status.text = result.fold(
-                    onSuccess = { "Modelo baixado e verificado" },
-                    onFailure = { "Falha no download: ${it.message}" },
-                )
+                status.text =
+                    result.fold(
+                        onSuccess = { "Modelo baixado e verificado" },
+                        onFailure = { "Falha no download: ${it.message}" },
+                    )
                 refreshState()
             }
         }.start()
@@ -104,18 +108,20 @@ class LlmSpikeActivity : Activity() {
             val answer = runCatching { answer() }
             val elapsedMs = (System.nanoTime() - started) / NANOS_PER_MS
             runOnUiThread {
-                reply.text = answer.fold(
-                    onSuccess = { "$it\n\n[tempo total: $elapsedMs ms, aparelho]" },
-                    onFailure = { "Erro: ${it.message}" },
-                )
+                reply.text =
+                    answer.fold(
+                        onSuccess = { "$it\n\n[tempo total: $elapsedMs ms, aparelho]" },
+                        onFailure = { "Erro: ${it.message}" },
+                    )
                 askButton.isEnabled = true
             }
         }.start()
     }
 
     private fun answer(): String {
-        val current = handle ?: LlmBridge.nativeLoad(modelFile.absolutePath).takeIf { it != 0L }
-            ?: error("modelo não carregou")
+        val current =
+            handle ?: LlmBridge.nativeLoad(modelFile.absolutePath).takeIf { it != 0L }
+                ?: error("modelo não carregou")
         handle = current
         val bytes = LlmBridge.nativeGenerate(current, PROMPT, MAX_TOKENS)
         return String(bytes, Charsets.UTF_8)

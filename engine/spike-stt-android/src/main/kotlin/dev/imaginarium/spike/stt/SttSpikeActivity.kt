@@ -29,20 +29,23 @@ class SttSpikeActivity : Activity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         val pad = dp(PADDING_DP)
-        val layout = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            setPadding(pad, pad, pad, pad)
-        }
+        val layout =
+            LinearLayout(this).apply {
+                orientation = LinearLayout.VERTICAL
+                setPadding(pad, pad, pad, pad)
+            }
         status = TextView(this).apply { textSize = TEXT_SP }
         result = TextView(this).apply { textSize = TEXT_SP }
-        downloadButton = Button(this).apply {
-            text = "Baixar modelo (148 MB, uma vez)"
-            setOnClickListener { downloadModel() }
-        }
-        transcribeButton = Button(this).apply {
-            text = "Transcrever o áudio de teste"
-            setOnClickListener { transcribe() }
-        }
+        downloadButton =
+            Button(this).apply {
+                text = "Baixar modelo (148 MB, uma vez)"
+                setOnClickListener { downloadModel() }
+            }
+        transcribeButton =
+            Button(this).apply {
+                text = "Transcrever o áudio de teste"
+                setOnClickListener { transcribe() }
+            }
         layout.addView(status)
         layout.addView(downloadButton)
         layout.addView(transcribeButton)
@@ -70,10 +73,11 @@ class SttSpikeActivity : Activity() {
         Thread {
             val outcome = runCatching { fetchAndVerify() }
             runOnUiThread {
-                status.text = outcome.fold(
-                    onSuccess = { "Modelo baixado e verificado" },
-                    onFailure = { "Falha no download: ${it.message}" },
-                )
+                status.text =
+                    outcome.fold(
+                        onSuccess = { "Modelo baixado e verificado" },
+                        onFailure = { "Falha no download: ${it.message}" },
+                    )
                 refreshState()
             }
         }.start()
@@ -106,18 +110,20 @@ class SttSpikeActivity : Activity() {
             val outcome = runCatching { transcribeClip() }
             val elapsedMs = (System.nanoTime() - started) / NANOS_PER_MS
             runOnUiThread {
-                result.text = outcome.fold(
-                    onSuccess = { "$it\n\n[tempo total: $elapsedMs ms, aparelho]" },
-                    onFailure = { "Erro: ${it.message}" },
-                )
+                result.text =
+                    outcome.fold(
+                        onSuccess = { "$it\n\n[tempo total: $elapsedMs ms, aparelho]" },
+                        onFailure = { "Erro: ${it.message}" },
+                    )
                 transcribeButton.isEnabled = true
             }
         }.start()
     }
 
     private fun transcribeClip(): String {
-        val current = handle ?: SttBridge.nativeLoad(modelFile.absolutePath).takeIf { it != 0L }
-            ?: error("modelo não carregou")
+        val current =
+            handle ?: SttBridge.nativeLoad(modelFile.absolutePath).takeIf { it != 0L }
+                ?: error("modelo não carregou")
         handle = current
         val samples = readWavAsset("ref_pt_01.wav")
         return String(SttBridge.nativeTranscribe(current, samples, "pt"), Charsets.UTF_8)
