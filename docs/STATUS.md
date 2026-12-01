@@ -14,7 +14,7 @@ Phase 1 is not finished. The founder cannot enable USB debugging, so the default
 | Scenario shared by the app and the bench | done; a test checks that the app's asset equals the bench file | `bench/scenarios/standard_session_v1.json`, `engine/sample/src/main/assets/bench/` |
 | Debug APK for hand installs | written; CI job `apk` produces the artifact | `.github/workflows/engine.yml` |
 | Engine calls `BenchHooks` for latency | pending: the engine has no pipeline yet | `engine/sample` has no speech path |
-| Measurements on a phone | pending: founder installs the APK and runs 3 sessions | `docs/device_lab.md` |
+| Measurements on a phone | pending: founder installs the APK and runs one valid VAD spike session (the spike alone, per the founder's change of 2026-12-01; the standard protocol still asks for 3 repetitions, CLAUDE.md section 9) | `docs/device_lab.md` |
 | Spikes for each candidate | pending: plan only | `docs/spikes.md` |
 | Runtime ADRs with real results | pending: need measurements and spikes | ADR 0002 (proposed) |
 | Memory and latency budget | plan, to validate | `docs/budget.md` (not measured) |
