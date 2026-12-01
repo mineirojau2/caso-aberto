@@ -16,5 +16,14 @@ object SttBridge {
         language: String,
     ): ByteArray
 
+    /** Same as [nativeTranscribe] with the beam size (1 = greedy) and thread count chosen by the caller. */
+    external fun nativeTranscribeWith(
+        handle: Long,
+        samples: FloatArray,
+        language: String,
+        beamSize: Int,
+        threads: Int,
+    ): ByteArray
+
     external fun nativeFree(handle: Long)
 }
