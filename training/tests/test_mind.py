@@ -193,7 +193,7 @@ def test_same_seed_gives_same_episode() -> None:
 def test_culprit_reveal_on_crime_teaches_the_detective_the_crime() -> None:
     game = _game()
     steps: list[object] = []
-    game._ask(game.culprit, "crime", lambda f: _fixed("reveal"), steps)  # type: ignore[arg-type]
+    game._ask(game.culprit, "crime", lambda f, h=0: _fixed("reveal"), steps)  # type: ignore[arg-type]
     assert game.crime in game.learned
     assert game.crime in game.tracker.known_facts
 
@@ -202,13 +202,13 @@ def test_deny_is_contradicted_once_the_crime_is_known() -> None:
     game = _game()
     game.learned.add(game.crime)
     before = game.tracker.suspicion(game.culprit)
-    game._ask(game.culprit, "crime", lambda f: _fixed("deny"), [])  # type: ignore[arg-type]
+    game._ask(game.culprit, "crime", lambda f, h=0: _fixed("deny"), [])  # type: ignore[arg-type]
     assert game.tracker.suspicion(game.culprit) - before > 0.3
 
 
 def test_strong_anger_silences_witnesses_and_destroys_crime_clues() -> None:
     game = _game()
-    game._ask(game.culprit, "other", lambda f: _fixed("get_angry", 0.95, "angry"), [])  # type: ignore[arg-type]
+    game._ask(game.culprit, "other", lambda f, h=0: _fixed("get_angry", 0.95, "angry"), [])  # type: ignore[arg-type]
     assert game.witnesses_silenced
     assert not game._crime_clue_alive()
     assert game._is_impossible()
@@ -219,7 +219,7 @@ def test_deflection_raises_suspicion_of_a_scapegoat() -> None:
     scapegoat = game._scapegoat()
     assert scapegoat != game.culprit
     before = game.tracker.suspicion(scapegoat)
-    game._ask(game.culprit, "crime", lambda f: _fixed("deflect", 0.5, "nervous"), [])  # type: ignore[arg-type]
+    game._ask(game.culprit, "crime", lambda f, h=0: _fixed("deflect", 0.5, "nervous"), [])  # type: ignore[arg-type]
     assert game.tracker.suspicion(scapegoat) > before
 
 
@@ -346,10 +346,10 @@ def test_style_calibration_uses_each_styles_own_win_rate() -> None:
 
 def test_training_is_deterministic_for_a_seed() -> None:
     small = MindConfig(train_steps=3, batch_size=4)
-    net_a, logs_a = train(small, seed=5, pool=POOL)
-    net_b, logs_b = train(small, seed=5, pool=POOL)
+    bank_a, logs_a = train(small, seed=5, pool=POOL)
+    bank_b, logs_b = train(small, seed=5, pool=POOL)
     assert [entry.win_rate for entry in logs_a] == [entry.win_rate for entry in logs_b]
-    assert np.allclose(net_a.params["W1"], net_b.params["W1"])
+    assert np.allclose(bank_a[0].params["W1"], bank_b[0].params["W1"])
 
 
 def test_summary_reports_standard_error_consistent_with_rate() -> None:

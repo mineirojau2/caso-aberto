@@ -49,10 +49,25 @@ def episode_reward(
     )
 
 
+Bank = list[PolicyNet]
+
+
+def as_bank(policy: PolicyNet | Bank) -> Bank:
+    return policy if isinstance(policy, list) else [policy]
+
+
+def head_index(bank: Bank, head: int) -> int:
+    """A single-network bank always uses its only network; a head bank uses the estimated style."""
+    return head if len(bank) > 1 else 0
+
+
 def net_responder(
-    net: PolicyNet, rng: np.random.Generator, sigma: float
-) -> Callable[[npt.NDArray[np.float64]], Response]:
-    def respond(features: npt.NDArray[np.float64]) -> Response:
+    policy: PolicyNet | Bank, rng: np.random.Generator, sigma: float
+) -> Callable[..., Response]:
+    bank = as_bank(policy)
+
+    def respond(features: npt.NDArray[np.float64], head: int = 0) -> Response:
+        net = bank[head_index(bank, head)]
         response, _ = net.sample(features, rng, sigma)
         return response
 
@@ -71,11 +86,17 @@ def group_win_rates(results: list[EpisodeResult], scope: str) -> list[float]:
     return [means[r.style] for r in results]
 
 
-def train(cfg: MindConfig, seed: int, pool: list[PoolCase]) -> tuple[PolicyNet, list[TrainLog]]:
-    """Train a policy on cases drawn from `pool`. Deterministic for a given (cfg, seed, pool)."""
+def train(cfg: MindConfig, seed: int, pool: list[PoolCase]) -> tuple[Bank, list[TrainLog]]:
+    """Train the policy on cases drawn from `pool`. Deterministic for a given (cfg, seed, pool).
+
+    Returns one network, or one network per configured style when `cfg.style_heads` is set. Each
+    culprit answer is produced and learned by the head of the style the detective's history
+    points to, so a head only learns from games its style estimate selects.
+    """
     rng = np.random.default_rng(seed)
-    net = PolicyNet(cfg.hidden_size, rng)
-    opt = Adam(net.params, cfg.learning_rate)
+    n_heads = len(cfg.styles) if cfg.style_heads else 1
+    bank: Bank = [PolicyNet(cfg.hidden_size, rng) for _ in range(n_heads)]
+    opts = [Adam(net.params, cfg.learning_rate) for net in bank]
     memory: MemoryBank = {}
     logs: list[TrainLog] = []
     for step in range(cfg.train_steps):
@@ -84,7 +105,7 @@ def train(cfg: MindConfig, seed: int, pool: list[PoolCase]) -> tuple[PolicyNet, 
             style = cfg.styles[int(rng.integers(len(cfg.styles)))]
             case = pool[int(rng.integers(len(pool)))].spec
             ep_rng = np.random.default_rng(int(rng.integers(2**32)))
-            responder = net_responder(net, ep_rng, cfg.intensity_sigma)
+            responder = net_responder(bank, ep_rng, cfg.intensity_sigma)
             results.append(Game(case, style, cfg, ep_rng, memory).run(responder))
         groups = group_win_rates(results, cfg.calibration_scope)
         batch_win = float(np.mean([r.win for r in results]))
@@ -95,18 +116,22 @@ def train(cfg: MindConfig, seed: int, pool: list[PoolCase]) -> tuple[PolicyNet, 
             ]
         )
         baseline = float(rewards.mean())
-        grads = zero_grads(net.params)
+        grads = [zero_grads(net.params) for net in bank]
         for result, reward in zip(results, rewards, strict=True):
             adv = float(reward - baseline)
             for step_data in result.steps:
                 info = step_data.response.sample
                 if info is None:
                     continue
-                part = net.log_prob_entropy_grads(step_data.features, info, adv, cfg.entropy_beta)
-                add_grads(grads, part)
+                h = head_index(bank, step_data.head)
+                part = bank[h].log_prob_entropy_grads(
+                    step_data.features, info, adv, cfg.entropy_beta
+                )
+                add_grads(grads[h], part)
         scale = 1.0 / cfg.batch_size
-        ascent = {k: g * scale for k, g in grads.items()}
-        opt.step(net.params, ascent)
+        for h, net in enumerate(bank):
+            ascent = {k: g * scale for k, g in grads[h].items()}
+            opts[h].step(net.params, ascent)
         logs.append(
             TrainLog(
                 step=step,
@@ -116,4 +141,4 @@ def train(cfg: MindConfig, seed: int, pool: list[PoolCase]) -> tuple[PolicyNet, 
                 mean_reward=float(rewards.mean()),
             )
         )
-    return net, logs
+    return bank, logs
