@@ -98,3 +98,18 @@ Not done, and why:
 - **Pitch is not rendered.** Piper has no pitch control. `pitch_shift` is in the spec and recorded in the manifest as not rendered. A method needs a decision.
 - **Licences.** Piper and espeak-ng are GPL (see ADR 0004 and `docs/third_party.md`). Used internally only, as the founder decided on 2026-12-01. Nothing from Piper ships.
 - **Optional emotion fine-tuning** (Phase 7, if time allows) is not started.
+
+## Phase 2: recorder, question script and WER tooling (in progress, PR not merged)
+
+Branch `claude/project-thread-ro9j8k`, based on `main`. Decision record: `docs/decisions/0011-stt-test-set-and-wer.md`.
+
+| Item | State | Evidence |
+| --- | --- | --- |
+| 300-question pt-BR script, deterministic, names and places from the Phase 3 generator | done, tested | `tools/recorder/prompts/perguntas_pt_br_v1.json`, `training/caso_training/stt/script.py` |
+| Recorder CLI: consent by version and hash, volunteer code, metadata, WAV checks, manifest | done, tested with generated WAV files | `tools/recorder/`, `training/caso_training/stt/recorder.py` |
+| Live microphone capture (`record`) | written, **not run** (no microphone in the build container) | `tools/recorder/recorder.py` |
+| WER evaluator: command-based engines, bootstrap intervals, paired difference to a same-size generic baseline | done, tested with a fake engine | `training/caso_training/stt/wer.py`, `evaluate.py`, `training/stt_eval/README.md` |
+| WER numbers on real recordings | **pending**: no recordings yet | |
+| STT latency on the bench | pending (needs device) | |
+
+Next: recordings by the founder and volunteers (`tools/recorder`), then the first real WER run. Model choice stays with Phase 1 ADRs.
