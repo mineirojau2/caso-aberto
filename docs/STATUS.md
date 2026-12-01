@@ -34,3 +34,35 @@ Phase 1 is not finished. The founder cannot enable USB debugging, so the default
 - Model versions are not recorded yet. They must be added to the app's file before any real report.
 - Raw output goes to `bench/results/` and is not committed.
 - Emulator CI (`.github/workflows/emulator.yml`): the pipeline app (`engine/spike-pipeline-android`) runs `PipelineEmulatorTest` on an x86_64 emulator (API 34). Models are downloaded in the job, checked by sha256 and cached, never committed. Every result line is marked `EMULATOR`. These are functional checks, not measurements: no timing or memory number from the emulator is a result. The first run is pending on this PR; it has not been run yet.
+
+## Phase 3 (Mundo), CLAUDE.md section 8
+
+PR #40 (`claude/project-thread-urc3fn`), not merged. Details in `docs/world.md`.
+
+| Item | State | Evidence |
+| --- | --- | --- |
+| Symbolic generator of CaseSpec from a seed (theft, sabotage, disappearance) | done | `training/caso_training/world/generator.py` |
+| Verifier: schema, possible timeline, single culprit, solvability by discoverable clues | done | `world/verifier.py`, `world/solver.py` |
+| Truth table and fiscal API | done | `world/truth.py`, `world/fiscal.py` |
+| Difficulty control (suspects, false clues, lies) | done (ranges only; not calibrated with players) | `world/config.py` |
+| Property-based and mutation tests | done, 45 tests pass | `training/tests/test_world_*.py` |
+| 10,000-case batch, pass rate and failure reasons | done: FULL RUN, 10000 of 10000 passed, 0 failures | `training/reports/world_batch_10000_FULL_RUN.md` |
+| Pass rate of at least 95% | met, but by construction; the verifier is tested by mutations | same report |
+
+Open for the founder: approve Fase 3 and decide whether the 100% pass rate needs a harder generator before Fase 4. Hypothesis (MPL-2.0) is a dev-only dependency; see `docs/third_party.md`.
+
+## Phase 6: mind policy and simulated detectives
+
+Status: implemented and tested on simulated games. Not on-device. The branch is `claude/project-thread-norlls`, with its PR to `main` open and not merged.
+
+| Item | State | Evidence |
+| --- | --- | --- |
+| BeliefState tracker, accuracy test on simulated games with known truth | done | `training/tests/test_mind.py`, `training/caso_training/mind/belief.py` |
+| Five simulated detective styles | done | `training/caso_training/mind/detectives.py` |
+| Small policy network (DialogAct, emotion, intensity), JSON export | done | `training/caso_training/mind/policy.py`, `training/reports/SYNTHETIC_SAMPLE_policy_v0.1.json` |
+| Offline RL loop with reward: not caught too early, case not impossible, target win rate | done | `training/caso_training/mind/rl.py`, `docs/decisions/0008-mind-policy-and-simulation.md` |
+| Real run with fixed seeds, report | done (SYNTHETIC_SAMPLE, stub case only) | `training/reports/SYNTHETIC_SAMPLE_phase6_report.md` |
+| Case from the Phase 3 generator | pending: a stub case is used | `training/caso_training/mind/stub_case.py` |
+| On-device learning in the app, memory, time, battery on a phone | pending: needs a physical device | |
+
+Reproduce: `cd training && python -m caso_training.mind.evaluate` (about 15 s on the container CPU).

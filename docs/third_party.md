@@ -8,11 +8,13 @@ Every model, library, voice and dataset must be listed here with source, version
 | pytest | tests (training) | 9.1.1 | PyPI | MIT | yes | in use |
 | ruff | lint (training) | 0.8.6 | PyPI | MIT | yes | in use |
 | mypy | type check (training) | 1.13.0 | PyPI | MIT | yes | in use |
+| numpy | numeric core of the Phase 6 policy and simulation (training) | 2.2.6 | PyPI | BSD-3-Clause (plus bundled permissive components, see its LICENSE) | yes | in use (added in Phase 6) |
 | androidx.core | FileProvider for sharing the bench file (sample app) | 1.13.1 | Google Maven | Apache-2.0 (to confirm at source) | yes (to confirm) | in use |
 | junit | unit tests (engine, sample; not shipped) | 4.13.2 | Maven Central | EPL-1.0 (to confirm at source) | yes, tests only | in use |
 | androidx.test (runner 1.6.2, core 1.6.1, ext junit 1.2.1) | instrumented test of the pipeline app, emulator CI only (not shipped) | as listed | Google Maven | Apache-2.0 (to confirm at source) | yes (to confirm), tests only | in use (CI) |
 | Silero VAD (model `silero_vad.onnx`, sha256 f6f4407b41e05e277e7f5cfd9b9ae957b1dfe763c6076a934734c0b448e09b31) | voice activity detection (spike-vad, Phase 1) | v5 | https://github.com/snakers4/silero-vad (file `src/silero_vad/data/silero_vad.onnx`) | MIT, Copyright (c) 2020-present Silero Team (license text bundled as `engine/spike-vad/src/main/assets/silero_vad.LICENSE.txt`) | yes | in spike, not shipped |
 | com.microsoft.onnxruntime:onnxruntime-android | ONNX inference for the VAD spike | 1.19.2 | Maven Central (source of record; the GitHub repo may be unavailable) | MIT (declared in the POM `licenses` block, https://opensource.org/licenses/MIT) | yes | in spike, not shipped |
+| hypothesis | property-based tests (training, dev only, not shipped) | 6.135.26 | PyPI | MPL-2.0 (file-level copyleft; not shipped in the app) | yes | in use (Fase 3) |
 
 | llama.cpp (`ggml-org/llama.cpp`) | LLM runtime candidate (Phase 1 spike, not tested) | master on 2026-12-01 (not pinned) | https://github.com/ggml-org/llama.cpp | MIT, Copyright 2023-2026 ggml authors (LICENSE file at source) | yes | candidate, not in use |
 | MediaPipe (`google-ai-edge/mediapipe`) | LLM runtime candidate (LLM Inference API; the guide now points to LiteRT-LM, whose license is still to confirm) | master on 2026-12-01 (not pinned) | https://github.com/google-ai-edge/mediapipe | Apache-2.0 (LICENSE file at source) | yes | candidate, not in use |
