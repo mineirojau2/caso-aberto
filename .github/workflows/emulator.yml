@@ -86,8 +86,8 @@ jobs:
             adb wait-for-device
             adb shell 'rm -rf /data/local/tmp/caso-models'
             adb push "$HOME/caso-models" /data/local/tmp/
-            cd engine
-            ./gradlew --no-daemon :spike-pipeline-android:connectedDebugAndroidTest -Pimaginarium.abis=x86_64
+            # The runner runs each script line in its own shell, so cd and gradle share one line.
+            cd engine && ./gradlew --no-daemon :spike-pipeline-android:connectedDebugAndroidTest -Pimaginarium.abis=x86_64
 
       - name: Collect EMULATOR results
         if: always()
