@@ -1,6 +1,8 @@
 package dev.imaginarium.spike.stt
 
 import android.app.Activity
+import android.content.Context
+import android.os.BatteryManager
 import android.os.Bundle
 import android.widget.Button
 import android.widget.LinearLayout
@@ -8,8 +10,6 @@ import android.widget.TextView
 import java.io.File
 import java.net.HttpURLConnection
 import java.net.URL
-import java.nio.ByteBuffer
-import java.nio.ByteOrder
 import java.security.MessageDigest
 
 /**
@@ -105,14 +105,14 @@ class SttSpikeActivity : Activity() {
     private fun transcribe() {
         transcribeButton.isEnabled = false
         result.text = "Transcrevendo..."
+        val batteryBefore = batteryPercent()
         Thread {
-            val started = System.nanoTime()
             val outcome = runCatching { transcribeClip() }
-            val elapsedMs = (System.nanoTime() - started) / NANOS_PER_MS
+            val batteryAfter = batteryPercent()
             runOnUiThread {
                 result.text =
                     outcome.fold(
-                        onSuccess = { "$it\n\n[tempo total: $elapsedMs ms, aparelho]" },
+                        onSuccess = { report(it, batteryBefore, batteryAfter) },
                         onFailure = { "Erro: ${it.message}" },
                     )
                 transcribeButton.isEnabled = true
@@ -120,38 +120,44 @@ class SttSpikeActivity : Activity() {
         }.start()
     }
 
-    private fun transcribeClip(): String {
+    private fun report(
+        run: Run,
+        batteryBefore: Int,
+        batteryAfter: Int,
+    ): String =
+        "${run.text}\n\n" +
+            "[carga do modelo: ${run.loadMs} ms (0 = já carregado)]\n" +
+            "[transcrição: ${run.transcribeMs} ms]\n" +
+            "[bateria: $batteryBefore% -> $batteryAfter%, aparelho]"
+
+    private fun transcribeClip(): Run {
+        var loadMs = 0L
         val current =
-            handle ?: SttBridge.nativeLoad(modelFile.absolutePath).takeIf { it != 0L }
-                ?: error("modelo não carregou")
-        handle = current
-        val samples = readWavAsset("ref_pt_01.wav")
-        return String(SttBridge.nativeTranscribe(current, samples, "pt"), Charsets.UTF_8)
+            handle ?: run {
+                val started = System.nanoTime()
+                val loaded = SttBridge.nativeLoad(modelFile.absolutePath)
+                loadMs = (System.nanoTime() - started) / NANOS_PER_MS
+                loaded.takeIf { it != 0L }?.also { handle = it } ?: error("modelo não carregou")
+            }
+        val samples = WavReader.readPcm16Asset(assets, "ref_pt_01.wav")
+        val started = System.nanoTime()
+        val text = String(SttBridge.nativeTranscribe(current, samples, "pt"), Charsets.UTF_8)
+        val transcribeMs = (System.nanoTime() - started) / NANOS_PER_MS
+        return Run(text, loadMs, transcribeMs)
     }
 
-    /** Reads a 16-bit PCM mono WAV from assets and returns it as floats in [-1, 1]. */
-    private fun readWavAsset(name: String): FloatArray {
-        val bytes = assets.open(name).use { it.readBytes() }
-        val buffer = ByteBuffer.wrap(bytes).order(ByteOrder.LITTLE_ENDIAN)
-        val dataOffset = findDataChunk(bytes)
-        check(dataOffset > 0) { "WAV sem bloco data" }
-        buffer.position(dataOffset)
-        val count = (bytes.size - dataOffset) / BYTES_PER_SAMPLE
-        return FloatArray(count) { buffer.short.toFloat() / PCM_SCALE }
-    }
-
-    private fun findDataChunk(bytes: ByteArray): Int {
-        var pos = RIFF_HEADER_BYTES
-        while (pos + CHUNK_HEADER_BYTES <= bytes.size) {
-            val id = String(bytes, pos, ID_BYTES, Charsets.US_ASCII)
-            val size = ByteBuffer.wrap(bytes, pos + ID_BYTES, SIZE_BYTES).order(ByteOrder.LITTLE_ENDIAN).int
-            if (id == "data") return pos + CHUNK_HEADER_BYTES
-            pos += CHUNK_HEADER_BYTES + size
-        }
-        return -1
+    private fun batteryPercent(): Int {
+        val manager = getSystemService(Context.BATTERY_SERVICE) as BatteryManager
+        return manager.getIntProperty(BatteryManager.BATTERY_PROPERTY_CAPACITY)
     }
 
     private fun dp(value: Int): Int = (value * resources.displayMetrics.density).toInt()
+
+    private data class Run(
+        val text: String,
+        val loadMs: Long,
+        val transcribeMs: Long,
+    )
 
     private companion object {
         const val MODEL_NAME = "ggml-base.bin"
@@ -159,12 +165,6 @@ class SttSpikeActivity : Activity() {
         const val MODEL_SHA256 = "60ed5bc3dd14eea856493d334349b405782ddcaf0028d4b5df4088345fba2efe"
         const val MODEL_BYTES = 147951465L
         const val BUFFER_BYTES = 1 shl 20
-        const val RIFF_HEADER_BYTES = 12
-        const val CHUNK_HEADER_BYTES = 8
-        const val ID_BYTES = 4
-        const val SIZE_BYTES = 4
-        const val BYTES_PER_SAMPLE = 2
-        const val PCM_SCALE = 32768f
         const val PADDING_DP = 16
         const val TEXT_SP = 16f
         const val NANOS_PER_MS = 1_000_000L
