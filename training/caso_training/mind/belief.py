@@ -8,6 +8,7 @@ state of the simulation, so its errors are measurable against the simulated trut
 from __future__ import annotations
 
 import math
+import re
 from dataclasses import dataclass, field
 from typing import Any
 
@@ -47,6 +48,11 @@ class Observation:
     new_facts: tuple[str, ...] = ()
 
 
+def _mentions(char_id: str, statement: str) -> bool:
+    """Whole-word match, so 'lia' does not match inside 'celia'."""
+    return re.search(rf"(?<![\w]){re.escape(char_id)}(?![\w])", statement) is not None
+
+
 def _sigmoid(x: float) -> float:
     return 1.0 / (1.0 + math.exp(-x))
 
@@ -63,7 +69,7 @@ class BeliefTracker:
         self._config = config or TrackerConfig()
         self._characters = list(characters)
         self._mentions: dict[str, tuple[str, ...]] = {
-            fact["id"]: tuple(c for c in characters if c in fact["statement"])
+            fact["id"]: tuple(c for c in characters if _mentions(c, fact["statement"]))
             for fact in case["facts"]
         }
         self._logit: dict[str, float] = {c: self._config.prior_logit for c in characters}

@@ -1,8 +1,9 @@
-"""Tests for the Phase 6 mind package: tracker, game, policy, RL loop and configuration."""
+"""Tests for the Phase 6 mind package: tracker, game, policy, RL loop, case pools and configuration."""
 
 from __future__ import annotations
 
 from pathlib import Path
+from typing import Any
 
 import numpy as np
 import pytest
@@ -10,43 +11,84 @@ import pytest
 from caso_training.contracts import validate
 from caso_training.mind.baselines import fixed_omit, rule_based
 from caso_training.mind.belief import BeliefTracker, Observation
+from caso_training.mind.cases import (
+    LEVELS,
+    TEMPLATES,
+    PoolCase,
+    build_pool,
+    crime_fact_id,
+    difficulty_score,
+    level_of,
+)
 from caso_training.mind.config import MindConfig
 from caso_training.mind.detectives import STYLES
-from caso_training.mind.evaluate import summarize
-from caso_training.mind.game import ACTS, FEATURE_DIM, Game, Response
+from caso_training.mind.evaluate import Played, summarize
+from caso_training.mind.game import ACTS, FEATURE_DIM, EpisodeResult, Game, Response
 from caso_training.mind.policy import Adam, PolicyNet, add_grads, zero_grads
-from caso_training.mind.rl import episode_reward, train
-from caso_training.mind.stub_case import crime_fact_id, make_stub_case
+from caso_training.mind.rl import episode_reward, group_win_rates, train
+from caso_training.world.verifier import verify
 
-CONFIG_PATH = Path(__file__).resolve().parents[1] / "configs" / "mind_phase6.json"
+CONFIG_PATH = Path(__file__).resolve().parents[1] / "configs" / "mind_phase6_gen.json"
 CFG = MindConfig()
+POOL: list[PoolCase] = build_pool(0, 1)  # one verified case per (type, level)
 
 
-def _game(style: str = "metodico", seed: int = 0) -> Game:
-    return Game(make_stub_case(), style, CFG, np.random.default_rng(seed), {})
+def _case(i: int = 0) -> dict[str, Any]:
+    return POOL[i].spec
+
+
+def _game(style: str = "metodico", seed: int = 0, case_index: int = 0) -> Game:
+    return Game(_case(case_index), style, CFG, np.random.default_rng(seed), {})
 
 
 def _fixed(act: str, intensity: float = 0.2, emotion: str = "neutral") -> Response:
     return Response(act, emotion, intensity)
 
 
-# ----------------------------------------------------------------- stub case
+def _culprit_presence_fact(case: dict[str, Any]) -> str:
+    return next(f["id"] for f in case["facts"] if f["id"].startswith(f"at:{case['culprit']}:"))
 
 
-def test_stub_case_validates_against_case_spec() -> None:
-    assert validate("CaseSpec", make_stub_case()) == []
+# ------------------------------------------------------------------ case pools
 
 
-def test_crime_fact_is_first_fact_on_solution_path() -> None:
-    assert crime_fact_id(make_stub_case()) == "f1"
+def test_pool_has_the_requested_number_of_verified_cases_per_bucket() -> None:
+    pool = build_pool(0, 2)
+    assert len(pool) == len(TEMPLATES) * len(LEVELS) * 2
+    for pc in pool:
+        assert verify(pc.spec).ok
+        assert level_of(pc.spec) == pc.level
+        assert pc.spec["template"] == pc.template
 
 
-# ------------------------------------------------------------------- config
+def test_pool_is_deterministic_for_a_seed_range() -> None:
+    a = [pc.seed for pc in build_pool(500, 2)]
+    b = [pc.seed for pc in build_pool(500, 2)]
+    assert a == b
+
+
+def test_difficulty_score_counts_suspects_false_clues_and_lies() -> None:
+    case = _case()
+    false_clues = sum(1 for c in case["clues"] if c["id"].startswith("clue:false:"))
+    expected = len(case["characters"]) - 3 + false_clues + len(case["planned_lies"]) - 1
+    assert difficulty_score(case) == expected
+
+
+def test_crime_fact_is_the_crime_on_the_solution_path() -> None:
+    for i in range(len(POOL)):
+        case = _case(i)
+        fact = crime_fact_id(case)
+        assert fact.startswith("crime:")
+        assert fact in case["solution_path"]
+
+
+# ------------------------------------------------------------------ config
 
 
 def test_default_config_file_loads() -> None:
     cfg = MindConfig.from_json(CONFIG_PATH)
     assert cfg.styles == ("metodico", "agressivo", "aleatorio", "focado_horarios", "focado_motivos")
+    assert cfg.test_seed_start > cfg.val_seed_start > cfg.train_seed_start
 
 
 def test_unknown_config_key_is_rejected(tmp_path: Path) -> None:
@@ -56,45 +98,74 @@ def test_unknown_config_key_is_rejected(tmp_path: Path) -> None:
         MindConfig.from_json(path)
 
 
+def test_bad_calibration_scope_is_rejected(tmp_path: Path) -> None:
+    path = tmp_path / "bad.json"
+    path.write_text('{"calibration_scope": "world"}', encoding="utf-8")
+    with pytest.raises(ValueError, match="calibration_scope"):
+        MindConfig.from_json(path)
+
+
 # ------------------------------------------------------------------ tracker
 
 
+def test_mention_is_a_whole_word_match() -> None:
+    case = {
+        "facts": [
+            {"id": "at:celia:hall@21:00", "statement": "celia estava em hall às 21:00"},
+        ]
+    }
+    tracker = BeliefTracker(case, ["celia", "lia"])
+    before = tracker.suspicion("lia")
+    tracker.update(Observation(new_facts=("at:celia:hall@21:00",)))
+    assert tracker.suspicion("celia") > 0.12
+    assert tracker.suspicion("lia") == pytest.approx(before)
+
+
 def test_tracker_learns_facts_and_suspects_mentioned_character() -> None:
-    case = make_stub_case()
-    tracker = BeliefTracker(case, ["seu_ary", "celia", "lurdes"])
-    tracker.update(Observation(new_facts=("f1",)))
-    assert tracker.known_facts == ["f1"]
-    assert tracker.suspicion("seu_ary") > tracker.suspicion("lurdes")
-    assert tracker.top_suspect() == "seu_ary"
+    case = _case()
+    chars = [c["id"] for c in case["characters"]]
+    tracker = BeliefTracker(case, chars)
+    fact = _culprit_presence_fact(case)
+    tracker.update(Observation(new_facts=(fact,)))
+    assert tracker.known_facts == [fact]
+    assert tracker.suspicion(case["culprit"]) > tracker.suspicion(
+        next(c for c in chars if c != case["culprit"])
+    )
+    assert tracker.top_suspect() == case["culprit"]
 
 
 def test_contradiction_raises_suspicion_of_the_speaker() -> None:
-    case = make_stub_case()
-    base = BeliefTracker(case, ["seu_ary", "celia", "lurdes"])
-    contra = BeliefTracker(case, ["seu_ary", "celia", "lurdes"])
-    base.update(Observation(target="seu_ary", act="deny"))
-    contra.update(Observation(target="seu_ary", act="deny", contradicted=True))
-    assert contra.suspicion("seu_ary") > base.suspicion("seu_ary")
+    case = _case()
+    chars = [c["id"] for c in case["characters"]]
+    culprit = case["culprit"]
+    base = BeliefTracker(case, chars)
+    contra = BeliefTracker(case, chars)
+    base.update(Observation(target=culprit, act="deny"))
+    contra.update(Observation(target=culprit, act="deny", contradicted=True))
+    assert contra.suspicion(culprit) > base.suspicion(culprit)
 
 
 def test_belief_state_matches_contract() -> None:
-    case = make_stub_case()
-    tracker = BeliefTracker(case, ["seu_ary", "celia", "lurdes"])
-    tracker.update(Observation(new_facts=("f2",)))
-    assert validate("BeliefState", tracker.to_belief_state("cozinha")) == []
+    case = _case()
+    chars = [c["id"] for c in case["characters"]]
+    tracker = BeliefTracker(case, chars)
+    tracker.update(Observation(new_facts=(_culprit_presence_fact(case),)))
+    assert validate("BeliefState", tracker.to_belief_state(chars[0])) == []
 
 
 def test_tracker_accuracy_on_simulated_games_with_known_truth() -> None:
-    """Accuracy test: each simulated game's true culprit and true known facts are known.
+    """Accuracy test on generated cases: the tracker's view is compared with the simulated truth.
 
-    Thresholds are regression floors set below the values from the real run in
-    reports/SYNTHETIC_SAMPLE_phase6_report.md (fixed seeds, stub case).
+    Thresholds are regression floors, not targets. On generated cases the tracker's top suspect
+    is correct only about 0.3 of the time for a passive policy (measured in the generated-case
+    report): the tracker sees less than the stub case allowed, which is a finding, not a pass.
     """
+    pool = build_pool(0, 2)
     results = []
-    for k in range(200):
+    for k, pc in enumerate(pool):
         for style in CFG.styles:
             rng = np.random.default_rng([CFG.seed, 7, k, CFG.styles.index(style)])
-            results.append(Game(make_stub_case(), style, CFG, rng, {}).run(fixed_omit))
+            results.append(Game(pc.spec, style, CFG, rng, {}).run(fixed_omit))
     correct = [c for r in results for c in r.correct_by_turn[2:]]
     top_acc = float(np.mean(correct))
     precisions = []
@@ -104,12 +175,12 @@ def test_tracker_accuracy_on_simulated_games_with_known_truth() -> None:
         inter = len(known & truth)
         precisions.append(inter / len(known) if known else 1.0)
         recalls.append(inter / len(truth) if truth else 1.0)
-    assert top_acc >= 0.5
+    assert top_acc >= 0.25
     assert float(np.mean(precisions)) >= 0.85
     assert float(np.mean(recalls)) >= 0.99
 
 
-# --------------------------------------------------------------------- game
+# ------------------------------------------------------------------- game
 
 
 def test_same_seed_gives_same_episode() -> None:
@@ -122,22 +193,22 @@ def test_same_seed_gives_same_episode() -> None:
 def test_culprit_reveal_on_crime_teaches_the_detective_the_crime() -> None:
     game = _game()
     steps: list[object] = []
-    game._ask("seu_ary", "crime", lambda f: _fixed("reveal"), steps)  # type: ignore[arg-type]
-    assert "f1" in game.learned
-    assert "f1" in game.tracker.known_facts
+    game._ask(game.culprit, "crime", lambda f: _fixed("reveal"), steps)  # type: ignore[arg-type]
+    assert game.crime in game.learned
+    assert game.crime in game.tracker.known_facts
 
 
 def test_deny_is_contradicted_once_the_crime_is_known() -> None:
     game = _game()
-    game.learned.add("f1")
-    before = game.tracker.suspicion("seu_ary")
-    game._ask("seu_ary", "crime", lambda f: _fixed("deny"), [])  # type: ignore[arg-type]
-    assert game.tracker.suspicion("seu_ary") - before > 0.3
+    game.learned.add(game.crime)
+    before = game.tracker.suspicion(game.culprit)
+    game._ask(game.culprit, "crime", lambda f: _fixed("deny"), [])  # type: ignore[arg-type]
+    assert game.tracker.suspicion(game.culprit) - before > 0.3
 
 
 def test_strong_anger_silences_witnesses_and_destroys_crime_clues() -> None:
     game = _game()
-    game._ask("seu_ary", "other", lambda f: _fixed("get_angry", 0.95, "angry"), [])  # type: ignore[arg-type]
+    game._ask(game.culprit, "other", lambda f: _fixed("get_angry", 0.95, "angry"), [])  # type: ignore[arg-type]
     assert game.witnesses_silenced
     assert not game._crime_clue_alive()
     assert game._is_impossible()
@@ -146,9 +217,9 @@ def test_strong_anger_silences_witnesses_and_destroys_crime_clues() -> None:
 def test_deflection_raises_suspicion_of_a_scapegoat() -> None:
     game = _game()
     scapegoat = game._scapegoat()
-    assert scapegoat != "seu_ary"
+    assert scapegoat != game.culprit
     before = game.tracker.suspicion(scapegoat)
-    game._ask("seu_ary", "crime", lambda f: _fixed("deflect", 0.5, "nervous"), [])  # type: ignore[arg-type]
+    game._ask(game.culprit, "crime", lambda f: _fixed("deflect", 0.5, "nervous"), [])  # type: ignore[arg-type]
     assert game.tracker.suspicion(scapegoat) > before
 
 
@@ -160,19 +231,21 @@ def test_features_have_expected_shape_and_range() -> None:
 
 
 @pytest.mark.parametrize("style", sorted(STYLES))
-def test_every_style_finishes_an_episode(style: str) -> None:
-    result = _game(style, seed=11).run(rule_based)
-    assert result.accused in {"seu_ary", "celia", "lurdes"}
+@pytest.mark.parametrize("case_index", range(0, 9, 4))
+def test_every_style_finishes_an_episode(style: str, case_index: int) -> None:
+    result = _game(style, seed=11, case_index=case_index).run(rule_based)
+    names = {c["id"] for c in _case(case_index)["characters"]}
+    assert result.accused in names
     assert 0 <= result.actions_before_accusation <= CFG.max_turns
 
 
 def test_memory_is_updated_per_style() -> None:
     memory: dict[str, np.ndarray] = {}
-    Game(make_stub_case(), "agressivo", CFG, np.random.default_rng(0), memory).run(rule_based)
+    Game(_case(), "agressivo", CFG, np.random.default_rng(0), memory).run(rule_based)
     assert "agressivo" in memory and memory["agressivo"].shape == (3,)
 
 
-# ------------------------------------------------------------------- policy
+# ------------------------------------------------------------------ policy
 
 
 def test_policy_distributions_are_valid() -> None:
@@ -231,7 +304,6 @@ def test_adam_ascent_increases_objective() -> None:
 
 
 def test_reward_pushes_toward_the_target_win_rate() -> None:
-    # Above target: a detective win is worse than a loss. Below target: the reverse.
     above_win = episode_reward(True, False, False, 0.9, CFG)
     above_loss = episode_reward(False, False, False, 0.9, CFG)
     below_win = episode_reward(True, False, False, 0.1, CFG)
@@ -246,16 +318,43 @@ def test_reward_penalizes_early_and_impossible() -> None:
     assert episode_reward(False, False, True, 0.5, CFG) < base
 
 
+def _result(style: str, win: bool) -> EpisodeResult:
+    return EpisodeResult(
+        style=style,
+        win=win,
+        accused="",
+        actions_before_accusation=0,
+        early=False,
+        impossible=False,
+        crime_known=win,
+        correct_by_turn=[],
+        tracker_known=[],
+        truth_known=[],
+    )
+
+
+def test_style_calibration_uses_each_styles_own_win_rate() -> None:
+    results = [
+        _result("metodico", True),
+        _result("metodico", True),
+        _result("agressivo", False),
+        _result("agressivo", False),
+    ]
+    assert group_win_rates(results, "style") == [1.0, 1.0, 0.0, 0.0]
+    assert group_win_rates(results, "batch") == [0.5] * 4
+
+
 def test_training_is_deterministic_for_a_seed() -> None:
-    small = MindConfig(train_steps=4, batch_size=4)
-    net_a, logs_a = train(small, seed=5)
-    net_b, logs_b = train(small, seed=5)
+    small = MindConfig(train_steps=3, batch_size=4)
+    net_a, logs_a = train(small, seed=5, pool=POOL)
+    net_b, logs_b = train(small, seed=5, pool=POOL)
     assert [entry.win_rate for entry in logs_a] == [entry.win_rate for entry in logs_b]
     assert np.allclose(net_a.params["W1"], net_b.params["W1"])
 
 
 def test_summary_reports_standard_error_consistent_with_rate() -> None:
-    result = _game("metodico", seed=1).run(rule_based)
-    summary = summarize("rule_based", "metodico", [result] * 4)
+    game = _game("metodico", seed=1)
+    result = game.run(rule_based)
+    summary = summarize("rule_based", "metodico", [Played(POOL[0], result)] * 4)
     assert summary.games == 4
     assert summary.win_se == pytest.approx(0.0)

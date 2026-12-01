@@ -60,11 +60,12 @@ Status: implemented and tested on simulated games. Not on-device. The branch is 
 | Five simulated detective styles | done | `training/caso_training/mind/detectives.py` |
 | Small policy network (DialogAct, emotion, intensity), JSON export | done | `training/caso_training/mind/policy.py`, `training/reports/SYNTHETIC_SAMPLE_policy_v0.1.json` |
 | Offline RL loop with reward: not caught too early, case not impossible, target win rate | done | `training/caso_training/mind/rl.py`, `docs/decisions/0008-mind-policy-and-simulation.md` |
-| Real run with fixed seeds, report | done (SYNTHETIC_SAMPLE, stub case only) | `training/reports/SYNTHETIC_SAMPLE_phase6_report.md` |
-| Case from the Phase 3 generator | pending: a stub case is used | `training/caso_training/mind/stub_case.py` |
+| Real run with fixed seeds, report | done on the stub case (first pass, SYNTHETIC_SAMPLE) and on generated cases (second pass, PR on `claude/project-thread-iuyv0h`) | `training/reports/SYNTHETIC_SAMPLE_phase6_report.md`, `training/reports/SYNTHETIC_SAMPLE_phase6gen_test_report.md`, ADR 0011 |
+| Case from the Phase 3 generator | done: verified, bucketed by type and difficulty, disjoint train/val/test seeds | `training/caso_training/mind/cases.py` |
+| Win rate per style near 0.5 | **not met**: learned mean 0.47 on the test pool, per-style spread 0.55 (agressivo 0.25, focado_horarios 0.80) | `SYNTHETIC_SAMPLE_phase6gen_test_report.md` |
 | On-device learning in the app, memory, time, battery on a phone | pending: needs a physical device | |
 
-Reproduce: `cd training && python -m caso_training.mind.evaluate` (about 15 s on the container CPU).
+Reproduce: `cd training && python -m caso_training.mind.evaluate --split test` (about 20 s on the container CPU). The stub-case run is in git history (before the stub was removed); its report is kept as SYNTHETIC_SAMPLE_phase6_report.md.
 
 ## Phase 4 checklist (CLAUDE.md section 8, see ADR 0009)
 

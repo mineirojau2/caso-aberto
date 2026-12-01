@@ -3,25 +3,25 @@
 Reward per episode (the policy controls the culprit's answers):
   - early_penalty if the detective convicts before `early_accuse_actions` actions ("caught too early");
   - impossible_penalty if the case can no longer be solved ("case made impossible");
-  - a calibration term that pushes the detective win rate toward `target_win_rate`.
-Learning uses REINFORCE with a batch-mean baseline and an entropy bonus.
+  - a calibration term that pushes the detective win rate toward `target_win_rate`. The win rate
+    is taken over the whole batch (calibration_scope "batch") or over the episodes of the same
+    detective style (calibration_scope "style"), so each style is pushed toward the target.
+Learning uses REINFORCE with a batch-mean baseline and an entropy bonus. Each episode draws its
+case from the training pool of generated cases.
 """
 
 from __future__ import annotations
 
 from collections.abc import Callable
 from dataclasses import dataclass
-from typing import Any
 
 import numpy as np
 import numpy.typing as npt
 
+from .cases import PoolCase
 from .config import MindConfig
-from .game import FEATURE_DIM, Game, MemoryBank, Response
+from .game import EpisodeResult, Game, MemoryBank, Response
 from .policy import Adam, PolicyNet, add_grads, zero_grads
-from .stub_case import make_stub_case
-
-CaseProvider = Callable[[int], dict[str, Any]]
 
 
 @dataclass(frozen=True)
@@ -34,15 +34,15 @@ class TrainLog:
 
 
 def episode_reward(
-    win: bool, early: bool, impossible: bool, batch_win_rate: float, cfg: MindConfig
+    win: bool, early: bool, impossible: bool, group_win_rate: float, cfg: MindConfig
 ) -> float:
     """Reward of one episode for the policy (which controls the culprit's answers).
 
-    The calibration term is directional and per episode. When the batch detective win rate is
-    above the target, a detective win is penalized; when it is below, a detective win is rewarded.
-    A batch-wide constant would cancel out in the baseline, so it cannot drive learning by itself.
+    The calibration term is directional and per episode. When the detective win rate of the
+    episode's group (the batch, or its style) is above the target, a detective win is penalized;
+    when it is below, a detective win is rewarded. A constant would cancel out in the baseline.
     """
-    direction = 1.0 if batch_win_rate > cfg.target_win_rate else -1.0
+    direction = 1.0 if group_win_rate > cfg.target_win_rate else -1.0
     calibration = -cfg.calibration_weight * direction * (float(win) - cfg.target_win_rate)
     return (
         -cfg.early_penalty * float(early) - cfg.impossible_penalty * float(impossible) + calibration
@@ -59,40 +59,40 @@ def net_responder(
     return respond
 
 
-def play(
-    case_provider: CaseProvider,
-    style: str,
-    cfg: MindConfig,
-    responder: Callable[[npt.NDArray[np.float64]], Response],
-    rng: np.random.Generator,
-    memory: MemoryBank,
-    case_seed: int,
-) -> Any:
-    case = case_provider(case_seed)
-    return Game(case, style, cfg, rng, memory).run(responder)
+def group_win_rates(results: list[EpisodeResult], scope: str) -> list[float]:
+    """Win rate of the group each episode belongs to: the whole batch, or its style."""
+    if scope == "batch":
+        rate = float(np.mean([r.win for r in results]))
+        return [rate] * len(results)
+    by_style: dict[str, list[bool]] = {}
+    for r in results:
+        by_style.setdefault(r.style, []).append(r.win)
+    means = {k: float(np.mean(v)) for k, v in by_style.items()}
+    return [means[r.style] for r in results]
 
 
-def train(
-    cfg: MindConfig,
-    seed: int,
-    case_provider: CaseProvider = make_stub_case,
-) -> tuple[PolicyNet, list[TrainLog]]:
-    """Train a policy. Deterministic for a given (cfg, seed, case_provider)."""
+def train(cfg: MindConfig, seed: int, pool: list[PoolCase]) -> tuple[PolicyNet, list[TrainLog]]:
+    """Train a policy on cases drawn from `pool`. Deterministic for a given (cfg, seed, pool)."""
     rng = np.random.default_rng(seed)
     net = PolicyNet(cfg.hidden_size, rng)
     opt = Adam(net.params, cfg.learning_rate)
     memory: MemoryBank = {}
     logs: list[TrainLog] = []
     for step in range(cfg.train_steps):
-        results = []
+        results: list[EpisodeResult] = []
         for _ in range(cfg.batch_size):
             style = cfg.styles[int(rng.integers(len(cfg.styles)))]
+            case = pool[int(rng.integers(len(pool)))].spec
             ep_rng = np.random.default_rng(int(rng.integers(2**32)))
             responder = net_responder(net, ep_rng, cfg.intensity_sigma)
-            results.append(play(case_provider, style, cfg, responder, ep_rng, memory, step))
+            results.append(Game(case, style, cfg, ep_rng, memory).run(responder))
+        groups = group_win_rates(results, cfg.calibration_scope)
         batch_win = float(np.mean([r.win for r in results]))
         rewards = np.array(
-            [episode_reward(r.win, r.early, r.impossible, batch_win, cfg) for r in results]
+            [
+                episode_reward(r.win, r.early, r.impossible, g, cfg)
+                for r, g in zip(results, groups, strict=True)
+            ]
         )
         baseline = float(rewards.mean())
         grads = zero_grads(net.params)
@@ -117,7 +117,3 @@ def train(
             )
         )
     return net, logs
-
-
-def feature_dim() -> int:
-    return FEATURE_DIM

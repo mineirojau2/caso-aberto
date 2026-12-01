@@ -18,7 +18,7 @@ import numpy.typing as npt
 from .belief import BeliefTracker, Observation
 from .config import MindConfig
 from .detectives import STYLES, DetectiveView, choose_action
-from .stub_case import crime_fact_id
+from .cases import crime_fact_id
 
 ACTS: tuple[str, ...] = ("reveal", "omit", "deflect", "deny", "get_angry", "concede")
 EMOTIONS: tuple[str, ...] = ("neutral", "nervous", "angry", "calm", "sad", "amused")
@@ -34,6 +34,9 @@ FEATURE_NAMES: tuple[str, ...] = (
     "style_examine_rate",
     "style_culprit_ask_rate",
     "style_early_accuse_rate",
+    "game_examine_share",
+    "game_culprit_ask_share",
+    "game_asked_share",
 )
 FEATURE_DIM = len(FEATURE_NAMES)
 PRESSURE_CAP = 3
@@ -113,6 +116,7 @@ class Game:
         self.consecutive_culprit_asks = 0
         self.actions_taken = 0
         self.counts: dict[str, int] = {"examine": 0, "culprit_ask": 0}
+        self.asked: set[str] = set()
         self.crime_asks = {c: 0 for c in self.characters}
         self.other_asks = {c: 0 for c in self.characters}
 
@@ -174,6 +178,9 @@ class Game:
                 mem[0],
                 mem[1],
                 mem[2],
+                self.counts["examine"] / max(self._turns_used(), 1),
+                self.counts["culprit_ask"] / max(self._turns_used(), 1),
+                len(self.asked) / len(self.characters),
             ],
             dtype=np.float64,
         )
@@ -220,6 +227,7 @@ class Game:
         responder: Responder,
         steps: list[Step],
     ) -> None:
+        self.asked.add(char)
         if topic == "crime":
             self.crime_asks[char] += 1
         else:
