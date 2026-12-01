@@ -23,6 +23,7 @@ Short experiments, one per candidate in CLAUDE.md section 4.2. Each spike loads 
 | Voice activity | Silero VAD | to fix | to confirm | n/a | not started | not started |
 | Speech synthesis | Kokoro-82M (pt-BR voices) | to fix | to confirm | to test | not started | not started |
 | Speech synthesis | Piper pt-BR voices (`engine/spike-tts`, internal use only) | piper-tts 1.8.0 (GPL-3.0-or-later); voice `pt_BR-cadu-medium` (CC0 data) | GPL-3.0 runtime; internal use only, per the founder's decision of 2026-12-01 | yes, host run of one sentence passes (`engine/spike-tts`); intelligibility checked with the whisper spike (WER 0.000) | host only: HOST timings (not device) | not started |
+| Speech synthesis, Android | Piper pt-BR cadu voice on the phone (`engine/spike-tts-android`, internal use only) | libpiper a95d40d (GPL-3.0-or-later), espeak-ng 212928b (GPL-3.0), ONNX Runtime 1.22.0 (MIT), voice `pt_BR-cadu-medium` (CC0 per card) | GPL-3.0 runtime; internal use only, per the founder's decision of 2026-12-01 | host: one sentence through the C API from the same pinned libpiper (HOST, 3.2 s of speech); CI builds the APK. Device check: pending the founder's test on the phone | device numbers: pending | in progress |
 
 Base models for the micro-model (CLAUDE.md, section 4.2, last item) are chosen in Phase 5, not here.
 

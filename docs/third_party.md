@@ -87,3 +87,20 @@ The founder decided to use Piper (`OHF-Voice/piper1-gpl`, GPL-3.0, with espeak-n
 - The licence position (GPL-3.0 for the runtime and espeak-ng, and the per-voice terms for `cadu`, `jeff`, `faber`) must be reviewed before any commercial use or release.
 - The own-voice path (`docs/tts_pt_voice_plan.md`) is on hold and is not being started.
 - `edresson` stays blocked (CC BY-NC-SA via the `ryan` base, non-commercial).
+
+## Android Piper spike (internal use only, `engine/spike-tts-android`)
+
+Added with the Android Piper spike. Everything here is in the debug APK for the founder's own device, under the decision above. Each row was checked at its source as noted.
+
+| Component | Use | Version or revision | Source | Licence (checked at source) | Commercial use | Status |
+| ---- | ---- | ---- | ---- | ---- | ---- | ---- |
+| Piper runtime, libpiper (`OHF-Voice/piper1-gpl`) | TTS runtime in the APK, through a JNI bridge | commit `a95d40da48580e4052988dd1cdc87e6873ec6c8c` (2026-11-30), piper 1.8.0 | https://github.com/OHF-Voice/piper1-gpl | GPL-3.0 (COPYING at source; `setup.py` gives `GPL-3.0-or-later`) | no, until the licence is reviewed (founder decision above) | internal only |
+| espeak-ng | phonemiser, linked into libpiper | commit `212928b394a96e8fd2096616bfd54e17845c48f6` (2025-03-22), fetched by libpiper | https://github.com/espeak-ng/espeak-ng | GPL-3.0 (COPYING at source) | same as above | internal only |
+| espeak-ng-data (compiled for the build host, shipped as APK assets) | phonemiser data (phontab, phondata, intonations, dictionaries) | same as espeak-ng | built by `engine/spike-tts-android/src/main/cpp/CMakeLists.txt` from the same source | GPL-3.0 with espeak-ng; per-file licences were not re-checked | same as above | internal only |
+| open_jtalk (`tsukumijima/open_jtalk`) | Japanese frontend, compiled into libpiper; not used for pt-BR | commit `4a1ef70897689d2ee6b8f9be35454a3a4b15b289` | https://github.com/tsukumijima/open_jtalk | BSD-style with redistribution conditions (COPYING at source) | to check before any release | internal only, not used |
+| ONNX Runtime Android 1.22.0 | inference runtime for Piper; `libonnxruntime.so` is in the APK | 1.22.0 | Maven `com.microsoft.onnxruntime:onnxruntime-android` (AAR sha256 `04a4617a9c797cf49225595e45b5546081cb34c86ac817581141577d3b7dbfe2`, computed from the download; Maven's `.sha1` file returned 404 here, so no published hash was compared); headers from NuGet `microsoft.ml.onnxruntime` 1.22.0 (sha256 `d571e63a2329baacb713f441e65ad75284de354db6e1ac435fe4bebbb417986a`, the same hash libpiper pins) | MIT (LICENSE in the NuGet package) | yes | internal only |
+| Piper voice `pt_BR-cadu-medium` | voice model, downloaded by the app on first use (not in the APK) | revision `a2a2ad2739cb8a08e4fca97d6d08cd635d8333b7`; model sha256 `d5a662e3f606d5a49dd29ba9ce90c304ae45dd9543f8b0c773bcb0de282499de`; config sha256 `28c27ae86debf5e304176c5be533bbb3a483e456f42272eeb7dbfede48dae741` | https://huggingface.co/rhasspy/piper-voices (pt/pt_BR/cadu/medium) | MODEL_CARD: dataset CC0, base model `rdh` CC0. **Mismatch to review:** the repo's YAML header says `license: mit`; the model card is followed here | yes, per the model card; confirm the mismatch before release | internal only |
+
+Notes:
+- The APK bundles GPL-3.0 code and must not leave the founder's device (see the decision above).
+- The libpiper source is patched at fetch time by `engine/spike-tts-android/src/main/cpp/cmake/patch_piper.cmake` (toolchain forwarding and two path fixes). The patch does not change the licence of the code.
