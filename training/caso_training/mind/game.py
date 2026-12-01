@@ -16,9 +16,9 @@ import numpy as np
 import numpy.typing as npt
 
 from .belief import BeliefTracker, Observation, TrackerConfig
+from .cases import crime_fact_id
 from .config import MindConfig
 from .detectives import STYLES, Action, DetectiveView, action_likelihood, choose_action
-from .cases import crime_fact_id
 
 ACTS: tuple[str, ...] = ("reveal", "omit", "deflect", "deny", "get_angry", "concede")
 EMOTIONS: tuple[str, ...] = ("neutral", "nervous", "angry", "calm", "sad", "amused")

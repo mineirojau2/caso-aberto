@@ -20,7 +20,6 @@ from dataclasses import dataclass
 from pathlib import Path
 
 import numpy as np
-import numpy.typing as npt
 
 from .baselines import fixed_omit, rule_based, uniform_random
 from .cases import LEVELS, TEMPLATES, PoolCase, build_pool
