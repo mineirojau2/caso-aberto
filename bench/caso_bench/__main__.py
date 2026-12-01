@@ -2,7 +2,7 @@
 
   python -m caso_bench devices
   python -m caso_bench check  [--serial S]
-  python -m caso_bench run    --scenario FILE --repetitions 3 [--serial S]
+  python -m caso_bench run    --scenario FILE --repetitions 1 [--serial S]
   python -m caso_bench import FILE [FILE ...]     (session files exported by the app, no adb)
 
 `run` needs the app under test: BENCH_PACKAGE and BENCH_ACTIVITY environment
@@ -256,7 +256,7 @@ def build_parser() -> argparse.ArgumentParser:
     p_run = sub.add_parser("run", help="run the standard session on a physical device")
     p_run.add_argument("--serial")
     p_run.add_argument("--scenario", default=str(BENCH_DIR / "scenarios" / "standard_session_v1.json"))
-    p_run.add_argument("--repetitions", type=int, default=3)
+    p_run.add_argument("--repetitions", type=int, default=1)
     p_run.add_argument("--package", help="app package (or BENCH_PACKAGE)")
     p_run.add_argument("--activity", help="activity, e.g. .MainActivity (or BENCH_ACTIVITY)")
     p_run.add_argument("--out", default=str(DEFAULT_RESULTS))

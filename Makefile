@@ -23,7 +23,7 @@ help:
 	@echo "  lint            lint Python (ruff, mypy) and check Kotlin/C++/Flutter when their tools exist"
 	@echo "  test            run all tests that the local machine can run"
 	@echo "  build-android   assemble the engine .aar and the sample app (needs Android SDK + NDK)"
-	@echo "  bench           run the standard session on a physical Android device over adb (3 repetitions, ~2 h with rest)"
+	@echo "  bench           run the standard session on a physical Android device over adb (1 repetition, ~40 min with rest)"
 	@echo "  bench-test      unit tests of the bench parsers and statistics (no device needed)"
 
 setup: training-setup
@@ -61,7 +61,7 @@ build-android:
 	cd engine && $(GRADLEW) assembleDebug
 
 bench:
-	cd bench && $(PYTHON) -m caso_bench run --scenario scenarios/standard_session_v1.json --repetitions 3
+	cd bench && $(PYTHON) -m caso_bench run --scenario scenarios/standard_session_v1.json --repetitions 1
 
 bench-test:
 	cd bench && $(PYTHON) -m unittest discover -s tests

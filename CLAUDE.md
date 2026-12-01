@@ -439,10 +439,10 @@ Cada fase tem objetivo, tarefas, entregáveis e critérios de pronto. **Só me p
 - **Condições fixas:** bateria entre 80% e 90% no início, brilho fixo, modo avião (exceto testes de rede), sem outros apps abertos, temperatura ambiente anotada, aparelho em repouso por 10 minutos antes de cada série.
 - **Latência percebida:** do fim da fala detectado pelo VAD até o primeiro áudio da resposta. Registre também o tempo por etapa (STT final, Mente, Boca primeira frase, TTS primeira amostra).
 - **Memória:** pico de PSS do processo durante uma sessão padrão de 30 minutos.
-- **Bateria:** diferença de carga numa sessão padrão de 30 minutos, com pelo menos 3 repetições.
+- **Bateria:** diferença de carga numa sessão padrão de 30 minutos, com pelo menos uma sessão válida. Mais repetições ficam para os testes finais do projeto.
 - **Temperatura e aquecimento:** temperatura e latência ao longo da sessão, para detectar queda de desempenho.
 - **Sessão padrão:** roteiro fixo e reproduzível de perguntas (gravadas, tocadas por alto-falante ou injetadas como áudio), definido na Fase 1.
-- **Repetições e estatística:** pelo menos 3 repetições por cenário. Reporte mediana, p90 e desvio.
+- **Repetições e estatística:** por enquanto, pelo menos uma sessão válida por cenário (decisão do fundador, 2026-12-01). Quando houver mais de uma repetição, reporte mediana, p90 e desvio; com uma só, reporte o valor único. Os testes mais completos, com mais repetições, ficam para o fim do projeto.
 - Toda medição gera CSV bruto + resumo Markdown com data, commit, aparelho e versão dos modelos.
 
 ---

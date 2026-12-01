@@ -7,7 +7,7 @@ Exact definitions of the metrics in CLAUDE.md section 2.4. The bench (`bench/cas
 | Perceived latency | per turn: `first_audio` timestamp minus `end_of_speech` timestamp of the same turn, in ms. Reported as median and p90 over the turns of a repetition. | logcat markers (adb path) or `BenchHooks` events in the app file (no-USB path) | bench implemented; needs the engine hooks; not measured |
 | Latency drift | median latency of the first third of turns minus the last third (degradation under heat). | logcat markers | bench implemented |
 | Peak memory | maximum `TOTAL PSS` (kB, shown as MB) of the app process over the session. | `dumpsys meminfo` (adb path) or `Debug.MemoryInfo.totalPss` read by the app (no-USB path), every 10 s | bench implemented; not measured |
-| Battery | `level` at the first sample minus `level` at the last sample, in integer percent, over a 30-minute session. At least 3 repetitions. | `dumpsys battery` (adb path) or `BatteryManager` in the app (no-USB path) | bench implemented; resolution 1 point |
+| Battery | `level` at the first sample minus `level` at the last sample, in integer percent, over a 30-minute session. At least one valid session for now (more repetitions at the end of the project). | `dumpsys battery` (adb path) or `BatteryManager` in the app (no-USB path) | bench implemented; resolution 1 point |
 | Temperature | maximum battery temperature in Celsius over the session. | `dumpsys battery` or `BatteryManager` (tenths of a degree) | bench implemented; not measured |
 | WER | word error rate of speech recognition on the game test set. | `training/stt_eval` (to build) | pending |
 | Naturalness | mean listener score, 1 to 5. | listening test (`tools/listening_test`, to build) | pending |
