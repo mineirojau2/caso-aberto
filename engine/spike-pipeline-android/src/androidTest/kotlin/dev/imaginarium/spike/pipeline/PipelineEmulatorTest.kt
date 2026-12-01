@@ -68,9 +68,9 @@ class PipelineEmulatorTest {
                 LlmBridge.nativeFree(handle)
             }
         val normalized = normalize(reply)
-        log("llm question=\"$BUNDLED_QUESTION\" reply=\"$reply\" " +
-            "contains_answer=${normalized.contains(EXPECTED_ANSWER)}")
-        assertTrue("reply does not mention \"$EXPECTED_ANSWER\": \"$reply\"", normalized.contains(EXPECTED_ANSWER))
+        val answered = normalized.contains(EXPECTED_ANSWER)
+        log("llm question=\"$BUNDLED_QUESTION\" reply=\"$reply\" contains_answer=$answered")
+        assertTrue("reply does not mention \"$EXPECTED_ANSWER\": \"$reply\"", answered)
     }
 
     @Test
