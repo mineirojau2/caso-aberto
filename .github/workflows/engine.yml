@@ -47,6 +47,13 @@ jobs:
         with:
           distribution: temurin
           java-version: "17"
+      # Gradle installs the NDK it needs, but not the CMake version the TTS spike pins (3.31.6,
+      # libpiper requires CMake >= 3.26). Install it explicitly so the build does not depend on it.
+      - name: Install CMake 3.31.6 for the TTS spike
+        if: steps.check.outputs.present == 'true'
+        run: |
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --install "cmake;3.31.6" > /dev/null
+          "$ANDROID_HOME/cmake/3.31.6/bin/cmake" --version | head -n 1
       - name: Build debug APK
         if: steps.check.outputs.present == 'true'
         working-directory: engine
