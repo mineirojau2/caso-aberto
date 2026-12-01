@@ -62,3 +62,12 @@ Brazilian Portuguese (`pt-br`) is supported by the voices in `VOICES.md`, but it
 | Common Voice (Mozilla) | training data candidate | current dataset terms (Mozilla Data Collective) | https://datacollective.mozillafoundation.org | NOT CONFIRMED: since October 2025 the datasets are distributed only via Mozilla Data Collective under its own terms; the terms page was not readable from this session | to confirm | candidate, not in use |
 | VITS (`jaywalnut310/vits`) | TTS model architecture candidate | master on 2026-12-01 (not pinned) | https://github.com/jaywalnut310/vits | MIT, Copyright (c) 2021 Jaehyeon Kim (LICENSE file at source) | yes | candidate, not in use |
 | Matcha-TTS (`shivammehta25/Matcha-TTS`) | TTS model architecture candidate | master on 2026-12-01 (not pinned) | https://github.com/shivammehta25/Matcha-TTS | MIT, Copyright (c) 2023 Shivam Mehta (LICENSE file at source) | yes | candidate, not in use |
+
+## Founder decision on Piper (2026-12-01): internal use only
+
+The founder decided to use Piper (`OHF-Voice/piper1-gpl`, GPL-3.0, with espeak-ng GPL-3.0 for phonemisation) for now, **for internal use and tests only**. Conditions:
+
+- The APK is not distributed outside the founder's own device: no Play Store build, no release, no external tester, and no commercial use while these conditions hold.
+- The licence position (GPL-3.0 for the runtime and espeak-ng, and the per-voice terms for `cadu`, `jeff`, `faber`) must be reviewed before any commercial use or release.
+- The own-voice path (`docs/tts_pt_voice_plan.md`) is on hold and is not being started.
+- `edresson` stays blocked (CC BY-NC-SA via the `ryan` base, non-commercial).
