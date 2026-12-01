@@ -16,8 +16,8 @@ Phase 1 is not finished. The founder cannot enable USB debugging, so the default
 | Engine calls `BenchHooks` for latency | pending: the engine has no pipeline yet | `engine/sample` has no speech path |
 | Measurements on a phone | pending: founder installs the APK and runs one valid VAD spike session (the spike alone, per the founder's change of 2026-12-01; the standard protocol still asks for 3 repetitions, CLAUDE.md section 9) | `docs/device_lab.md` |
 | Spikes for each candidate | pending: plan only | `docs/spikes.md` |
-| Runtime ADRs with real results | pending: need measurements and spikes | ADR 0002 (proposed) |
-| Memory and latency budget | plan, to validate | `docs/budget.md` (not measured) |
+| Runtime ADRs with real results | drafts with one-run spike evidence, none chosen: speech synthesis, speech recognition (misses the latency target), language model | ADR 0002 (proposed); `docs/decisions/0004`, `0005`, `0006` (proposed) |
+| Memory and latency budget | plan, with one-run spike numbers beside the targets; memory not measured | `docs/budget.md` |
 
 ## Pending from the founder
 
