@@ -36,5 +36,8 @@ __pycache__/
 .DS_Store
 Thumbs.db
 
+# Device bench raw runs (summaries are copied to docs/experiments.md by hand)
+bench/results/
+__pycache__/
 # Local Hypothesis example database
 .hypothesis/
