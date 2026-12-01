@@ -43,7 +43,7 @@ Requirements on the PC: Android platform-tools (`adb`) on PATH, or `ADB=/path/to
 4. `python -m caso_bench check --serial <serial>` prints the device profile (model, chip, RAM, Android) and the protocol start conditions. It exits with code 3 if the battery is outside 80 to 90 percent or the phone is charging.
 5. The app under test: set `BENCH_PACKAGE` and `BENCH_ACTIVITY` (for example `.MainActivity`). `make bench` then runs the standard session 3 times.
 
-`make bench` waits 10 minutes before the series (protocol), then runs 3 repetitions of 30 minutes each. Each repetition checks the start conditions again. Results go to `bench/results/<UTC time>_<model>_<scenario>/` and are not committed (see `.gitignore`). The series summary is `summary.md` in that folder; copy the numbers that matter into `docs/experiments.md` by hand, with the commit.
+`make bench` waits 10 minutes before the series (protocol), then runs one repetition of 30 minutes (use `--repetitions N` for more). Each repetition checks the start conditions again. Results go to `bench/results/<UTC time>_<model>_<scenario>/` and are not committed (see `.gitignore`). The series summary is `summary.md` in that folder; copy the numbers that matter into `docs/experiments.md` by hand, with the commit.
 
 Dry runs (for example to test the bench itself) can use `--duration-s 120 --rest-minutes 0 --ignore-protocol`. The run is then recorded as a protocol deviation in `meta.json` and in the summary. A dry run is not a measurement for the report.
 
@@ -64,5 +64,5 @@ Perceived latency is `first_audio` minus `end_of_speech` for the same turn (see 
 ## Standard session protocol (CLAUDE.md, section 9)
 
 - Battery between 80 and 90 percent at the start, not charging; fixed brightness; airplane mode (except network tests); no other apps open; ambient temperature noted; 10 minutes at rest before each series.
-- 3 or more repetitions per scenario; report median, p90 and standard deviation.
+- At least one valid session per scenario for now (founder's decision, 2026-12-01). With more than one repetition, report median, p90 and standard deviation; more repetitions are planned for the end of the project.
 - Memory: peak PSS of the app process over the session. Battery: charge difference over the session (integer percent, so the resolution is 1 point; more repetitions are needed for small differences). Temperature: battery temperature at each sample.
