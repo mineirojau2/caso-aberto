@@ -65,3 +65,15 @@ Status: implemented and tested on simulated games. Not on-device. The branch is 
 | On-device learning in the app, memory, time, battery on a phone | pending: needs a physical device | |
 
 Reproduce: `cd training && python -m caso_training.mind.evaluate` (about 15 s on the container CPU).
+
+## Phase 4 checklist (CLAUDE.md section 8, see ADR 0009)
+
+| Item | State | Evidence |
+| --- | --- | --- |
+| DialogAct schema (0.1) and rule-based Mente | done | `training/caso_training/dialogue/policy_rules.py`, tests in `training/tests/test_dialogue.py` |
+| Boca v0 (Qwen2.5-0.5B-Instruct, chat format, structured prompt) | done in Python, fp32 on CPU; quantized runtime not compared | `dialogue/boca.py`, ADR 0009 |
+| Text loop Mundo -> Mente -> Boca -> fiscal, TurnRecord per turn | done in Python | `dialogue/loop.py` |
+| Automatic metrics (fidelity, persona, contradictions, length, latency) | done, lexical proxies only | `dialogue/metrics.py`, `training/reports/SAMPLE_phase4_*` |
+| LLM judge (development only), validated by hand sample | **pending**: judge not built or run; hand sample not reviewed | `training/reports/SAMPLE_phase4_hand_review_pending.csv` |
+| Full case played in text on the Android `sample` app | **pending**: not started; needs the phone and the Android toolchain | |
+| Device latency, memory, battery for Boca v0 | **pending**: no physical device run | |
