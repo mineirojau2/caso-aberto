@@ -151,3 +151,15 @@ Recommendation (for the founder's decision, not yet approved): OLMo 2 7B Instruc
 - Not yet confirmed: whether the OLMo 2 weights' own LICENSE file exists and what it says about outputs; the licence of the training mixes (dolmino-mix-1124, tulu-3-sft-olmo-mixture) is not stated on the model card.
 
 Status: OLMo 2 7B Instruct is **not usable as the teacher** until the founder decides. No data has been generated.
+
+## Phase 5 teacher check: Qwen2.5-7B-Instruct (2026-12-01, read at source)
+
+| Component | Role | Revision | Source | License | Use of outputs to train another model | Commercial use | Status |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Qwen2.5-7B-Instruct (`Qwen/Qwen2.5-7B-Instruct`) | teacher candidate, recommended | not pinned (pin the commit before generation) | https://huggingface.co/Qwen/Qwen2.5-7B-Instruct ; LICENSE at https://huggingface.co/Qwen/Qwen2.5-7B-Instruct/blob/main/LICENSE | Apache License 2.0 (LICENSE file, "Copyright 2024 Alibaba Cloud"; model card metadata `apache-2.0`) | No clause restricts it. Apache 2.0 has no output-use term, and the model card names no third-party-output terms. | Yes, under Apache 2.0 (Section 2 grant) | recommended, not approved |
+
+Notes:
+- The "Built with Qwen" notice discussed in HF discussion 18 is an informal Qwen answer about the 72B licence. It is not in the 7B model card or the 7B LICENSE file, so it does not apply to 7B. Recheck if the teacher changes.
+- Apache 2.0 Section 4 applies to redistributing the model weights, not to the outputs. A micro-model trained on outputs and shipped should keep copyright and attribution notices in the app's third-party list.
+- Not checked: Qwen's separate terms of use or privacy policy, if any apply to the hosted or API version (not used here). Only the local weights are proposed.
+- Metadata inconsistency: the model card's description says 8B, its body says 7.61B parameters. Irrelevant to licence; noted.
