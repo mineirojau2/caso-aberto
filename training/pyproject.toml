@@ -5,6 +5,7 @@ description = "Training, evaluation and data tooling for the Imaginarium engine 
 requires-python = ">=3.11"
 dependencies = [
     "jsonschema==4.26.0",
+    "numpy==2.5.3",
 ]
 
 [dependency-groups]
