@@ -53,3 +53,12 @@ Question for the founder: the TTS runtime is GPL-3.0 through espeak-ng. Options 
 | misaki (`hexgrad/misaki`) | G2P library used by kokoro for English | main on 2026-12-01 (not pinned) | https://github.com/hexgrad/misaki | Apache-2.0 (LICENSE file at source) | yes | candidate |
 
 Brazilian Portuguese (`pt-br`) is supported by the voices in `VOICES.md`, but its G2P is **espeak-ng** (`EspeakG2P`, language `pt-br`, in `kokoro/pipeline.py`). espeak-ng is GPL-3.0, the same conflict as Piper. So Kokoro's pt-BR path is **blocked** for a closed commercial app until a non-GPL G2P for Portuguese is found or the founder accepts GPL-3.0. English paths use misaki (Apache-2.0), but the English voices are not the goal here.
+
+## Own pt-BR voice: data and model candidates (checked 2026-12-01, see docs/tts_pt_voice_plan.md)
+
+| Component | Role | Version | Source | License | Commercial use | Status |
+| --- | --- | --- | --- | --- | --- | --- |
+| OHF-Voice / Nabu Casa `voice-datasets` | training data (pt-BR hours to measure) | master on 2026-12-01 (not pinned) | https://github.com/OHF-Voice/voice-datasets | CC0 1.0 (README at source: "licensed under CC0 (public domain)") | yes | candidate data, approved only after the plan is approved |
+| Common Voice (Mozilla) | training data candidate | current dataset terms (Mozilla Data Collective) | https://datacollective.mozillafoundation.org | NOT CONFIRMED: since October 2025 the datasets are distributed only via Mozilla Data Collective under its own terms; the terms page was not readable from this session | to confirm | candidate, not in use |
+| VITS (`jaywalnut310/vits`) | TTS model architecture candidate | master on 2026-12-01 (not pinned) | https://github.com/jaywalnut310/vits | MIT, Copyright (c) 2021 Jaehyeon Kim (LICENSE file at source) | yes | candidate, not in use |
+| Matcha-TTS (`shivammehta25/Matcha-TTS`) | TTS model architecture candidate | master on 2026-12-01 (not pinned) | https://github.com/shivammehta25/Matcha-TTS | MIT, Copyright (c) 2023 Shivam Mehta (LICENSE file at source) | yes | candidate, not in use |
