@@ -10,7 +10,11 @@ object LlamaBridge {
     external fun nativeLoad(path: String): Long
 
     /** Returns UTF-8 bytes of the reply (greedy decoding). */
-    external fun nativeGenerate(handle: Long, prompt: String, maxTokens: Int): ByteArray
+    external fun nativeGenerate(
+        handle: Long,
+        prompt: String,
+        maxTokens: Int,
+    ): ByteArray
 
     external fun nativeFree(handle: Long)
 }

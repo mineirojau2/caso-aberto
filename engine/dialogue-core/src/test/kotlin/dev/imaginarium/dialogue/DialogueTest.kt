@@ -1,10 +1,10 @@
 package dev.imaginarium.dialogue
 
-import java.io.File
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import java.io.File
 
 class DialogueTest {
     private fun document(): CaseDocument {
@@ -13,18 +13,27 @@ class DialogueTest {
         return parseCaseDocument(file.readText(Charsets.UTF_8))
     }
 
-    private fun echoMouth() = object : Mouth {
-        override val name = "echo (tests only)"
-        override fun generate(messages: List<ChatMessage>, maxNewTokens: Int): String {
-            val user = messages.last().content
-            val content = user.lines().first { it.startsWith("Conteúdo") }.substringAfter(": ").trimEnd('.')
-            return content.replaceFirstChar { it.uppercase() } + "."
+    private fun echoMouth() =
+        object : Mouth {
+            override val name = "echo (tests only)"
+
+            override fun generate(
+                messages: List<ChatMessage>,
+                maxNewTokens: Int,
+            ): String {
+                val user = messages.last().content
+                val content = user.lines().first { it.startsWith("Conteúdo") }.substringAfter(": ").trimEnd('.')
+                return content.replaceFirstChar { it.uppercase() } + "."
+            }
         }
-    }
 
     private class FixedMouth(private val reply: String) : Mouth {
         override val name = "fixed (tests only)"
-        override fun generate(messages: List<ChatMessage>, maxNewTokens: Int): String = reply
+
+        override fun generate(
+            messages: List<ChatMessage>,
+            maxNewTokens: Int,
+        ): String = reply
     }
 
     @Test
@@ -32,7 +41,7 @@ class DialogueTest {
         val doc = document()
         val celia = chooseAct(doc.spec, Question("celia", 1210))
         assertEquals("deny", celia.act.act)
-        assertTrue(celia.act.is_lie)
+        assertTrue(celia.act.isLie)
         assertEquals("biblioteca", celia.claim!!.room)
         val lia = chooseAct(doc.spec, Question("lia", 1210))
         assertEquals("reveal", lia.act.act)
@@ -65,7 +74,7 @@ class DialogueTest {
         // Parity check: the Kotlin loop without a model reproduces the Python control output.
         val doc = document()
         val turns = DialogueLoop(doc.spec, null).playCase(doc.questions)
-        assertEquals(doc.control_replies, turns.map { it.record.reply_text })
+        assertEquals(doc.controlReplies, turns.map { it.record.replyText })
     }
 
     @Test

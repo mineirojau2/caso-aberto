@@ -1,15 +1,16 @@
 package dev.imaginarium.dialogue
 
+import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
 /** Case document exported by training/caso_training/dialogue/export_case.py (SAMPLE). */
 @Serializable
 data class CaseDocument(
-    val schema_version: String,
+    @SerialName("schema_version") val schemaVersion: String,
     val marker: String,
     val spec: CaseSpec,
     val questions: List<Question>,
-    val control_replies: List<String>,
+    @SerialName("control_replies") val controlReplies: List<String>,
 )
 
 @Serializable
@@ -20,7 +21,7 @@ data class CaseSpec(
     val characters: List<Character>,
     val timeline: List<Event>,
     val facts: List<Fact>,
-    val planned_lies: List<PlannedLie>,
+    @SerialName("planned_lies") val plannedLies: List<PlannedLie>,
 )
 
 @Serializable
@@ -33,7 +34,11 @@ data class Character(val id: String, val role: String, val secret: String? = nul
 data class Event(val t: String, val who: String, val where: String, val action: String)
 
 @Serializable
-data class Fact(val id: String, val statement: String, val known_by: List<String>)
+data class Fact(
+    val id: String,
+    val statement: String,
+    @SerialName("known_by") val knownBy: List<String>,
+)
 
 @Serializable
 data class PlannedLie(val by: String, val about: String, val reason: String)
@@ -49,15 +54,15 @@ data class Decision(val act: DialogAct, val claim: Claim?)
 
 @Serializable
 data class DialogAct(
-    val schema_version: String = "0.1",
+    @SerialName("schema_version") val schemaVersion: String = "0.1",
     val speaker: String,
     val act: String,
-    val about_fact: String?,
+    @SerialName("about_fact") val aboutFact: String?,
     val content: String,
-    val is_lie: Boolean,
+    @SerialName("is_lie") val isLie: Boolean,
     val emotion: Emotion,
-    val style_hints: List<String> = emptyList(),
-    val max_words: Int,
+    @SerialName("style_hints") val styleHints: List<String> = emptyList(),
+    @SerialName("max_words") val maxWords: Int,
 )
 
 @Serializable

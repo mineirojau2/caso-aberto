@@ -3,72 +3,97 @@ package dev.imaginarium.dialogue
 /** Rule-based Mente (port of policy_rules.py). Only the case decides what is said. */
 const val MAX_WORDS = 30
 
+private const val DEFLECT_TEXT = "Não me lembro bem disso."
+private const val UNSURE_TEXT = "Não sei dizer com certeza."
+private const val INTENSITY_LOW = 0.3
+private const val INTENSITY_CALM = 0.2
+private const val INTENSITY_NERVOUS = 0.6
+
 fun questionText(question: Question): String = "Onde você estava às ${formatTime(question.minutes)}?"
 
-fun alternativeRoom(spec: CaseSpec, room: String): String =
-    spec.setting.rooms.firstOrNull { it != room } ?: throw IllegalArgumentException("need two rooms")
+fun alternativeRoom(
+    spec: CaseSpec,
+    room: String,
+): String = spec.setting.rooms.firstOrNull { it != room } ?: throw IllegalArgumentException("need two rooms")
 
 private fun act(
     speaker: String,
     kind: String,
-    about: String?,
+    aboutFact: String?,
     content: String,
-    isLie: Boolean,
-    label: String,
-    intensity: Double,
-) = DialogAct(
-    speaker = speaker,
-    act = kind,
-    about_fact = about,
-    content = content,
-    is_lie = isLie,
-    emotion = Emotion(label, intensity),
-    max_words = MAX_WORDS,
-)
+    emotion: Emotion,
+): DialogAct =
+    DialogAct(
+        speaker = speaker,
+        act = kind,
+        aboutFact = aboutFact,
+        content = content,
+        isLie = false,
+        emotion = emotion,
+        maxWords = MAX_WORDS,
+    )
 
-fun chooseAct(spec: CaseSpec, question: Question): Decision {
+private fun deflect(
+    who: String,
+    aboutFact: String?,
+    content: String,
+): Decision = Decision(act(who, "deflect", aboutFact, content, Emotion("neutral", INTENSITY_LOW)), null)
+
+/** The Mente rules for one question: deny a planned lie, reveal what the character knows, else deflect. */
+fun chooseAct(
+    spec: CaseSpec,
+    question: Question,
+): Decision {
     val who = question.who
     val minutes = question.minutes
     val room = presence(spec, who, minutes)
-    val deflect = Decision(
-        act(who, "deflect", null, "Não me lembro bem disso.", false, "neutral", 0.3),
-        null,
-    )
-    if (room == null) return deflect
-    val factId = presenceFactId(who, room, minutes)
-    val fact = spec.facts.firstOrNull { it.id == factId } ?: return deflect
+    val factId = room?.let { presenceFactId(who, it, minutes) }
+    val fact = spec.facts.firstOrNull { it.id == factId }
     val timeText = formatTime(minutes)
-    val planned = spec.planned_lies.any { it.by == who && it.about == factId }
-    if (planned) {
-        val lieRoom = alternativeRoom(spec, room)
-        val content = "estava em ${lieRoom.replace('_', ' ')} às $timeText"
-        return Decision(
-            act(who, "deny", factId, content, true, "nervous", 0.6),
-            Claim(who, lieRoom, timeText),
-        )
+    return when {
+        room == null || factId == null || fact == null -> deflect(who, null, DEFLECT_TEXT)
+        spec.plannedLies.any { it.by == who && it.about == factId } -> {
+            val lieRoom = alternativeRoom(spec, room)
+            Decision(
+                act(
+                    who,
+                    "deny",
+                    factId,
+                    "estava em ${lieRoom.replace('_', ' ')} às $timeText",
+                    Emotion("nervous", INTENSITY_NERVOUS),
+                ).copy(isLie = true),
+                Claim(who, lieRoom, timeText),
+            )
+        }
+        who in fact.knownBy ->
+            Decision(
+                act(
+                    who,
+                    "reveal",
+                    factId,
+                    "estava em ${room.replace('_', ' ')} às $timeText",
+                    Emotion("calm", INTENSITY_CALM),
+                ),
+                Claim(who, room, timeText),
+            )
+        else -> deflect(who, factId, UNSURE_TEXT)
     }
-    if (who in fact.known_by) {
-        val content = "estava em ${room.replace('_', ' ')} às $timeText"
-        return Decision(
-            act(who, "reveal", factId, content, false, "calm", 0.2),
-            Claim(who, room, timeText),
-        )
-    }
-    return Decision(
-        act(who, "deflect", factId, "Não sei dizer com certeza.", false, "neutral", 0.3),
-        null,
-    )
 }
 
 /** The fiscal checks for the claims the rules produce (port of Fiscal.check_act, same subset). */
-fun fiscalAccepts(spec: CaseSpec, decision: Decision): Boolean {
+fun fiscalAccepts(
+    spec: CaseSpec,
+    decision: Decision,
+): Boolean {
     val act = decision.act
-    val claim = decision.claim ?: return !act.is_lie
-    val factId = act.about_fact ?: return false
-    val fact = spec.facts.firstOrNull { it.id == factId } ?: return false
-    val value = presence(spec, claim.who, parseTime(claim.time)) == claim.room
-    if (act.is_lie) {
-        return !value && spec.planned_lies.any { it.by == act.speaker && it.about == factId }
+    val claim = decision.claim
+    val factId = act.aboutFact
+    val fact = spec.facts.firstOrNull { it.id == factId }
+    val value = claim?.let { presence(spec, it.who, parseTime(it.time)) == it.room }
+    return when {
+        claim == null -> !act.isLie
+        factId == null || fact == null -> false
+        act.isLie -> value == false && spec.plannedLies.any { it.by == act.speaker && it.about == factId }
+        else -> value == true && act.speaker in fact.knownBy
     }
-    return value && act.speaker in fact.known_by
 }
