@@ -1,0 +1,15 @@
+{
+  "id": "standard_session_v1",
+  "status": "DRAFT, to be reviewed by the founder before the first measurement",
+  "description": "Fixed 30-minute standard session (CLAUDE.md, section 9). The app plays the same player turns in the same order in every repetition.",
+  "duration_s": 1800,
+  "loop": true,
+  "input_mode": "audio_injected",
+  "turns": [
+    {"turn": 1, "player_text_pt": "Onde você estava na noite do furto?"},
+    {"turn": 2, "player_text_pt": "Alguém pode confirmar o seu álibi?"},
+    {"turn": 3, "player_text_pt": "Você conhecia a vítima antes do caso?"},
+    {"turn": 4, "player_text_pt": "Por que você saiu do escritório mais cedo?"},
+    {"turn": 5, "player_text_pt": "Me conte de novo, devagar, o que aconteceu depois das oito."}
+  ]
+}

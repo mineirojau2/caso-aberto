@@ -1,40 +1,51 @@
 # Status
 
-**Current phase:** 0 (foundation), in progress, plus Phase 6 (mind policy) in progress on the same branch. Not yet approved by the founder.
+**Current phase:** 1 (measurement bench and runtime choice). PR #7 (bench and measurement plan) is merged into `main`. The no-USB path is on branch `phase-1-no-adb`, with its PR open to `main`, not merged.
 
-## Phase 0 checklist (CLAUDE.md, section 8)
+Phase 1 is not finished. The founder cannot enable USB debugging, so the default path is the app's bench mode with a file export (ADR 0003). The device measurements, the spikes and the runtime ADRs are still pending.
+
+## Phase 1 checklist (CLAUDE.md, section 8)
 
 | Item | State | Evidence |
 | --- | --- | --- |
-| Folder structure (section 7) | done | this commit |
-| Python project (`training/`) compiles, lints and tests | done in container | `pytest` output in the PR |
-| Schemas of section 6, v0.1, with validation tests | done | `schemas/`, `training/tests/test_contracts.py` |
-| `Makefile` with setup, lint, test, build-android, bench | done | `make help` |
-| GitHub Actions for Python, Kotlin/C++ and Flutter | done (Kotlin and Flutter jobs skip until their projects exist) | `.github/workflows/` |
-| `docs/` initial files | done | `docs/` |
-| Android `engine/` (library + `sample`) compiles | **pending**: needs Android SDK, NDK and JDK 17 on the PC | |
-| Flutter `game/` compiles | **pending**: needs Flutter stable on the PC | |
-| C++ NDK "hello" called from Kotlin and Flutter | **pending**: needs NDK | |
-| `sample` app runs on a physical device | **pending**: needs a physical Android device | |
+| Bench in `bench/`: adb path (optional) and file import (default) | done (code); not run on a phone | `bench/caso_bench/` (`run`, `import`); `make bench-test` (21 tests pass) |
+| `make bench` runs the adb path for real | done; fails with a clear message without a device | `make bench` |
+| App bench mode: protocol checks, PSS, battery, temperature, export file | written, not compiled here (no Android SDK in the working container) | `engine/sample/src/main/kotlin/dev/imaginarium/sample/bench/`, unit tests in `engine/sample/src/test`; the CI `engine` job and the new `apk` job compile them on GitHub |
+| Scenario shared by the app and the bench | done; a test checks that the app's asset equals the bench file | `bench/scenarios/standard_session_v1.json`, `engine/sample/src/main/assets/bench/` |
+| Debug APK for hand installs | written; CI job `apk` produces the artifact | `.github/workflows/engine.yml` |
+| Engine calls `BenchHooks` for latency | pending: the engine has no pipeline yet | `engine/sample` has no speech path |
+| Measurements on a phone | pending: founder installs the APK and runs one valid VAD spike session (the spike alone, per the founder's change of 2026-12-01; the standard protocol still asks for 3 repetitions, CLAUDE.md section 9) | `docs/device_lab.md` |
+| Spikes for each candidate | pending: plan only | `docs/spikes.md` |
+| Runtime ADRs with real results | drafts with one-run spike evidence, none chosen: speech synthesis, speech recognition (misses the latency target), language model | ADR 0002 (proposed); `docs/decisions/0004`, `0005`, `0006` (proposed) |
+| Memory and latency budget | plan, with one-run spike numbers beside the targets; memory not measured | `docs/budget.md` |
 
-## Open decisions for the founder
+## Pending from the founder
 
-- Branch for this phase: CLAUDE.md asks for `phase-0-foundation`. This work is on `claude/project-thread-jex82b` because the session is set up that way.
-- `main` branch protection: not configured yet. Changing it needs the founder's approval (rule 10).
+1. Install the debug APK from the `apk` job of the `engine` workflow (or build it) and open **Modo bancada**.
+2. Run the standard session 3 times with the protocol, export each file and send them to the PC. The PC runs `python -m caso_bench import <files>`.
+3. Confirm the `SELF_REPORTED` mark (ADR 0003 and the PR review).
+4. Review the draft scenario in `bench/scenarios/standard_session_v1.json`.
+5. Tell me whether the engine should start the latency hooks next, as the speech pipeline is still missing.
+
+## Notes from Phase 1
+
+- The bench uses only the Python standard library.
+- The Kotlin code in the sample app was written without an Android toolchain in the working container. Its compile and unit tests run only in CI, so check the first CI run before trusting it.
+- Model versions are not recorded yet. They must be added to the app's file before any real report.
+- Raw output goes to `bench/results/` and is not committed.
 
 ## Phase 6: mind policy and simulated detectives
 
-Status: implemented and tested on simulated games. Not on-device.
+Status: implemented and tested on simulated games. Not on-device. The branch is `claude/project-thread-norlls`, with its PR to `main` open and not merged.
 
 | Item | State | Evidence |
 | --- | --- | --- |
 | BeliefState tracker, accuracy test on simulated games with known truth | done | `training/tests/test_mind.py`, `training/caso_training/mind/belief.py` |
 | Five simulated detective styles | done | `training/caso_training/mind/detectives.py` |
 | Small policy network (DialogAct, emotion, intensity), JSON export | done | `training/caso_training/mind/policy.py`, `training/reports/SYNTHETIC_SAMPLE_policy_v0.1.json` |
-| Offline RL loop with reward: not caught too early, case not impossible, target win rate | done | `training/caso_training/mind/rl.py`, ADR 0002 |
+| Offline RL loop with reward: not caught too early, case not impossible, target win rate | done | `training/caso_training/mind/rl.py`, `docs/decisions/0007-mind-policy-and-simulation.md` |
 | Real run with fixed seeds, report | done (SYNTHETIC_SAMPLE, stub case only) | `training/reports/SYNTHETIC_SAMPLE_phase6_report.md` |
 | Case from the Phase 3 generator | pending: a stub case is used | `training/caso_training/mind/stub_case.py` |
 | On-device learning in the app, memory, time, battery on a phone | pending: needs a physical device | |
 
 Reproduce: `cd training && python -m caso_training.mind.evaluate` (about 15 s on the container CPU).
-

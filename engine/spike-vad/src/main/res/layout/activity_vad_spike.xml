@@ -1,0 +1,53 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:padding="16dp">
+
+        <TextView
+            android:id="@+id/vad_status"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:textSize="16sp" />
+
+        <TextView
+            android:id="@+id/vad_panel"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:fontFamily="monospace"
+            android:paddingTop="12dp"
+            android:textSize="20sp" />
+
+        <TextView
+            android:id="@+id/vad_meter"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:fontFamily="monospace"
+            android:paddingTop="8dp"
+            android:textSize="16sp" />
+
+        <CheckBox
+            android:id="@+id/vad_ignore_protocol"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="Ignorar o protocolo (teste de bancada, marcado como desvio)" />
+
+        <Button
+            android:id="@+id/vad_start"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="Iniciar spike VAD de 30 min" />
+
+        <Button
+            android:id="@+id/vad_export"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:enabled="false"
+            android:text="Exportar a última sessão" />
+    </LinearLayout>
+</ScrollView>
