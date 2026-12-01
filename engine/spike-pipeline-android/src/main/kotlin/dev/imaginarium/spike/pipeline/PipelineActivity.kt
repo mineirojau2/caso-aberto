@@ -123,7 +123,7 @@ class PipelineActivity : Activity() {
             val outcome =
                 runCatching {
                     val turn = pipeline.converse(speech())
-                    if (turn.transcript.isEmpty()) return@runCatching Playback(turn, null)
+                    if (turn.reply.isEmpty()) return@runCatching Playback(turn, null)
                     Playback(turn, Speaker.play(turn.samples, turn.sampleRate))
                 }
             runOnUiThread {
@@ -140,7 +140,9 @@ class PipelineActivity : Activity() {
 
     private fun describe(playback: Playback): String {
         val turn = playback.turn
-        if (turn.transcript.isEmpty()) return "Não ouvi fala suficiente. Tente de novo."
+        if (turn.reply.isEmpty()) {
+            return "Não ouvi fala, só ruído: \"${turn.transcript}\". Fale mais perto do aparelho e tente de novo."
+        }
         return "Você disse: ${turn.transcript}\n\n" +
             "Resposta: ${turn.reply}\n\n" +
             "[carga dos modelos: ${turn.loadMs} ms (0 = já carregados)]\n" +
