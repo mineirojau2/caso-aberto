@@ -96,3 +96,18 @@ def test_capital_o_before_a_time_is_rejected_as_pt_article() -> None:
     good = check_line(spec, fiscal, act, claim, f"Estava no {room} às 19:30.")
     assert PT_ARTICLE in bad.issues
     assert PT_ARTICLE not in good.issues
+
+
+def test_decomposed_accent_before_a_time_is_also_rejected() -> None:
+    import unicodedata
+
+    from caso_training.data_gen.filters import PT_ARTICLE, check_line
+    from caso_training.world.fiscal import Claim, Fiscal
+
+    spec = _spec()
+    act = build_pairs(spec, 0, DropsTimeOnce(), random.Random(1))[0].act
+    room = spec["setting"]["rooms"][0]
+    claim = Claim("presence", act["speaker"], room, "19:30")
+    decomposed = unicodedata.normalize("NFD", f"Estava Ós 19:30 no {room.replace('_', ' ')}.")
+    result = check_line(spec, Fiscal(spec), act, claim, decomposed)
+    assert PT_ARTICLE in result.issues

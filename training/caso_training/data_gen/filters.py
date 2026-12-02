@@ -11,6 +11,7 @@ A teacher line is accepted only if:
 from __future__ import annotations
 
 import re
+import unicodedata
 from dataclasses import dataclass, field
 from typing import Any
 
@@ -65,7 +66,8 @@ def check_line(
     verdict = fiscal.check_act(act, claim)
     if verdict.decision != ACCEPT:
         issues.append(f"{FISCAL_REJECT}:{verdict.reason}")
-    text = line.strip()
+    # NFC first: a letter written as O plus a combining accent must match the same rules.
+    text = unicodedata.normalize("NFC", line.strip())
     if len(text.split()) < MIN_WORDS:
         issues.append(TOO_SHORT)
     secret = secret_of(spec, str(act["speaker"]))
