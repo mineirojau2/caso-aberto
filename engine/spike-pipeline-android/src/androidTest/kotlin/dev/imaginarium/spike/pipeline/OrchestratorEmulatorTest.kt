@@ -133,18 +133,26 @@ class OrchestratorEmulatorTest {
             try {
                 models.load()
                 val events = mutableListOf<String>()
+                val sentences = mutableListOf<String>()
                 val splitter = SentenceSplitter()
                 QwenMouth(models, ConversationPipeline(context))
                     .speak(DialogAct(intent = "answer", emotion = "neutral"), TWO_SENTENCE_REQUEST)
                     .collect { token ->
                         events += "token"
-                        splitter.feed(token).forEach { events += "sentence" }
+                        splitter.feed(token).forEach {
+                            events += "sentence"
+                            sentences += it
+                        }
                     }
+                splitter.flush()?.let { sentences += it }
                 val firstSentence = events.indexOf("sentence")
                 val lastToken = events.lastIndexOf("token")
                 val tokens = events.count { it == "token" }
                 val early = firstSentence in 0 until lastToken
-                log("two-sentence stream tokens=$tokens first_sentence_before_last_token=$early")
+                log(
+                    "two-sentence stream tokens=$tokens sentences=${sentences.size} " +
+                        "first_sentence_before_last_token=$early reply=\"${sentences.joinToString(" ")}\"",
+                )
                 assertTrue("the reply should stream in several pieces", tokens > 1)
                 assertTrue("no sentence completed before the last token", firstSentence in 0 until lastToken)
             } finally {
