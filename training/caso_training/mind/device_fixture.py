@@ -27,7 +27,9 @@ FIXTURE_ADV = 0.7
 FIXTURE_CASES = 3
 
 REPO_ROOT = Path(__file__).resolve().parents[3]
-DEFAULT_OUT = REPO_ROOT / "engine" / "mind-learner" / "src" / "test" / "resources" / "policy_fixture.json"
+DEFAULT_OUT = (
+    REPO_ROOT / "engine" / "mind-learner" / "src" / "test" / "resources" / "policy_fixture.json"
+)
 
 
 def build_fixture() -> dict[str, Any]:
