@@ -14,6 +14,11 @@ extensions.configure<com.android.build.api.dsl.LibraryExtension> {
         ndk {
             abiFilters += "arm64-v8a"
         }
+        externalNativeBuild {
+            cmake {
+                abiFilters += "arm64-v8a"
+            }
+        }
         consumerProguardFiles("consumer-rules.pro")
         externalNativeBuild {
             cmake {

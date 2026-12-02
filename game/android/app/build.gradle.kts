@@ -34,6 +34,12 @@ android {
         ndk {
             abiFilters += "arm64-v8a"
         }
+        // llama.cpp is built for arm64 only: its armeabi-v7a build needs NEON fp16 intrinsics that this pin lacks.
+        externalNativeBuild {
+            cmake {
+                abiFilters += "arm64-v8a"
+            }
+        }
     }
 
     // llama.cpp for the on-phone Boca (same pin as engine/sample).
