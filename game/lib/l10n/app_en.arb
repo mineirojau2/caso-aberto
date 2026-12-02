@@ -146,5 +146,8 @@
   "modelVoice": "Voice (synthesis)",
   "interrogateAudioReply": "Audio reply. Tap to read.",
   "profileAdaptationEmpty": "Not enough data yet to describe how they adapt.",
-  "settingsEngine": "Engine"
+  "settingsEngine": "Engine",
+  "homeEngineScripted": "Demo: fixed script, no on-device engine.",
+  "homeEngineControl": "On-device engine, no language model: control replies.",
+  "homeEngineModel": "On-device engine. Boca: {boca}."
 }

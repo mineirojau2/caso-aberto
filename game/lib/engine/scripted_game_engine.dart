@@ -64,6 +64,15 @@ class ScriptedGameEngine implements GameEngine {
   }
 
   @override
+  Future<EngineInfo> info() => _simulate(
+    () => const EngineInfo(
+      native: false,
+      bocaOnDevice: false,
+      bocaName: 'roteiro fixo (sem motor)',
+    ),
+  );
+
+  @override
   Future<List<ModelInfo>> modelStatus() =>
       _simulate(() => List.unmodifiable(_models));
 

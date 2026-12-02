@@ -18,6 +18,24 @@ enum PerformanceProfile { automatic, economy, balanced, maximum }
 /// Status of a case as stored on the device.
 enum CaseStatus { open, solved, wrongAccusation }
 
+/// What the engine is running on, for the status shown to the player.
+class EngineInfo {
+  const EngineInfo({
+    required this.native,
+    required this.bocaOnDevice,
+    required this.bocaName,
+  });
+
+  /// True when the Android engine answered. False for the scripted stand-in.
+  final bool native;
+
+  /// True when the language model file is on the phone and loaded.
+  final bool bocaOnDevice;
+
+  /// Name of the Boca in use, or of the control replies when there is no model.
+  final String bocaName;
+}
+
 /// Size and install state of one model package.
 class ModelInfo {
   const ModelInfo({
@@ -203,6 +221,9 @@ class GameEngineException implements Exception {
 }
 
 abstract class GameEngine {
+  /// Whether the native engine answered, and which Boca is in use.
+  Future<EngineInfo> info();
+
   /// Models the app needs, and whether each one is already installed.
   Future<List<ModelInfo>> modelStatus();
 

@@ -7,10 +7,17 @@ import 'package:flutter/material.dart';
 
 import 'app/app.dart';
 import 'app/app_settings.dart';
+import 'engine/engine_selection.dart';
+import 'engine/native_game_engine.dart';
 import 'engine/scripted_game_engine.dart';
 
-void main() {
-  // The scripted engine stands in for the real one until the Imaginariun
-  // bindings (Pigeon or FFI) exist. Swap it here and nowhere else.
-  runApp(CasoApp(engine: ScriptedGameEngine(), settings: AppSettings()));
+Future<void> main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  // The Android engine (Pigeon, see pigeons/engine_api.dart) runs when the host answers. Anywhere
+  // else, or if the host is missing, the scripted stand-in runs. Tests use the scripted engine.
+  final engine = await selectEngine(
+    native: NativeGameEngine(),
+    fallback: ScriptedGameEngine(),
+  );
+  runApp(CasoApp(engine: engine, settings: AppSettings()));
 }

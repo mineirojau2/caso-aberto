@@ -3,13 +3,22 @@ plugins {
     id("org.jetbrains.kotlin.android")
 }
 
-android {
+extensions.configure<com.android.build.api.dsl.LibraryExtension> {
     namespace = "dev.imaginarium.engine"
     compileSdk = 35
     ndkVersion = "27.0.12077973"
 
     defaultConfig {
         minSdk = 26
+        // arm64 only, as the on-phone models are built for it (and the game app ships only arm64).
+        ndk {
+            abiFilters += "arm64-v8a"
+        }
+        externalNativeBuild {
+            cmake {
+                abiFilters += "arm64-v8a"
+            }
+        }
         consumerProguardFiles("consumer-rules.pro")
         externalNativeBuild {
             cmake {
@@ -29,8 +38,11 @@ android {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
     }
-    kotlinOptions {
-        jvmTarget = "17"
+}
+
+kotlin {
+    compilerOptions {
+        jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17)
     }
 }
 

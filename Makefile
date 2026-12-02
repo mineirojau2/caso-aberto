@@ -15,7 +15,7 @@ else
 GRADLEW := ./gradlew
 endif
 
-.PHONY: help setup lint test build-android bench bench-test training-setup game-setup game-lint game-test engine-lint engine-test
+.PHONY: help setup lint test build-android bench bench-test training-setup game-setup game-lint game-test game-pigeon engine-lint engine-test
 
 help:
 	@echo "Targets:"
@@ -56,6 +56,10 @@ game-lint:
 
 game-test:
 	cd game && flutter test
+
+# Regenerates the Pigeon bindings (Dart and Kotlin) from game/pigeons/engine_api.dart.
+game-pigeon:
+	cd game && dart run pigeon --input pigeons/engine_api.dart
 
 build-android:
 	cd engine && $(GRADLEW) assembleDebug

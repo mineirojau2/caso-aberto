@@ -981,6 +981,24 @@ abstract class AppLocalizations {
   /// In pt, this message translates to:
   /// **'Motor'**
   String get settingsEngine;
+
+  /// No description provided for @homeEngineScripted.
+  ///
+  /// In pt, this message translates to:
+  /// **'Demonstração: roteiro fixo, sem motor do aparelho.'**
+  String get homeEngineScripted;
+
+  /// No description provided for @homeEngineControl.
+  ///
+  /// In pt, this message translates to:
+  /// **'Motor do aparelho, sem modelo de linguagem: falas de controle.'**
+  String get homeEngineControl;
+
+  /// No description provided for @homeEngineModel.
+  ///
+  /// In pt, this message translates to:
+  /// **'Motor do aparelho. Boca: {boca}.'**
+  String homeEngineModel(Object boca);
 }
 
 class _AppLocalizationsDelegate
