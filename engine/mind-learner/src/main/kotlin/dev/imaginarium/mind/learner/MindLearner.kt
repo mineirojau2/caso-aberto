@@ -1,10 +1,13 @@
 package dev.imaginarium.mind.learner
 
+import kotlin.math.PI
 import kotlin.math.cos
 import kotlin.math.ln
 import kotlin.math.pow
 import kotlin.math.sqrt
 import kotlin.random.Random
+
+private const val MAX_PERCENT = 100
 
 /**
  * Settings of the on-device learner. Off by default: with `enabled = false` the learner never
@@ -32,14 +35,16 @@ data class LearnerConfig(
         require(learningRate > 0.0) { "learningRate must be positive" }
         require(winRateAlpha in 0.0..1.0 && baselineAlpha in 0.0..1.0) { "alpha must be in [0, 1]" }
         require(maxUpdatesPerSession >= 0 && maxUpdateMillisPerSession >= 0) { "limits must be >= 0" }
-        require(minBatteryPercent in 0..100) { "minBatteryPercent must be in [0, 100]" }
+        require(minBatteryPercent in 0..MAX_PERCENT) { "minBatteryPercent must be in [0, 100]" }
     }
 }
 
 /** Device state the platform reports. The Android app implements it; tests use a fake. */
 interface DeviceConditions {
     fun isCharging(): Boolean
+
     fun isIdle(): Boolean
+
     fun batteryPercent(): Int
 }
 
@@ -61,6 +66,7 @@ data class EpisodeOutcome(
 
 sealed interface LearnResult {
     data class Updated(val reward: Double, val advantage: Double) : LearnResult
+
     data class Skipped(val reason: SkipReason) : LearnResult
 }
 
@@ -114,7 +120,10 @@ class MindLearner(
     }
 
     /** Samples one culprit answer from the current weights. */
-    fun respond(features: DoubleArray, rng: Random): PolicySample {
+    fun respond(
+        features: DoubleArray,
+        rng: Random,
+    ): PolicySample {
         val d = current.distributions(features)
         val act = categorical(d.pAct, rng)
         val emo = categorical(d.pEmo, rng)
@@ -124,19 +133,8 @@ class MindLearner(
 
     /** Learns from one finished game if the config and the device allow it. */
     fun learn(outcome: EpisodeOutcome): LearnResult {
-        if (!config.enabled) return LearnResult.Skipped(SkipReason.DISABLED)
-        if (!conditions.isCharging() || !conditions.isIdle()) {
-            return LearnResult.Skipped(SkipReason.NOT_CHARGING_OR_IDLE)
-        }
-        if (conditions.batteryPercent() < config.minBatteryPercent) {
-            return LearnResult.Skipped(SkipReason.LOW_BATTERY)
-        }
-        if (updatesThisSession >= config.maxUpdatesPerSession) {
-            return LearnResult.Skipped(SkipReason.UPDATE_LIMIT)
-        }
-        if (millisThisSession >= config.maxUpdateMillisPerSession) {
-            return LearnResult.Skipped(SkipReason.TIME_LIMIT)
-        }
+        val blocked = gate()
+        if (blocked != null) return LearnResult.Skipped(blocked)
 
         val started = clock.nowMillis()
         val win = if (outcome.detectiveWon) 1.0 else 0.0
@@ -159,11 +157,25 @@ class MindLearner(
         return LearnResult.Updated(reward, advantage)
     }
 
+    /** The reason updates are blocked right now, or null when one may run. */
+    private fun gate(): SkipReason? =
+        when {
+            !config.enabled -> SkipReason.DISABLED
+            !conditions.isCharging() || !conditions.isIdle() -> SkipReason.NOT_CHARGING_OR_IDLE
+            conditions.batteryPercent() < config.minBatteryPercent -> SkipReason.LOW_BATTERY
+            updatesThisSession >= config.maxUpdatesPerSession -> SkipReason.UPDATE_LIMIT
+            millisThisSession >= config.maxUpdateMillisPerSession -> SkipReason.TIME_LIMIT
+            else -> null
+        }
+
     /** The current weights in the exported JSON schema, for the app to store on the device. */
     fun exportJson(): String = current.toJson()
 
     /** Reward of one game, as in `rl.episode_reward`, with the running win rate as the group rate. */
-    internal fun episodeReward(outcome: EpisodeOutcome, groupWinRate: Double): Double {
+    internal fun episodeReward(
+        outcome: EpisodeOutcome,
+        groupWinRate: Double,
+    ): Double {
         val win = if (outcome.detectiveWon) 1.0 else 0.0
         val direction = if (groupWinRate > config.targetWinRate) 1.0 else -1.0
         val calibration =
@@ -188,26 +200,32 @@ class MindLearner(
         }
     }
 
-    private fun categorical(p: DoubleArray, rng: Random): Int {
-        val u = rng.nextDouble()
-        var acc = 0.0
-        for (k in p.indices) {
-            acc += p[k]
-            if (u < acc) return k
-        }
-        return p.lastIndex
-    }
-
-    /** Standard normal draw by Box-Muller, from the injected generator (reproducible in tests). */
-    private fun gaussian(rng: Random): Double {
-        val u1 = 1.0 - rng.nextDouble()
-        val u2 = rng.nextDouble()
-        return sqrt(-2.0 * ln(u1)) * cos(2.0 * Math.PI * u2)
-    }
-
     private companion object {
         const val ADAM_B1 = 0.9
         const val ADAM_B2 = 0.999
         const val ADAM_EPS = 1e-8
     }
+}
+
+private fun categorical(
+    p: DoubleArray,
+    rng: Random,
+): Int {
+    val u = rng.nextDouble()
+    var acc = 0.0
+    for (k in p.indices) {
+        acc += p[k]
+        if (u < acc) return k
+    }
+    return p.lastIndex
+}
+
+private const val NEG_TWO = -2.0
+private val TWO_PI = 2.0 * PI
+
+/** Standard normal draw by Box-Muller, from the injected generator (reproducible in tests). */
+private fun gaussian(rng: Random): Double {
+    val u1 = 1.0 - rng.nextDouble()
+    val u2 = rng.nextDouble()
+    return sqrt(NEG_TWO * ln(u1)) * cos(TWO_PI * u2)
 }

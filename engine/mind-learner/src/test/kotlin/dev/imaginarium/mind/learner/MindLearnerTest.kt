@@ -24,7 +24,9 @@ private class FakeConditions(
     var battery: Int = 100,
 ) : DeviceConditions {
     override fun isCharging() = charging
+
     override fun isIdle() = idle
+
     override fun batteryPercent() = battery
 }
 
@@ -55,7 +57,6 @@ private fun fixtureText(): String =
 private fun JsonArray.doubles(): DoubleArray = DoubleArray(size) { this[it].jsonPrimitive.double }
 
 class MindLearnerTest {
-
     // Parity with numpy: forward pass, objective and gradients from training/caso_training/mind.
     @Test
     fun matchesPythonFixture() {
@@ -66,12 +67,13 @@ class MindLearnerTest {
         for (case in cases) {
             val c = case.jsonObject
             val x = c.getValue("x").jsonArray.doubles()
-            val sample = PolicySample(
-                act = c.getValue("act").jsonPrimitive.content.toInt(),
-                emo = c.getValue("emo").jsonPrimitive.content.toInt(),
-                rawIntensity = c.getValue("raw_intensity").jsonPrimitive.double,
-                sigma = c.getValue("sigma").jsonPrimitive.double,
-            )
+            val sample =
+                PolicySample(
+                    act = c.getValue("act").jsonPrimitive.content.toInt(),
+                    emo = c.getValue("emo").jsonPrimitive.content.toInt(),
+                    rawIntensity = c.getValue("raw_intensity").jsonPrimitive.double,
+                    sigma = c.getValue("sigma").jsonPrimitive.double,
+                )
             val adv = c.getValue("adv").jsonPrimitive.double
             val beta = c.getValue("beta").jsonPrimitive.double
 
@@ -198,7 +200,14 @@ class MindLearnerTest {
         repeat(400) {
             val step = EpisodeStep(x, learner.respond(x, rng))
             val caughtEarly = step.sample.act == ACT_REVEAL
-            learner.learn(EpisodeOutcome(listOf(step), detectiveWon = false, caughtEarly = caughtEarly, caseImpossible = false))
+            val outcome =
+                EpisodeOutcome(
+                    listOf(step),
+                    detectiveWon = false,
+                    caughtEarly = caughtEarly,
+                    caseImpossible = false,
+                )
+            learner.learn(outcome)
         }
         val after = learner.policy().distributions(x).pAct[ACT_REVEAL]
         assertTrue(after < probe - 0.05, "P(reveal) went from $probe to $after")
@@ -212,14 +221,20 @@ class MindLearnerTest {
         return out.toDoubleArray()
     }
 
-    private fun flatten(value: kotlinx.serialization.json.JsonElement, out: MutableList<Double>) {
+    private fun flatten(
+        value: kotlinx.serialization.json.JsonElement,
+        out: MutableList<Double>,
+    ) {
         when (value) {
             is JsonArray -> value.forEach { flatten(it, out) }
             else -> out.add(value.jsonPrimitive.double)
         }
     }
 
-    private fun steps(learner: MindLearner, n: Int): List<EpisodeStep> {
+    private fun steps(
+        learner: MindLearner,
+        n: Int,
+    ): List<EpisodeStep> {
         val rng = Random(n)
         return List(n) { i ->
             val x = features(100 + i)
@@ -227,7 +242,10 @@ class MindLearnerTest {
         }
     }
 
-    private fun outcome(caughtEarly: Boolean, steps: List<EpisodeStep>) = EpisodeOutcome(
+    private fun outcome(
+        caughtEarly: Boolean,
+        steps: List<EpisodeStep>,
+    ) = EpisodeOutcome(
         steps = steps,
         detectiveWon = caughtEarly,
         caughtEarly = caughtEarly,
@@ -251,7 +269,10 @@ class MindLearnerTest {
         conditions: FakeConditions = FakeConditions(),
     ) = MindLearner(shipped, config, conditions, FakeClock())
 
-    private fun assertClose(expected: Double, actual: Double) {
+    private fun assertClose(
+        expected: Double,
+        actual: Double,
+    ) {
         assertTrue(abs(expected - actual) < TOL, "expected $expected, got $actual")
     }
 

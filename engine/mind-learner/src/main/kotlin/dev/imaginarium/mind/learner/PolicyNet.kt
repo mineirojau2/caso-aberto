@@ -14,6 +14,8 @@ import kotlin.math.ln
 import kotlin.math.tanh
 
 /** Number of dialogue acts, emotions and outputs; same order as `caso_training.mind.game`. */
+private const val HALF = 0.5
+
 const val N_ACT = 6
 const val N_EMO = 6
 const val N_OUT = N_ACT + N_EMO + 1
@@ -59,11 +61,55 @@ class PolicyNet(val inputDim: Int, val hidden: Int, val params: DoubleArray) {
      * Gradient of `adv * log pi(a|x) + beta * H(pi(.|x))` for the given sample, with respect to
      * every parameter, in the same flat layout as [params]. Mirrors `log_prob_entropy_grads`.
      */
-    fun gradient(x: DoubleArray, sample: PolicySample, adv: Double, beta: Double): DoubleArray {
+    fun gradient(
+        x: DoubleArray,
+        sample: PolicySample,
+        adv: Double,
+        beta: Double,
+    ): DoubleArray {
         val fw = forward(x)
-        val pa = softmax(fw.out.copyOfRange(0, N_ACT))
-        val pe = softmax(fw.out.copyOfRange(N_ACT, N_ACT + N_EMO))
-        val mu = sigmoid(fw.out[N_OUT - 1])
+        val dOut = outputDelta(fw.out, sample, adv, beta)
+        val g = DoubleArray(params.size)
+        // Output layer: Wo[j][k] has gradient h2[j] * dOut[k]; bo has dOut.
+        for (j in 0 until hidden) {
+            for (k in 0 until N_OUT) g[offWo + j * N_OUT + k] = fw.h2[j] * dOut[k]
+        }
+        for (k in 0 until N_OUT) g[offBo + k] = dOut[k]
+        // Hidden layer 2.
+        val dZ2 =
+            DoubleArray(hidden) { j ->
+                var s = 0.0
+                for (k in 0 until N_OUT) s += params[offWo + j * N_OUT + k] * dOut[k]
+                s * (1.0 - fw.h2[j] * fw.h2[j])
+            }
+        for (i in 0 until hidden) {
+            for (j in 0 until hidden) g[offW2 + i * hidden + j] = fw.h1[i] * dZ2[j]
+        }
+        for (j in 0 until hidden) g[offB2 + j] = dZ2[j]
+        // Hidden layer 1.
+        val dZ1 =
+            DoubleArray(hidden) { i ->
+                var s = 0.0
+                for (j in 0 until hidden) s += params[offW2 + i * hidden + j] * dZ2[j]
+                s * (1.0 - fw.h1[i] * fw.h1[i])
+            }
+        for (i in 0 until inputDim) {
+            for (j in 0 until hidden) g[offW1 + i * hidden + j] = x[i] * dZ1[j]
+        }
+        for (j in 0 until hidden) g[offB1 + j] = dZ1[j]
+        return g
+    }
+
+    /** d(objective)/d(output logits and intensity logit), before the output layer. */
+    private fun outputDelta(
+        out: DoubleArray,
+        sample: PolicySample,
+        adv: Double,
+        beta: Double,
+    ): DoubleArray {
+        val pa = softmax(out.copyOfRange(0, N_ACT))
+        val pe = softmax(out.copyOfRange(N_ACT, N_ACT + N_EMO))
+        val mu = sigmoid(out[N_OUT - 1])
         val entA = entropy(pa)
         val entE = entropy(pe)
         val dOut = DoubleArray(N_OUT)
@@ -77,57 +123,36 @@ class PolicyNet(val inputDim: Int, val hidden: Int, val params: DoubleArray) {
         }
         val s2 = sample.sigma * sample.sigma
         dOut[N_OUT - 1] = adv * (sample.rawIntensity - mu) / s2 * mu * (1.0 - mu)
-
-        val g = DoubleArray(params.size)
-        // Output layer: Wo[j][k] has gradient h2[j] * dOut[k]; bo has dOut.
-        for (j in 0 until hidden) {
-            for (k in 0 until N_OUT) g[offWo + j * N_OUT + k] = fw.h2[j] * dOut[k]
-        }
-        for (k in 0 until N_OUT) g[offBo + k] = dOut[k]
-        // Hidden layer 2.
-        val dZ2 = DoubleArray(hidden) { j ->
-            var s = 0.0
-            for (k in 0 until N_OUT) s += params[offWo + j * N_OUT + k] * dOut[k]
-            s * (1.0 - fw.h2[j] * fw.h2[j])
-        }
-        for (i in 0 until hidden) {
-            for (j in 0 until hidden) g[offW2 + i * hidden + j] = fw.h1[i] * dZ2[j]
-        }
-        for (j in 0 until hidden) g[offB2 + j] = dZ2[j]
-        // Hidden layer 1.
-        val dZ1 = DoubleArray(hidden) { i ->
-            var s = 0.0
-            for (j in 0 until hidden) s += params[offW2 + i * hidden + j] * dZ2[j]
-            s * (1.0 - fw.h1[i] * fw.h1[i])
-        }
-        for (i in 0 until inputDim) {
-            for (j in 0 until hidden) g[offW1 + i * hidden + j] = x[i] * dZ1[j]
-        }
-        for (j in 0 until hidden) g[offB1 + j] = dZ1[j]
-        return g
+        return dOut
     }
 
     /** The scalar that [gradient] differentiates. Used by tests and to check the gradient. */
-    fun objective(x: DoubleArray, sample: PolicySample, adv: Double, beta: Double): Double {
+    fun objective(
+        x: DoubleArray,
+        sample: PolicySample,
+        adv: Double,
+        beta: Double,
+    ): Double {
         val d = distributions(x)
         val logp = ln(d.pAct[sample.act]) + ln(d.pEmo[sample.emo])
         val z = (sample.rawIntensity - d.mu) / sample.sigma
-        val logn = -0.5 * z * z
+        val logn = -HALF * z * z
         return adv * (logp + logn) + beta * (entropy(d.pAct) + entropy(d.pEmo))
     }
 
     /** Exports the weights in the schema of `PolicyNet.to_dict()` (schema 0.1). */
     fun toJson(): String {
-        val weights = JsonObject(
-            mapOf(
-                "W1" to matrix(offW1, inputDim, hidden),
-                "b1" to vector(offB1, hidden),
-                "W2" to matrix(offW2, hidden, hidden),
-                "b2" to vector(offB2, hidden),
-                "Wo" to matrix(offWo, hidden, N_OUT),
-                "bo" to vector(offBo, N_OUT),
-            ),
-        )
+        val weights =
+            JsonObject(
+                mapOf(
+                    "W1" to matrix(offW1, inputDim, hidden),
+                    "b1" to vector(offB1, hidden),
+                    "W2" to matrix(offW2, hidden, hidden),
+                    "b2" to vector(offB2, hidden),
+                    "Wo" to matrix(offWo, hidden, N_OUT),
+                    "bo" to vector(offBo, N_OUT),
+                ),
+            )
         return JsonObject(
             mapOf(
                 "schema_version" to JsonPrimitive("0.1"),
@@ -139,31 +164,41 @@ class PolicyNet(val inputDim: Int, val hidden: Int, val params: DoubleArray) {
         ).toString()
     }
 
-    private fun matrix(off: Int, rows: Int, cols: Int) = JsonArray(
+    private fun matrix(
+        off: Int,
+        rows: Int,
+        cols: Int,
+    ) = JsonArray(
         List(rows) { r -> JsonArray(List(cols) { c -> JsonPrimitive(params[off + r * cols + c]) }) },
     )
 
-    private fun vector(off: Int, n: Int) = JsonArray(List(n) { JsonPrimitive(params[off + it]) })
+    private fun vector(
+        off: Int,
+        n: Int,
+    ) = JsonArray(List(n) { JsonPrimitive(params[off + it]) })
 
     private class Forward(val h1: DoubleArray, val h2: DoubleArray, val out: DoubleArray)
 
     private fun forward(x: DoubleArray): Forward {
         require(x.size == inputDim) { "expected $inputDim features, got ${x.size}" }
-        val h1 = DoubleArray(hidden) { j ->
-            var s = params[offB1 + j]
-            for (i in 0 until inputDim) s += x[i] * params[offW1 + i * hidden + j]
-            tanh(s)
-        }
-        val h2 = DoubleArray(hidden) { j ->
-            var s = params[offB2 + j]
-            for (i in 0 until hidden) s += h1[i] * params[offW2 + i * hidden + j]
-            tanh(s)
-        }
-        val out = DoubleArray(N_OUT) { k ->
-            var s = params[offBo + k]
-            for (j in 0 until hidden) s += h2[j] * params[offWo + j * N_OUT + k]
-            s
-        }
+        val h1 =
+            DoubleArray(hidden) { j ->
+                var s = params[offB1 + j]
+                for (i in 0 until inputDim) s += x[i] * params[offW1 + i * hidden + j]
+                tanh(s)
+            }
+        val h2 =
+            DoubleArray(hidden) { j ->
+                var s = params[offB2 + j]
+                for (i in 0 until hidden) s += h1[i] * params[offW2 + i * hidden + j]
+                tanh(s)
+            }
+        val out =
+            DoubleArray(N_OUT) { k ->
+                var s = params[offBo + k]
+                for (j in 0 until hidden) s += h2[j] * params[offWo + j * N_OUT + k]
+                s
+            }
         return Forward(h1, h2, out)
     }
 
@@ -172,8 +207,10 @@ class PolicyNet(val inputDim: Int, val hidden: Int, val params: DoubleArray) {
     companion object {
         const val EPS = 1e-12
 
-        fun paramCount(inputDim: Int, hidden: Int): Int =
-            inputDim * hidden + hidden + hidden * hidden + hidden + hidden * N_OUT + N_OUT
+        fun paramCount(
+            inputDim: Int,
+            hidden: Int,
+        ): Int = inputDim * hidden + hidden + hidden * hidden + hidden + hidden * N_OUT + N_OUT
 
         /** Parses a policy exported by `PolicyNet.to_dict()` (or `toJson`). */
         fun fromJson(text: String): PolicyNet {
@@ -194,7 +231,10 @@ class PolicyNet(val inputDim: Int, val hidden: Int, val params: DoubleArray) {
         private fun JsonObject.matrix(name: String): List<List<Double>> =
             getValue(name).jsonArray.map { row -> row.jsonArray.map { it.jsonPrimitive.double } }
 
-        private fun flattenInto(value: JsonElement, out: MutableList<Double>) {
+        private fun flattenInto(
+            value: JsonElement,
+            out: MutableList<Double>,
+        ) {
             when (value) {
                 is JsonPrimitive -> out.add(value.double)
                 is JsonArray -> value.forEach { flattenInto(it, out) }
