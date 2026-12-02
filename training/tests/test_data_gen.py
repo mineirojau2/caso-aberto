@@ -93,7 +93,7 @@ def test_rejected_pairs_have_no_target_and_count_attempts() -> None:
     for pair in pairs:
         assert not pair.accepted
         assert pair.target is None
-        assert pair.attempts == 3
+        assert pair.attempts <= 2
 
 
 def test_pipeline_is_deterministic_for_fixed_seeds() -> None:

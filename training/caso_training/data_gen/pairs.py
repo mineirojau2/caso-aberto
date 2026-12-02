@@ -22,9 +22,12 @@ from caso_training.dialogue.boca import Generator, build_messages
 from caso_training.dialogue.policy_rules import MAX_WORDS, choose_act, suspect_questions
 from caso_training.world.fiscal import Fiscal
 
-MAX_ATTEMPTS = 3
+MAX_ATTEMPTS = 2
 MAX_NEW_TOKENS = 80
-PAIR_VERSION = "0.2"
+PAIR_VERSION = "0.3"
+# Issues that a second try can fix by naming the missing room or time in the prompt. Any other
+# rejection is not retried: the teacher is greedy, so the same input would give the same line.
+RETRY_ISSUES = frozenset({"TIME_MISSING", "ROOM_MISSING"})
 
 
 @dataclass(frozen=True)
@@ -107,6 +110,46 @@ def build_pairs(
     return list(iter_pairs(spec, seed, teacher, rng))
 
 
+def _required_phrase(claim: Any) -> str:
+    """What the teacher must say for this act, as plain words (room with spaces, HH:MM time)."""
+    if claim is None:
+        return ""
+    room = str(claim.room or "").replace("_", " ")
+    return f"'{room}' e o horário '{claim.t}'" if room else f"o horário '{claim.t}'"
+
+
+def _teacher_messages(messages: list[dict[str, str]], claim: Any, note: str = "") -> list[dict[str, str]]:
+    """The chat the teacher sees: the stored input plus one required-content line.
+
+    The stored pair keeps the Boca prompt unchanged, so the distilled model still learns from the
+    same input format. Only the teacher gets the reminder.
+    """
+    if claim is None:
+        rule = "Regra obrigatória: não diga nenhum lugar nem horário."
+    else:
+        rule = (
+            f"Regra obrigatória: a fala precisa dizer {_required_phrase(claim)}, "
+            "com o horário escrito como HH:MM."
+        )
+    extra = "\n" + rule + ("\n" + note if note else "")
+    teacher_messages = [dict(m) for m in messages]
+    teacher_messages[-1]["content"] += extra
+    return teacher_messages
+
+
+def _correction(issues: list[str], claim: Any, previous: str) -> str:
+    """Second-try note: name what was missing in the rejected line, so the input changes."""
+    missing = []
+    if "ROOM_MISSING" in issues:
+        missing.append("não disse o lugar")
+    if "TIME_MISSING" in issues:
+        missing.append("não disse o horário")
+    return (
+        f"A fala anterior ({previous!r}) foi recusada porque {' e '.join(missing)}. "
+        f"Refaça a fala e diga {_required_phrase(claim)}."
+    )
+
+
 def _teach(
     spec: dict[str, Any],
     fiscal: Fiscal,
@@ -117,8 +160,9 @@ def _teach(
 ) -> tuple[str | None, bool, int, list[str], list[dict[str, Any]]]:
     last_issues: list[str] = []
     log: list[dict[str, Any]] = []
+    note = ""
     for attempt in range(1, MAX_ATTEMPTS + 1):
-        line = teacher.generate(messages, MAX_NEW_TOKENS)
+        line = teacher.generate(_teacher_messages(messages, claim, note), MAX_NEW_TOKENS)
         result = check_line(spec, fiscal, act, claim, line)
         log.append(
             {
@@ -131,4 +175,7 @@ def _teach(
         if result.accepted:
             return line.strip(), True, attempt, [], log
         last_issues = list(result.issues)
-    return None, False, MAX_ATTEMPTS, last_issues, log
+        if attempt == MAX_ATTEMPTS or not RETRY_ISSUES.intersection(last_issues):
+            break
+        note = _correction(last_issues, claim, line.strip())
+    return None, False, len(log), last_issues, log
