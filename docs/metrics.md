@@ -27,3 +27,10 @@ Every metric is reported with its raw CSV, the commit, the device and the model 
 - **no-USB path** (`python -m caso_bench import`, file from the app's bench mode): the app measures itself. Results carry the mark `SELF_REPORTED` in folder names and summaries (ADR 0003). The mark is not in CLAUDE.md rule 1 yet, so the founder must confirm it.
 
 The two paths are not mixed in one series. The import command refuses files from different builds or devices in one run.
+
+## Orchestrator (Phase 8)
+
+- **Per-stage latency:** `stt_final_ms` (end of speech to final text), `mind_ms` (0 when the response was anticipated), `first_sentence_ms` (to the first checked sentence on screen), `tts_first_sample_ms` (to the first synthesized audio), `first_audio_ms` (to the first audio handed to the player; this is the perceived latency). Measured only on a phone; emulator rows are marked EMULATOR and are not results.
+- **Anticipation hit rate:** hits / (hits + misses), over turns that had a speculation to check. `started` counts speculations begun.
+- **Anticipation time saved:** for each hit, generation time minus the time still spent waiting after the final text arrived, never negative. Summed over a session.
+- **Barge-in:** a turn with `interrupted = true` and `completed = false`.

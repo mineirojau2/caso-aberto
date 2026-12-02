@@ -35,7 +35,7 @@ adb shell "rm -rf $tmp"
 adb logcat -c || true
 
 adb shell am instrument -w -r \
-  -e class dev.imaginarium.spike.pipeline.PipelineEmulatorTest \
+  -e class dev.imaginarium.spike.pipeline.PipelineEmulatorTest,dev.imaginarium.spike.pipeline.OrchestratorEmulatorTest \
   dev.imaginarium.spike.pipeline.test/androidx.test.runner.AndroidJUnitRunner \
   | tee "$out/EMULATOR-instrumentation.txt"
 

@@ -5,6 +5,7 @@
 #include <android/log.h>
 #include <jni.h>
 
+#include <functional>
 #include <string>
 #include <vector>
 
@@ -26,7 +27,10 @@ std::string to_std(JNIEnv* env, jstring value) {
     return out;
 }
 
-std::string generate(llama_model* model, const std::string& prompt, int max_tokens) {
+// Decodes up to max_tokens after the prompt. Each non-empty piece goes to on_piece; returning false
+// stops generation. Returns an error message, or an empty string when decoding ran.
+std::string decode_pieces(llama_model* model, const std::string& prompt, int max_tokens,
+                          const std::function<bool(const std::string&)>& on_piece) {
     llama_context_params params = llama_context_default_params();
     params.n_ctx = kContextTokens;
     params.n_batch = kContextTokens;
@@ -53,7 +57,6 @@ std::string generate(llama_model* model, const std::string& prompt, int max_toke
     llama_sampler* sampler = llama_sampler_chain_init(llama_sampler_chain_default_params());
     llama_sampler_chain_add(sampler, llama_sampler_init_greedy());
 
-    std::string reply;
     for (int i = 0; i < max_tokens; ++i) {
         const llama_token id = llama_sampler_sample(sampler, ctx, -1);
         if (llama_vocab_is_eog(vocab, id)) {
@@ -61,11 +64,7 @@ std::string generate(llama_model* model, const std::string& prompt, int max_toke
         }
         char piece[256];
         const int n = llama_token_to_piece(vocab, id, piece, sizeof(piece), 0, /*special=*/false);
-        if (n > 0) {
-            reply.append(piece, static_cast<size_t>(n));
-        }
-        // Stop at the end of the first sentence (or a line break): the spike measures one answer.
-        if (reply.find_first_of(".!?\n") != std::string::npos) {
+        if (n > 0 && !on_piece(std::string(piece, static_cast<size_t>(n)))) {
             break;
         }
         if (llama_decode(ctx, llama_batch_get_one(const_cast<llama_token*>(&id), 1)) != 0) {
@@ -75,7 +74,17 @@ std::string generate(llama_model* model, const std::string& prompt, int max_toke
 
     llama_sampler_free(sampler);
     llama_free(ctx);
-    return reply;
+    return "";
+}
+
+// The spike's one-answer generation: stops at the end of the first sentence (or a line break).
+std::string generate(llama_model* model, const std::string& prompt, int max_tokens) {
+    std::string reply;
+    const std::string error = decode_pieces(model, prompt, max_tokens, [&reply](const std::string& piece) {
+        reply += piece;
+        return reply.find_first_of(".!?\n") == std::string::npos;
+    });
+    return error.empty() ? reply : error;
 }
 
 }  // namespace
@@ -111,6 +120,37 @@ Java_dev_imaginarium_spike_llm_LlmBridge_nativeGenerate(JNIEnv* env, jobject /*t
     jbyteArray out = env->NewByteArray(static_cast<jsize>(reply.size()));
     env->SetByteArrayRegion(out, 0, static_cast<jsize>(reply.size()),
                             reinterpret_cast<const jbyte*>(reply.data()));
+    return out;
+}
+
+// Streams each piece to sink.onToken(byte[]) while decoding, so the first sentence can reach the
+// voice before generation ends. Pieces are raw bytes (a token can split a multibyte character): Kotlin
+// joins them. onToken returns false to stop. Returns the error as bytes, or an empty array when it ran.
+extern "C" JNIEXPORT jbyteArray JNICALL
+Java_dev_imaginarium_spike_llm_LlmBridge_nativeGenerateStream(JNIEnv* env, jobject /*thiz*/, jlong handle,
+                                                              jstring prompt, jint max_tokens, jobject sink) {
+    auto* session = reinterpret_cast<Session*>(handle);
+    std::string error = "ERRO: modelo nao carregado";
+    jclass sink_class = env->GetObjectClass(sink);
+    jmethodID on_token = env->GetMethodID(sink_class, "onToken", "([B)Z");
+    env->DeleteLocalRef(sink_class);
+    if (on_token == nullptr) {
+        env->ExceptionClear();
+        error = "ERRO: sink sem onToken";
+    } else if (session != nullptr && session->model != nullptr) {
+        const std::string text = to_std(env, prompt);
+        error = decode_pieces(session->model, text, max_tokens, [&](const std::string& piece) {
+            jbyteArray bytes = env->NewByteArray(static_cast<jsize>(piece.size()));
+            env->SetByteArrayRegion(bytes, 0, static_cast<jsize>(piece.size()),
+                                    reinterpret_cast<const jbyte*>(piece.data()));
+            const jboolean keep_going = env->CallBooleanMethod(sink, on_token, bytes);
+            env->DeleteLocalRef(bytes);
+            return keep_going == JNI_TRUE && !env->ExceptionCheck();
+        });
+    }
+    jbyteArray out = env->NewByteArray(static_cast<jsize>(error.size()));
+    env->SetByteArrayRegion(out, 0, static_cast<jsize>(error.size()),
+                            reinterpret_cast<const jbyte*>(error.data()));
     return out;
 }
 

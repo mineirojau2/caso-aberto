@@ -135,3 +135,22 @@ Branch `claude/project-thread-ro9j8k`, based on `main`. Decision record: `docs/d
 | STT latency on the bench | pending (needs device) | |
 
 Next: recordings by the founder and volunteers (`tools/recorder`), then the first real WER run. Model choice stays with Phase 1 ADRs.
+
+## Phase 8: real-time orchestrator (PR #52, not merged)
+
+Code in `engine/orchestrator` (pure JVM) and adapters in `engine/spike-pipeline-android/.../orchestration`. Design: `docs/decisions/0013-orchestrator-streaming.md`.
+
+| Item | State | Evidence |
+| --- | --- | --- |
+| Streaming pipeline with bounded queues and cancellation | done, JVM tests | `engine/orchestrator`, `OrchestratorTest.kt` |
+| Sentence-level TTS (voice starts on the first sentence) | done on fakes (virtual time); on real models Qwen streams tokens, so the first sentence can reach the voice before generation ends (checked on the emulator, EMULATOR) | `firstSentenceIsPlayedBeforeTheResponseIsFinished`, `OrchestratorEmulatorTest` |
+| Barge-in (player speech stops the voice, recorded as interruption) | done on fakes | `playerSpeechStopsTheVoiceAndIsRecordedAsAnInterruption` |
+| Anticipation with hit rate and time saved | done on fakes; idle on the real pipeline (whisper is batch, no partials) | `anticipatedResponseIsReusedWhenTheIntentMatches` |
+| Device profile by RAM, temperature and battery; economy mode | done, unit tests; thresholds are placeholders | `DeviceProfileTest.kt` |
+| Adapters to whisper, Qwen, Piper and AudioTrack | written; compiled and run only in CI (no Android SDK in the working container) | `orchestration/Adapters.kt`, `NativeModels.kt` |
+| One turn on the real models, on an x86_64 emulator (EMULATOR) | written; runs in the `emulator` workflow | `OrchestratorEmulatorTest.kt` |
+| Mind, persona checker | placeholders: fixed act, persona terms only (no truth-table check on device) | `ReplyMind`, `PersonaChecker` |
+| Latency, memory and battery on the reference phones | **pending**: one batched device test, not run | |
+| Live microphone conversation in the app | **pending**: needs streaming STT | |
+
+Phase 5 is not part of this branch.
