@@ -9,9 +9,11 @@ Usage (from training/, inside the project venv):
     python -m caso_training.data_gen.progress_app --teacher fixture --batch-size 5 --no-gui
 
 The default teacher is the approved Qwen2.5-7B-Instruct on CPU, which is slow: expect minutes
-per line on a desktop CPU. ``--teacher fixture`` is the pipeline test teacher (not a model).
+per line on a desktop CPU. ``--teacher gpu`` runs the same model as the pinned Q4_K_M GGUF on the
+GPU (llama.cpp, all layers offloaded; model folder training/models/qwen2.5-7b-instruct-gguf).
+``--teacher fixture`` is the pipeline test teacher (not a model).
 Output goes to training/data_gen/runs/ and is git-ignored. Files from the fixture are marked
-SAMPLE in their stats; files from the real teacher are marked CPU_RUN.
+SAMPLE in their stats; files from the CPU teacher are marked CPU_RUN and from the GPU teacher GPU_RUN.
 """
 
 from __future__ import annotations
@@ -34,12 +36,18 @@ from caso_training.data_gen.pipeline import EchoFixture
 RUNS_DIR = Path(__file__).resolve().parents[2] / "data_gen" / "runs"
 FIXTURE_LABEL = "fixture (teste do pipeline, não é modelo)"
 QWEN_LABEL = "qwen2.5-7b-instruct (CPU, lento)"
+GPU_LABEL = "qwen2.5-7b-instruct (GPU, GGUF Q4_K_M)"
+GPU_MODEL_DIR = Path(__file__).resolve().parents[2] / "models" / "qwen2.5-7b-instruct-gguf"
 RNG_SEED = 5
 
 
 def build_teacher(label: str) -> Any:
     if label == FIXTURE_LABEL:
         return EchoFixture()
+    if label == GPU_LABEL:
+        from caso_training.data_gen.teacher import GgufTeacher
+
+        return GgufTeacher(GPU_MODEL_DIR, n_gpu_layers=-1, n_threads=4)
     from caso_training.data_gen.teacher import QwenTeacher
 
     return QwenTeacher(device="cpu")
@@ -63,6 +71,12 @@ class Session:
         self.batch_no = 0
 
 
+def _marker(label: str) -> str:
+    if label == FIXTURE_LABEL:
+        return "SAMPLE"
+    return "GPU_RUN" if label == GPU_LABEL else "CPU_RUN"
+
+
 def output_path(batch_no: int, start_seed: int) -> Path:
     stamp = datetime.now().strftime("%Y%m%d-%H%M%S")
     return RUNS_DIR / f"batch_{batch_no:03d}_seeds{start_seed:05d}_{stamp}.jsonl"
@@ -78,7 +92,7 @@ def run_batch_into(
     """Run one batch and write each pair to ``out`` as it is finished. Shared by GUI and CLI."""
     if session.teacher is None:
         session.teacher = build_teacher(session.label)
-    marker = "SAMPLE" if session.label == FIXTURE_LABEL else "CPU_RUN"
+    marker = _marker(session.label)
     out.parent.mkdir(parents=True, exist_ok=True)
     start = session.next_seed
     with out.open("a", encoding="utf-8") as fh:
@@ -100,8 +114,12 @@ def run_batch_into(
     return result
 
 
+def _label_for(teacher: str) -> str:
+    return {"fixture": FIXTURE_LABEL, "gpu": GPU_LABEL}.get(teacher, QWEN_LABEL)
+
+
 def run_cli(args: argparse.Namespace) -> int:
-    session = Session(FIXTURE_LABEL if args.teacher == "fixture" else QWEN_LABEL)
+    session = Session(_label_for(args.teacher))
     session.next_seed = args.start_seed
     out = output_path(1, args.start_seed)
     started = time.perf_counter()
@@ -163,7 +181,7 @@ class ProgressApp:
         self.teacher_var = tk.StringVar(value=label)
         self.teacher_box = ttk.Combobox(
             top, textvariable=self.teacher_var, width=42, state="readonly",
-            values=[FIXTURE_LABEL, QWEN_LABEL],
+            values=[FIXTURE_LABEL, QWEN_LABEL, GPU_LABEL],
         )
         self.teacher_box.pack(side="left", padx=6)
 
@@ -391,7 +409,7 @@ class ProgressApp:
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("--teacher", default="qwen", choices=["fixture", "qwen"])
+    parser.add_argument("--teacher", default="qwen", choices=["fixture", "qwen", "gpu"])
     parser.add_argument("--batch-size", type=int, default=BATCH_SIZE)
     parser.add_argument("--start-seed", type=int, default=0)
     parser.add_argument("--no-gui", action="store_true", help="run one batch in the terminal")
@@ -400,7 +418,7 @@ def main(argv: list[str] | None = None) -> int:
         return run_cli(args)
     import tkinter as tk
 
-    label = FIXTURE_LABEL if args.teacher == "fixture" else QWEN_LABEL
+    label = _label_for(args.teacher)
     root = tk.Tk()
     ProgressApp(root, label, args.batch_size)
     root.mainloop()
