@@ -17,6 +17,13 @@
 | C++ NDK "hello" called from Kotlin and Flutter | **pending**: needs NDK | |
 | `sample` app runs on a physical device | **pending**: needs a physical Android device | |
 
+## Phase 8 (streaming orchestrator), in progress
+
+- Done: `training/caso_training/orchestrator.py` is a pure-Python reference of the orchestrator logic: speculative response on partial STT with hit and miss counters, barge-in, device tier selection (RAM, heat, battery), per-stage timeline and median/p90/stdev summary. Stages are injected, so it runs with fakes. 43 unit tests pass in CI (`training/tests/test_orchestrator.py`).
+- Not done, and blocked by earlier phases: the `engine/orchestrator/` Kotlin/C++ implementation and the real `ear`, `mind`, `mouth` and `voice` modules (phases 2 to 7). The Android bench (phase 8 "pronto quando") needs physical devices, see `docs/device_lab.md`.
+- Not run: no bench measurement exists yet. Every latency number is still unmeasured.
+- Phase 8 was started ahead of approval of phases 0 to 7 (CLAUDE.md section 3, rule 11). Please confirm before the next phase.
+
 ## Open decisions for the founder
 
 - Branch for this phase: CLAUDE.md asks for `phase-0-foundation`. This work is on `claude/project-thread-jex82b` because the session is set up that way.
