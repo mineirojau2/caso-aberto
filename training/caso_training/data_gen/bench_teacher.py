@@ -54,6 +54,9 @@ def make(backend: str, device: str | None, model_dir: Path, threads: int) -> Any
     if backend == "gguf":
         fetch_gguf(model_dir)
         return GgufTeacher(model_dir, n_gpu_layers=-1, n_threads=threads)
+    import torch
+
+    torch.set_num_threads(threads)
     return QwenTeacher(device)
 
 
@@ -65,10 +68,6 @@ def bench(
     model_dir: Path = Path("models"),
     threads: int = 4,
 ) -> dict[str, Any]:
-    if backend == "transformers":
-        import torch
-
-        torch.set_num_threads(threads)
     teacher = make(backend, device, model_dir, threads)
     rng = random.Random(rng_seed)
     messages: list[list[dict[str, str]]] = []

@@ -134,3 +134,53 @@ def test_approved_teacher_name_is_accepted_without_loading_weights() -> None:
     from caso_training.data_gen import pipeline
 
     assert "qwen2.5-7b-instruct" in pipeline.APPROVED_TEACHERS
+
+
+def test_make_teacher_routes_approved_name_to_qwen(monkeypatch: pytest.MonkeyPatch) -> None:
+    from caso_training.data_gen import pipeline, teacher
+
+    class StubQwen:
+        def __init__(self) -> None:
+            self.name = "stub"
+
+    monkeypatch.setattr(teacher, "QwenTeacher", StubQwen)
+    built = pipeline.make_teacher("qwen2.5-7b-instruct")
+    assert isinstance(built, StubQwen)
+
+
+def test_fetch_gguf_skips_download_when_shards_exist(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from caso_training.data_gen import teacher
+
+    for name in teacher.GGUF_FILES:
+        (tmp_path / name).write_bytes(b"GGUF")
+
+    def no_network(*args: object, **kwargs: object) -> None:
+        raise AssertionError("must not download when the shards exist")
+
+    monkeypatch.setattr("urllib.request.urlretrieve", no_network)
+    paths = teacher.fetch_gguf(tmp_path)
+    assert [p.name for p in paths] == list(teacher.GGUF_FILES)
+
+
+def test_bench_flow_with_a_stub_teacher(monkeypatch: pytest.MonkeyPatch) -> None:
+    from caso_training.data_gen import bench_teacher
+
+    class StubTeacher:
+        name = "stub"
+
+        def generate(self, messages: list[dict[str, str]], max_new_tokens: int) -> str:
+            return "Eu estava na cozinha às 21:10."
+
+        def count_tokens(self, text: str) -> int:
+            return len(text.split())
+
+    monkeypatch.setattr(bench_teacher, "make", lambda *args, **kwargs: StubTeacher())
+    result = bench_teacher.bench(
+        lines=3, rng_seed=5, backend="transformers", device="cpu", threads=2
+    )
+    assert result["marker"] == "DEVICE_BENCH"
+    assert result["lines"] == 3
+    assert result["threads"] == 2
+    assert result["output_tokens_per_second"] > 0

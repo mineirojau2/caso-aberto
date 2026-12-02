@@ -116,18 +116,22 @@ Branch `claude/project-thread-ro9j8k`, based on `main`. Decision record: `docs/d
 
 Next: recordings by the founder and volunteers (`tools/recorder`), then the first real WER run. Model choice stays with Phase 1 ADRs.
 
-## Phase 5: distilled micro-model (in progress, PR not merged)
+## Phase 5: distilled micro-model (in progress, PR #50 not merged)
 
-Branch `claude/project-thread-5zq7sn`, based on `main`. Nothing here is a result: no real teacher has been approved, no data has been generated with a model, and no model has been trained.
+Branch `claude/project-thread-5zq7sn`, based on `main`. Nothing here is a result on the model: no dataset has been generated, no model has been trained, and no comparison has been run.
+
+Teacher: **Qwen2.5-7B-Instruct, approved by the founder on 2026-12-01 and pinned** to commit `a09a35458c702b33eeacc393d103063234e8bc28` (code: `training/caso_training/data_gen/teacher.py`). OLMo 2 7B Instruct was dropped because its outputs carry the Gemma terms (`docs/third_party.md`).
 
 | Item | State | Evidence |
 | --- | --- | --- |
-| Teacher licence research, recommendation, approval | done for research; recommendation: OLMo 2 7B Instruct; **waiting for the founder's approval** | `docs/third_party.md` (Phase 5 section) |
-| Data pipeline: pairs (act + sheet + facts + history -> line), filters, fiscal and fact checks | done, tested; runs with the `fixture` teacher only | `training/caso_training/data_gen/`, `training/tests/test_data_gen.py` |
+| Teacher licence (read at source), approval and pin | done: Apache 2.0, no output-use restriction; pinned | `docs/third_party.md` (Phase 5 sections) |
+| Data pipeline: pairs (act + sheet + facts + history -> line), filters, fiscal and fact checks | done, tested; the `fixture` teacher runs in tests, the real teacher is pinned and its code path is tested with stubs only | `training/caso_training/data_gen/`, `training/tests/test_data_gen.py` |
 | Dataset card template and SAMPLE card | done | `docs/dataset_cards/TEMPLATE.md`, `docs/dataset_cards/SAMPLE_phase5_pairs.md` |
 | Fine-tuning scaffolding: SFT format, config validation, run plan (no training loop) | done, tested; training not implemented | `training/caso_training/distill/`, `training/tests/test_distill_export.py` |
 | Export scaffolding: SHA-256 manifest | done, tested; no quantisation or GGUF conversion run | `training/caso_training/export/` |
-| Real generated dataset | **pending**: needs an approved teacher and the founder's go-ahead | |
-| Fine-tuned micro-model, model card, comparison with Boca v0 and a same-size general model on the Phase 4 metrics, latency, memory, battery | **pending**: none run; no claimed results | |
+| Throughput of the teacher on the founder's PC (CPU, transformers bf16, 4 threads) | measured once on 20 lines; the result file is on the PC and is **not committed** | |
+| GPU path (llama.cpp, Q4_K_M GGUF pinned at `bb5d59e`) | blocked: the runtime fails at context creation (Windows error 0xc000001d); not used | `training/caso_training/data_gen/teacher.py` (`GgufTeacher`) |
+| Real generated dataset | **pending**: the founder decides the size | |
+| Fine-tuned micro-model, model card, comparison with Boca v0 and a same-size general model on the Phase 4 metrics, latency, memory, battery | **pending**: needs the dataset and training | |
 
-Next step for the founder: approve a teacher (recommended: OLMo 2 7B Instruct, after confirming its licence at source and pinning the commit), then approve the first data run.
+Next step for the founder: decide the size of the first data run. At the measured CPU speed, generation is slow, so the size sets the time.
