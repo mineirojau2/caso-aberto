@@ -20,6 +20,13 @@
         android:text="Interrogatório em texto" />
 
     <Button
+        android:id="@+id/open_mind"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="24dp"
+        android:text="Aprendizado no celular (teste)" />
+
+    <Button
         android:id="@+id/open_bench"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"

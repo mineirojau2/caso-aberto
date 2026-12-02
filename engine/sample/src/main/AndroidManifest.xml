@@ -17,6 +17,9 @@
         <activity
             android:name=".bench.BenchActivity"
             android:exported="false" />
+        <activity
+            android:name=".mind.MindLearnerActivity"
+            android:exported="false" />
         <provider
             android:name="androidx.core.content.FileProvider"
             android:authorities="${applicationId}.benchfiles"

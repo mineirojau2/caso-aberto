@@ -53,6 +53,7 @@ dependencies {
     implementation(project(":imaginarium"))
     implementation(project(":benchcore"))
     implementation(project(":dialogue-core"))
+    implementation(project(":mind-learner"))
     implementation("androidx.core:core:1.13.1")
     testImplementation("junit:junit:4.13.2")
     androidTestImplementation("androidx.test:runner:1.6.2")
