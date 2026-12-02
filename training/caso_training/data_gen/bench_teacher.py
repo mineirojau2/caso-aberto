@@ -65,6 +65,10 @@ def bench(
     model_dir: Path = Path("models"),
     threads: int = 4,
 ) -> dict[str, Any]:
+    if backend == "transformers":
+        import torch
+
+        torch.set_num_threads(threads)
     teacher = make(backend, device, model_dir, threads)
     rng = random.Random(rng_seed)
     messages: list[list[dict[str, str]]] = []
