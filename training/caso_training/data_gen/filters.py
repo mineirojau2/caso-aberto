@@ -10,6 +10,7 @@ A teacher line is accepted only if:
 
 from __future__ import annotations
 
+import re
 from dataclasses import dataclass, field
 from typing import Any
 
@@ -20,6 +21,9 @@ MIN_WORDS = 3
 TOO_SHORT = "TOO_SHORT"
 SECRET_LEAK = "SECRET_LEAK"
 FISCAL_REJECT = "FISCAL_REJECT"
+PT_ARTICLE = "PT_ARTICLE"
+# "Ó" or "Ós" right before a time: the model wrote the Portuguese preposition "às" wrong.
+_BAD_ARTICLE = re.compile(r"(?<![^\W\d_])Ós?\s*\d{1,2}\s*(?::|h)\s*\d{2}")
 
 
 @dataclass(frozen=True)
@@ -67,5 +71,7 @@ def check_line(
     secret = secret_of(spec, str(act["speaker"]))
     if secret is not None and _norm(secret) in _norm(text):
         issues.append(SECRET_LEAK)
+    if _BAD_ARTICLE.search(text):
+        issues.append(PT_ARTICLE)
     issues.extend(check_reply(spec, act, claim, text))
     return FilterResult(accepted=not issues, issues=tuple(issues))

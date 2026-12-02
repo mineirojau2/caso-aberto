@@ -27,7 +27,7 @@ MAX_NEW_TOKENS = 80
 PAIR_VERSION = "0.3"
 # Issues that a second try can fix by naming the missing room or time in the prompt. Any other
 # rejection is not retried: the teacher is greedy, so the same input would give the same line.
-RETRY_ISSUES = frozenset({"TIME_MISSING", "ROOM_MISSING"})
+RETRY_ISSUES = frozenset({"TIME_MISSING", "ROOM_MISSING", "PT_ARTICLE"})
 
 
 @dataclass(frozen=True)
@@ -129,7 +129,7 @@ def _teacher_messages(messages: list[dict[str, str]], claim: Any, note: str = ""
     else:
         rule = (
             f"Regra obrigatória: a fala precisa dizer {_required_phrase(claim)}, "
-            "com o horário escrito como HH:MM."
+            "com o horário escrito como HH:MM, precedido da palavra 'às'."
         )
     extra = "\n" + rule + ("\n" + note if note else "")
     teacher_messages = [dict(m) for m in messages]
@@ -144,6 +144,8 @@ def _correction(issues: list[str], claim: Any, previous: str) -> str:
         missing.append("não disse o lugar")
     if "TIME_MISSING" in issues:
         missing.append("não disse o horário")
+    if "PT_ARTICLE" in issues:
+        missing.append("escreveu 'Ós' em vez de 'às' antes do horário")
     return (
         f"A fala anterior ({previous!r}) foi recusada porque {' e '.join(missing)}. "
         f"Refaça a fala e diga {_required_phrase(claim)}."

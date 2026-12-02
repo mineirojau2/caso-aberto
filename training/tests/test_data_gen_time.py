@@ -80,3 +80,19 @@ def test_retries_are_capped_at_max_attempts() -> None:
     assert all(p.attempts <= MAX_ATTEMPTS for p in pairs)
     assert all(not p.accepted for p in pairs)
     assert teacher.calls == sum(p.attempts for p in pairs)
+
+
+
+def test_capital_o_before_a_time_is_rejected_as_pt_article() -> None:
+    from caso_training.data_gen.filters import PT_ARTICLE, check_line
+    from caso_training.world.fiscal import Claim, Fiscal
+
+    spec = _spec()
+    act = build_pairs(spec, 0, DropsTimeOnce(), random.Random(1))[0].act
+    room = spec["setting"]["rooms"][0].replace("_", " ")
+    claim = Claim("presence", act["speaker"], spec["setting"]["rooms"][0], "19:30")
+    fiscal = Fiscal(spec)
+    bad = check_line(spec, fiscal, act, claim, f"Estava no {room} Ós 19:30.")
+    good = check_line(spec, fiscal, act, claim, f"Estava no {room} às 19:30.")
+    assert PT_ARTICLE in bad.issues
+    assert PT_ARTICLE not in good.issues
