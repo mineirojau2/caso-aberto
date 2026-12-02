@@ -36,7 +36,7 @@ The Phase 2 recorder is on `main`: `tools/recorder/recorder.py` with the 300-que
 
 Format for takes: 16 kHz, 16-bit, mono WAV, named `Q001.wav` to `Q300.wav`.
 
-## 4. Consent (draft, needs review) (draft, needs review)
+## 4. Consent (draft, needs review)
 
 Each speaker signs before the first take, and gets a copy. The form must state:
 
