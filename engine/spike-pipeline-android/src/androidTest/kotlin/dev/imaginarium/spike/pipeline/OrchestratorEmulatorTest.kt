@@ -6,12 +6,14 @@ import androidx.test.platform.app.InstrumentationRegistry
 import com.casoaberto.engine.orchestrator.AudioChunk
 import com.casoaberto.engine.orchestrator.CsvTelemetrySink
 import com.casoaberto.engine.orchestrator.DeviceProfileController
+import com.casoaberto.engine.orchestrator.DialogAct
 import com.casoaberto.engine.orchestrator.MeasurementEnvironment
 import com.casoaberto.engine.orchestrator.Mouth
 import com.casoaberto.engine.orchestrator.Orchestrator
 import com.casoaberto.engine.orchestrator.OrchestratorConfig
 import com.casoaberto.engine.orchestrator.Player
 import com.casoaberto.engine.orchestrator.ProfileConfig
+import com.casoaberto.engine.orchestrator.SentenceSplitter
 import dev.imaginarium.spike.pipeline.orchestration.AndroidDeviceSampler
 import dev.imaginarium.spike.pipeline.orchestration.ClipEar
 import dev.imaginarium.spike.pipeline.orchestration.NativeModels
@@ -119,6 +121,37 @@ class OrchestratorEmulatorTest {
         }
     }
 
+    /**
+     * The sentence splitter must complete a sentence before the last token arrives: the voice can start on
+     * the first sentence while Qwen is still writing the second. The prompt asks for two sentences.
+     */
+    @Test(timeout = TURN_TIMEOUT_MS)
+    fun firstSentenceCompletesBeforeTheLastTokenArrives() =
+        runBlocking {
+            val context = InstrumentationRegistry.getInstrumentation().targetContext
+            val models = NativeModels(context)
+            try {
+                models.load()
+                val events = mutableListOf<String>()
+                val splitter = SentenceSplitter()
+                QwenMouth(models, ConversationPipeline(context))
+                    .speak(DialogAct(intent = "answer", emotion = "neutral"), TWO_SENTENCE_REQUEST)
+                    .collect { token ->
+                        events += "token"
+                        splitter.feed(token).forEach { events += "sentence" }
+                    }
+                val firstSentence = events.indexOf("sentence")
+                val lastToken = events.lastIndexOf("token")
+                val tokens = events.count { it == "token" }
+                val early = firstSentence in 0 until lastToken
+                log("two-sentence stream tokens=$tokens first_sentence_before_last_token=$early")
+                assertTrue("the reply should stream in several pieces", tokens > 1)
+                assertTrue("no sentence completed before the last token", firstSentence in 0 until lastToken)
+            } finally {
+                models.close()
+            }
+        }
+
     /** Counts audio chunks instead of playing them: no audio device is needed on the emulator. */
     private class RecordingPlayer : Player {
         var chunks = 0
@@ -140,5 +173,6 @@ class OrchestratorEmulatorTest {
         const val TAG = "EMULATOR"
         const val CLIP_ASSET = "ref_pt_01.wav"
         const val TURN_TIMEOUT_MS = 300_000L
+        const val TWO_SENTENCE_REQUEST = "Conte duas frases curtas sobre a cozinha de uma pensão antiga."
     }
 }
