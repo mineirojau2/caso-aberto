@@ -82,7 +82,8 @@ Status: implemented and tested on simulated games. Not on-device. The branch is 
 | Win rate per style near 0.5 | **not met**: learned mean 0.47 on the test pool, per-style spread 0.55 (agressivo 0.25, focado_horarios 0.80) | `SYNTHETIC_SAMPLE_phase6gen_test_report.md` |
 | Style heads and style estimator (ADR 0014): spread falls to 0.24, but the mean falls to 0.42 on test, so the goal is not met | done (one test run, candidate only) | ADR 0014, `training/reports/heads_v4/` |
 | Validation search for a smaller per-style spread (ADR 0013) | done: no candidate beat the current configuration on validation, so the test pool was not run again; see `training/reports/SYNTHETIC_SAMPLE_phase6gen_val_grid_v2.csv` | ADR 0013 (proposed) |
-| On-device learning in the app, memory, time, battery on a phone | pending: needs a physical device | |
+| On-device learning: Kotlin learner (`engine/mind-learner`, off by default), golden test against numpy, budgets and reset (ADR 0015) | done on the JVM, not in the app | `engine/mind-learner/src/test`, `training/tests/test_device_fixture.py` |
+| On-device learning in the app, memory, time, battery on a phone | pending: needs a physical device and app wiring | |
 
 Reproduce: `cd training && python -m caso_training.mind.evaluate --split test` (about 20 s on the container CPU). The stub-case run is in git history (before the stub was removed); its report is kept as SYNTHETIC_SAMPLE_phase6_report.md.
 
