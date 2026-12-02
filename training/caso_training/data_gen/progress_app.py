@@ -8,8 +8,8 @@ Usage (from training/, inside the project venv):
     python -m caso_training.data_gen.progress_app
     python -m caso_training.data_gen.progress_app --teacher fixture --batch-size 5 --no-gui
 
-``fixture`` is the pipeline test teacher (not a model). The other choice is the approved
-Qwen2.5-7B-Instruct on CPU, which is slow: expect minutes per line on a desktop CPU.
+The default teacher is the approved Qwen2.5-7B-Instruct on CPU, which is slow: expect minutes
+per line on a desktop CPU. ``--teacher fixture`` is the pipeline test teacher (not a model).
 Output goes to training/data_gen/runs/ and is git-ignored. Files from the fixture are marked
 SAMPLE in their stats; files from the real teacher are marked CPU_RUN.
 """
@@ -391,7 +391,7 @@ class ProgressApp:
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("--teacher", default="fixture", choices=["fixture", "qwen"])
+    parser.add_argument("--teacher", default="qwen", choices=["fixture", "qwen"])
     parser.add_argument("--batch-size", type=int, default=BATCH_SIZE)
     parser.add_argument("--start-seed", type=int, default=0)
     parser.add_argument("--no-gui", action="store_true", help="run one batch in the terminal")
