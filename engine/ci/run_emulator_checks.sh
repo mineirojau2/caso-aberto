@@ -28,14 +28,14 @@ copy_model() { # <folder under files/> <file name>
   adb shell "run-as $app_id ls -l files/$1/$2"
 }
 copy_model llm qwen2.5-0.5b-instruct-q4_k_m.gguf || exit 1
-copy_model stt ggml-base.bin || exit 1
+copy_model stt ggml-base-q5_1.bin || exit 1
 copy_model piper pt_BR-cadu-medium.onnx || exit 1
 copy_model piper pt_BR-cadu-medium.onnx.json || exit 1
 adb shell "rm -rf $tmp"
 adb logcat -c || true
 
 adb shell am instrument -w -r \
-  -e class dev.imaginarium.spike.pipeline.PipelineEmulatorTest \
+  -e class dev.imaginarium.spike.pipeline.PipelineEmulatorTest,dev.imaginarium.spike.pipeline.OrchestratorEmulatorTest \
   dev.imaginarium.spike.pipeline.test/androidx.test.runner.AndroidJUnitRunner \
   | tee "$out/EMULATOR-instrumentation.txt"
 

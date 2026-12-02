@@ -15,10 +15,10 @@ from typing import Any
 import numpy as np
 import numpy.typing as npt
 
-from .belief import BeliefTracker, Observation
-from .config import MindConfig
-from .detectives import STYLES, DetectiveView, choose_action
+from .belief import BeliefTracker, Observation, TrackerConfig
 from .cases import crime_fact_id
+from .config import MindConfig
+from .detectives import STYLES, Action, DetectiveView, action_likelihood, choose_action
 
 ACTS: tuple[str, ...] = ("reveal", "omit", "deflect", "deny", "get_angry", "concede")
 EMOTIONS: tuple[str, ...] = ("neutral", "nervous", "angry", "calm", "sad", "amused")
@@ -41,6 +41,20 @@ FEATURE_NAMES: tuple[str, ...] = (
 FEATURE_DIM = len(FEATURE_NAMES)
 PRESSURE_CAP = 3
 
+
+def _snapshot(view: DetectiveView) -> DetectiveView:
+    """A copy of a view, so later actions do not change the history."""
+    return DetectiveView(
+        characters=list(view.characters),
+        unexamined=list(view.unexamined),
+        suspicion=dict(view.suspicion),
+        crime_asks=dict(view.crime_asks),
+        other_asks=dict(view.other_asks),
+        first_time=dict(view.first_time),
+        motive_chars=set(view.motive_chars),
+    )
+
+
 # Per-style memory of the detective's past games: [examine rate, culprit ask rate, early accuse].
 MemoryBank = dict[str, npt.NDArray[np.float64]]
 
@@ -53,13 +67,16 @@ class Response:
     sample: Any = None  # learner-only data (the sampled indices), None for baselines
 
 
-Responder = Callable[[npt.NDArray[np.float64]], Response]
+# A responder takes the policy features and the index of the estimated detective style (the
+# policy head to use). Baselines ignore the index.
+Responder = Callable[..., Response]
 
 
 @dataclass
 class Step:
     features: npt.NDArray[np.float64]
     response: Response
+    head: int = 0  # index (in the config's style list) of the estimated style used for this answer
 
 
 @dataclass
@@ -75,6 +92,8 @@ class EpisodeResult:
     tracker_known: list[str]
     truth_known: list[str]
     steps: list[Step] = field(default_factory=list)
+    est_style: str = ""  # the estimator's final guess of the detective's style
+    est_correct: bool = False  # whether that guess matches the true style
 
 
 class Game:
@@ -107,7 +126,9 @@ class Game:
         for event in sorted(case["timeline"], key=lambda e: e["t"]):
             self.first_time.setdefault(event["who"], event["t"])
 
-        self.tracker = BeliefTracker(case, self.characters)
+        weights = dict(TrackerConfig().act_weights)
+        weights["reveal"] = config.reveal_evidence
+        self.tracker = BeliefTracker(case, self.characters, TrackerConfig(act_weights=weights))
         self.learned: set[str] = set()
         self.forgotten: set[str] = set()  # simulated player memory loss, invisible to the tracker
         self.examined: set[str] = set()
@@ -119,6 +140,9 @@ class Game:
         self.asked: set[str] = set()
         self.crime_asks = {c: 0 for c in self.characters}
         self.other_asks = {c: 0 for c in self.characters}
+        # Observable history of the detective: (view before the action, action). The estimator
+        # replays each candidate style on it. It never reads the detective's hidden style.
+        self.history: list[tuple[DetectiveView, Action]] = []
 
     # ------------------------------------------------------------------ public
 
@@ -132,7 +156,9 @@ class Game:
             if self.tracker.suspicion(top) >= self.style.accuse_threshold:
                 accused = top
                 break
-            action = choose_action(self.style, self._view(), self.rng)
+            view = self._view()
+            action = choose_action(self.style, view, self.rng)
+            self.history.append((_snapshot(view), action))
             actions += 1
             self.actions_taken = actions
             if action.kind == "examine":
@@ -146,7 +172,10 @@ class Game:
         early = win and actions < self.cfg.early_accuse_actions
         impossible = self._is_impossible()
         self._remember(actions, win and early)
+        est = self.estimate_style()
         return EpisodeResult(
+            est_style=est,
+            est_correct=est == self.style.name,
             style=self.style.name,
             win=win,
             accused=accused,
@@ -159,6 +188,25 @@ class Game:
             truth_known=sorted(self.learned - self.forgotten),
             steps=steps,
         )
+
+    def estimate_style(self) -> str:
+        """Most likely style of the detective, from its observable questions so far.
+
+        Each style's likelihood is the product of the chances it assigns to the actions taken. Ties
+        go to the style listed first in the config, so an empty history gives the first style.
+        """
+        logs: dict[str, float] = {}
+        for name in self.cfg.styles:
+            total = 0.0
+            for view, action in self.history:
+                total += float(np.log(action_likelihood(name, view, action)))
+            logs[name] = total
+        best = max(self.cfg.styles, key=lambda n: (logs[n], -self.cfg.styles.index(n)))
+        return best
+
+    def estimate_index(self) -> int:
+        """Index in the config's style list of the estimated style (the policy head to use)."""
+        return self.cfg.styles.index(self.estimate_style())
 
     def features(self, topic: str) -> npt.NDArray[np.float64]:
         """Policy input for a question about `topic` to the culprit. Shape (FEATURE_DIM,)."""
@@ -242,8 +290,9 @@ class Game:
 
     def _culprit_answers(self, topic: str, responder: Responder, steps: list[Step]) -> None:
         features = self.features(topic)
-        response = responder(features)
-        steps.append(Step(features, response))
+        head = self.estimate_index()
+        response = responder(features, head)
+        steps.append(Step(features, response, head))
         intensity = float(min(max(response.intensity, 0.0), 1.0))
         crime_known_before = self.crime in self.learned
         new: list[str] = []

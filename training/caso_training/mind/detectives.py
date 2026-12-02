@@ -81,3 +81,24 @@ def choose_action(style: DetectiveStyle, view: DetectiveView, rng: np.random.Gen
             return Action("examine", min(view.unexamined))
         return Action("ask", first, "crime")
     raise KeyError(f"unknown detective style: {style.name}")
+
+
+MATCH_P = (
+    0.9  # chance a detective of style S makes the action its rule picks (deterministic styles)
+)
+
+
+def action_likelihood(style_name: str, view: DetectiveView, action: Action) -> float:
+    """How likely a detective of this style is to make `action` in `view`. Used by the estimator.
+
+    Deterministic styles predict one action: a match is likely, a mismatch is not. The random
+    style is uniform over its legal options, so every legal action has the same small chance.
+    """
+    if style_name == "aleatorio":
+        options = [("examine", c) for c in view.unexamined]
+        options += [("ask", c) for c in view.characters for _ in TOPICS]
+        if (action.kind, action.target) in options:
+            return 1.0 / len(options)
+        return 1e-6
+    predicted = choose_action(STYLES[style_name], view, np.random.default_rng(0))
+    return MATCH_P if predicted == action else (1.0 - MATCH_P) / 4.0

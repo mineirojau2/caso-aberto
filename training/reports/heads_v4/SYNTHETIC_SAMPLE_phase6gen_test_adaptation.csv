@@ -1,0 +1,11 @@
+policy,style,window_games,win_rate_by_window,first_window_win_rate,last_window_win_rate,games_to_target
+learned,metodico,25,0.400 0.600 0.480 0.440 0.480 0.520 0.440 0.680,0.400,0.680,25
+learned,agressivo,25,0.320 0.360 0.320 0.240 0.120 0.320 0.240 0.200,0.320,0.200,not_reached
+learned,aleatorio,25,0.280 0.440 0.440 0.560 0.440 0.280 0.320 0.280,0.280,0.280,50
+learned,focado_horarios,25,0.600 0.480 0.520 0.280 0.480 0.480 0.440 0.480,0.600,0.480,25
+learned,focado_motivos,25,0.240 0.440 0.640 0.600 0.360 0.400 0.480 0.520,0.240,0.520,50
+learned_no_memory,metodico,25,0.400 0.600 0.480 0.440 0.480 0.520 0.440 0.680,0.400,0.680,25
+learned_no_memory,agressivo,25,0.320 0.360 0.320 0.240 0.120 0.320 0.240 0.200,0.320,0.200,not_reached
+learned_no_memory,aleatorio,25,0.280 0.360 0.440 0.520 0.400 0.280 0.360 0.240,0.280,0.240,75
+learned_no_memory,focado_horarios,25,0.720 0.680 0.640 0.480 0.600 0.640 0.640 0.560,0.720,0.560,100
+learned_no_memory,focado_motivos,25,0.240 0.440 0.640 0.600 0.360 0.400 0.480 0.520,0.240,0.520,50

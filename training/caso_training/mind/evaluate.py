@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import argparse
 import csv
+import json
 import math
 import time
 from collections.abc import Callable
@@ -19,20 +20,18 @@ from dataclasses import dataclass
 from pathlib import Path
 
 import numpy as np
-import numpy.typing as npt
 
 from .baselines import fixed_omit, rule_based, uniform_random
 from .cases import LEVELS, TEMPLATES, PoolCase, build_pool
 from .config import MindConfig
 from .game import EpisodeResult, Game, MemoryBank, Response
-from .policy import PolicyNet
-from .rl import TrainLog, net_responder, train
+from .rl import Bank, TrainLog, net_responder, train
 
 PREFIX = "SYNTHETIC_SAMPLE_phase6gen_"
 DEFAULT_CONFIG = Path(__file__).resolve().parents[2] / "configs" / "mind_phase6_gen.json"
 DEFAULT_OUT = Path(__file__).resolve().parents[2] / "reports"
 
-Responder = Callable[[npt.NDArray[np.float64]], Response]
+Responder = Callable[..., Response]
 ResponderFor = Callable[[np.random.Generator], Responder]
 
 
@@ -141,6 +140,20 @@ def games_to_target(curve: list[float], cfg: MindConfig) -> int | None:
     return None
 
 
+def _save_bank(bank: Bank, styles: tuple[str, ...], path: Path) -> int:
+    """One network is written as in PolicyNet.save_json; a head bank as one JSON with a head per style."""
+    if len(bank) == 1:
+        return bank[0].save_json(path)
+    payload = {
+        "schema_version": "0.2",
+        "kind": "mind_policy_heads",
+        "style_order": list(styles),
+        "heads": [net.to_dict() for net in bank],
+    }
+    path.write_text(json.dumps(payload, ensure_ascii=False, separators=(",", ":")), "utf-8")
+    return path.stat().st_size
+
+
 def _write_csv(path: Path, rows: list[dict[str, object]]) -> None:
     if not rows:
         return
@@ -177,8 +190,8 @@ def run_all(cfg: MindConfig, split: str, out: Path) -> str:
     learned_nm, train_logs_nm = train(no_mem_cfg, cfg.seed, train_pool)
     train_seconds = time.perf_counter() - t0
 
-    def learned_for(net: PolicyNet) -> ResponderFor:
-        return lambda rng: net_responder(net, rng, cfg.intensity_sigma)
+    def learned_for(bank: Bank) -> ResponderFor:
+        return lambda rng: net_responder(bank, rng, cfg.intensity_sigma)
 
     policies: dict[str, ResponderFor] = {
         "fixed_omit": lambda rng: fixed_omit,
@@ -219,7 +232,7 @@ def run_all(cfg: MindConfig, split: str, out: Path) -> str:
 
     tag = f"{PREFIX}{split}_"
     policy_path = out / f"{tag}policy.json"
-    size = learned.save_json(policy_path)
+    size = _save_bank(learned, cfg.styles, policy_path)
     _write_csv(out / f"{tag}eval.csv", [s.__dict__ for s in summaries])
     _write_csv(out / f"{tag}adaptation.csv", adaptation)
     training_rows: list[dict[str, object]] = []
@@ -248,7 +261,7 @@ def render_report(
     adaptation: list[dict[str, object]],
     train_logs: list[TrainLog],
     train_seconds: float,
-    net: PolicyNet,
+    net: Bank,
     policy_bytes: int,
 ) -> str:
     lines: list[str] = []
@@ -271,7 +284,10 @@ def render_report(
         f"calibration scope: {cfg.calibration_scope}"
     )
     lines.append(f"- Target detective win rate: {cfg.target_win_rate}")
-    lines.append(f"- Policy parameters: {net.n_params()}; JSON size: {policy_bytes} bytes")
+    lines.append(
+        f"- Policy parameters: {sum(n.n_params() for n in net)} in {len(net)} network(s); "
+        f"JSON size: {policy_bytes} bytes"
+    )
     lines.append(f"- Training and evaluation wall time: {train_seconds:.1f} s (container CPU)")
     lines.append("")
     styles = list(cfg.styles)
@@ -337,6 +353,20 @@ def render_report(
     lines.append("")
     lines.append(f"Raw data: `{PREFIX}{split}_eval.csv`, `_adaptation.csv`, `_training.csv`.")
     lines.append("")
+    lines.append("")
+    lines.append("## Style estimator (learned policy, end of each game)")
+    lines.append("")
+    lines.append("| style | games | estimate correct |")
+    lines.append("|---|---|---|")
+    learned_played = by_policy.get("learned", [])
+    for style in cfg.styles:
+        mine = [p.result for p in learned_played if p.result.style == style]
+        rate = float(np.mean([r.est_correct for r in mine])) if mine else float("nan")
+        lines.append(f"| {style} | {len(mine)} | {_fmt(rate)} |")
+    all_rate = (
+        float(np.mean([p.result.est_correct for p in learned_played])) if learned_played else 0.0
+    )
+    lines.append(f"| all | {len(learned_played)} | {_fmt(all_rate)} |")
     return "\n".join(lines)
 
 

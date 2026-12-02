@@ -16,5 +16,21 @@ object LlmBridge {
         maxTokens: Int,
     ): ByteArray
 
+    /**
+     * Streams the reply to [sink] piece by piece while decoding. Returns an empty array when it ran,
+     * otherwise the error message as UTF-8 bytes.
+     */
+    external fun nativeGenerateStream(
+        handle: Long,
+        prompt: String,
+        maxTokens: Int,
+        sink: TokenSink,
+    ): ByteArray
+
     external fun nativeFree(handle: Long)
+}
+
+/** Receives one raw UTF-8 piece per generated token. Return false to stop generation. */
+interface TokenSink {
+    fun onToken(piece: ByteArray): Boolean
 }

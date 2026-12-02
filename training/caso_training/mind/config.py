@@ -40,6 +40,10 @@ class MindConfig:
     val_seed_start: int = 1_000_000
     test_seed_start: int = 2_000_000
     calibration_scope: str = "batch"  # "batch": one win rate for all styles; "style": per style
+    style_heads: bool = False  # True: one policy head per style, chosen by the style estimate
+    reveal_evidence: float = (
+        0.0  # tracker evidence (logits) that a culprit's reveal gives the culprit
+    )
     adaptation_games: int = 200
     adaptation_window: int = 25
     styles: tuple[str, ...] = (

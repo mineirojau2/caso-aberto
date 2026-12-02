@@ -50,7 +50,7 @@ class SttSpikeActivity : Activity() {
             }
         q5Button =
             Button(this).apply {
-                text = "Baixar modelo q5_1 (60 MB, para comparar)"
+                text = "Baixar modelos q5_1 (base 60 MB, tiny 32 MB)"
                 setOnClickListener {
                     isEnabled = false
                     status.text = "Baixando modelo q5_1..."
@@ -59,7 +59,7 @@ class SttSpikeActivity : Activity() {
                         this@SttSpikeActivity.runOnUiThread {
                             status.text =
                                 outcome.fold(
-                                    onSuccess = { "Modelo q5_1 verificado" },
+                                    onSuccess = { "Modelos q5_1 verificados" },
                                     onFailure = { "Falha: ${it.message}" },
                                 )
                             refreshState()
@@ -69,7 +69,7 @@ class SttSpikeActivity : Activity() {
             }
         measureButton =
             Button(this).apply {
-                text = "Medir 5 configurações (3x cada)"
+                text = "Medir 6 configurações (3x cada)"
                 setOnClickListener {
                     isEnabled = false
                     transcribeButton.isEnabled = false
