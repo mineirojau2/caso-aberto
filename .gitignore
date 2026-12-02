@@ -47,3 +47,6 @@ tools/listening_test/build/
 # Phase 2 voice recordings and WER results (personal data and local output)
 tools/recorder/data/
 training/stt_eval/results/
+
+# Pair generation runs (progress app): local output, not versioned
+training/data_gen/runs/
