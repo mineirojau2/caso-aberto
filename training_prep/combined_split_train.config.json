@@ -1,0 +1,22 @@
+{
+  "_note": "Settings shown by split_train_screen.py. The 'train' block is the TrainConfig of distill_train.py (exactly these nine fields). The values are the ones of the sft_v0 card (docs/dataset_cards/SYNTHETIC_sft_v0.md), with the data changed to the combined by-case split. 'run' holds the flags passed on the command line. teacher_approval is the approval recorded in the sft_v0 card.",
+  "train": {
+    "base_model": "Qwen/Qwen2.5-0.5B-Instruct",
+    "base_revision": "7ae557604adf67be50417f59c2c2f167def9a775",
+    "learning_rate": 2e-5,
+    "epochs": 2,
+    "batch_size": 16,
+    "max_seq_len": 1024,
+    "seed": 20261203,
+    "dataset": "train_combined_seeds0_to_100500, split by case_id, seed 20261203 (split_by_case_seed20261203/split_stats.json)",
+    "val_fraction": 0.1
+  },
+  "run": {
+    "micro_batch": 1,
+    "optimizer": "adamw8bit",
+    "grad_checkpointing": true
+  },
+  "teacher": "Qwen/Qwen2.5-7B-Instruct-GGUF@bb5d59e (Q6_K GGUF)",
+  "teacher_approval": "provado pelo fundador, em 03/12/2026 (docs/dataset_cards/SYNTHETIC_sft_v0.md)",
+  "pair_version": "0.14"
+}
