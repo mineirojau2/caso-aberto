@@ -155,3 +155,22 @@ Code in `engine/orchestrator` (pure JVM) and adapters in `engine/spike-pipeline-
 | Live microphone conversation in the app | **pending**: needs streaming STT | |
 
 Phase 5 is not part of this branch.
+
+## Phase 5: first training run, v0 (SYNTHETIC)
+
+Marker `SYNTHETIC`: teacher-generated data, so this is a pipeline result, not a result with real players. Accepted by the founder as the first version (v0) on 2026-12-03, with the known limits in the dataset card. Card: `docs/dataset_cards/SYNTHETIC_sft_v0.md`.
+
+| Item | State | Evidence |
+| --- | --- | --- |
+| Merge of batches, with provenance, dedup and SFT output | done | `training_prep/merge_batches.py`, `training_prep/tests/test_merge_batches.py` |
+| Dataset card generated from the manifest | done | `training_prep/make_dataset_card.py`, `docs/dataset_cards/SYNTHETIC_sft_v0.md` |
+| Training run `SYNTHETIC_sft_v0_gpu_full` (Qwen2.5-0.5B-Instruct, 2 epochs, CUDA, 1,304 steps) | done; weights kept outside git | `models/SYNTHETIC_sft_v0_gpu_full/` on the PC |
+| Held-out test loss, corrected measure (538 pairs) | epoch 1: 1.0255; epoch 2: 0.9961 (checkpoint kept) | `training_prep/eval_samples.py`, card |
+| Test loss in `run.json` | **invalid**, not used: 3.5476 (epoch 1), 3.7750 (epoch 2), due to the scoring bug fixed in `to_chat_record` | `run.json` in the run folder |
+| Samples (50 pairs, greedy decoding) | done; known limits listed | `samples.md` in the run folder |
+| Tests of the training pipeline (no torch needed for these) | pass: 28 tests (`python3 -m unittest discover -s tests` in `training_prep/`) | `training_prep/tests/` |
+| Tests of `distill_train` training loop and `eval_samples` | not in this PR: the training loop needs torch and a GPU | pending |
+
+Known limits of v0 (from the card): answers repeat; some lines do not make sense; "Senhor" appears too often; in some cases the act (e.g. stay vague) is not followed. Fact check is lexical (rooms and times), not semantic.
+
+Not in git on purpose: weights, checkpoints, the teacher model (GGUF), the batch files and the merged data.
