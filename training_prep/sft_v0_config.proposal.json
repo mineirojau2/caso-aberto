@@ -1,0 +1,11 @@
+{
+  "base_model": "Qwen/Qwen2.5-0.5B-Instruct",
+  "base_revision": "7ae557604adf67be50417f59c2c2f167def9a775",
+  "learning_rate": 0.00002,
+  "epochs": 2,
+  "batch_size": 16,
+  "max_seq_len": 512,
+  "seed": 20261203,
+  "dataset": "merged_sft.jsonl",
+  "val_fraction": 0.05
+}
