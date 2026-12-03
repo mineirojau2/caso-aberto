@@ -7,7 +7,7 @@ the button, after a confirmation, and only into an output folder that is empty (
 exist yet). Nothing starts by itself.
 
 What the batch runs: the generator's own command, `python -m caso_training.data_gen.progress_app
---teacher qwen-gpu --batch-size N --start-seed S --no-gui`, from the `training/` folder. That
+--teacher gguf-q6k --batch-size N --start-seed S --no-gui`, from the `training/` folder. That
 generator writes into its own `training/data_gen/runs/` folder, so when the run ends this screen
 copies the new batch files into the output folder and checks each copy by SHA-256.
 
@@ -33,7 +33,7 @@ from typing import Any
 HERE = Path(__file__).resolve().parent
 DEFAULT_CONFIG = HERE / "gpu_batch.config.json"
 GENERATOR_MODULE = "caso_training.data_gen.progress_app"
-TEACHER_FLAG = "qwen-gpu"
+TEACHER_FLAG = "gguf-q6k"
 
 
 def load_config(path: Path) -> dict[str, Any]:

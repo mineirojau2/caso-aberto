@@ -37,7 +37,7 @@ class CommandTest(unittest.TestCase):
         config = {"batch_size": 1000}
         args, cwd = g.build_command("python", Path("C:/x/training"), config, 3055)
         self.assertEqual(args[:3], ["python", "-m", g.GENERATOR_MODULE])
-        self.assertIn("qwen-gpu", args)
+        self.assertIn("gguf-q6k", args)
         self.assertEqual(args[args.index("--batch-size") + 1], "1000")
         self.assertEqual(args[args.index("--start-seed") + 1], "3055")
         self.assertIn("--no-gui", args)
