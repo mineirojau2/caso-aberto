@@ -174,3 +174,8 @@ Marker `SYNTHETIC`: teacher-generated data, so this is a pipeline result, not a 
 Known limits of v0 (from the card): answers repeat; some lines do not make sense; "Senhor" appears too often; in some cases the act (e.g. stay vague) is not followed. Fact check is lexical (rooms and times), not semantic.
 
 Not in git on purpose: weights, checkpoints, the teacher model (GGUF), the batch files and the merged data.
+
+## Phase 5: GPU teacher batch (2026-12-03)
+
+- Batch `batch_001_seeds100000_20261203-114654`, teacher Q6_K (`bb5d59e`, Hugging Face), `pair_version` 0.14: 879 of 1000 accepted, accepted by the founder. Card: `docs/dataset_cards/SYNTHETIC_batch_001_seeds100000.md` (counts to check against the file).
+- Open: the verifier's import of `PAIR_VERSION` in the wt-mc00zf-port generator, and the card's counts not yet checked against the file.
