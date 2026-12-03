@@ -60,3 +60,20 @@ python3 make_dataset_card.py --manifest merged.manifest.json --name sft_v0 --bat
 ```
 
 Testes (28 ao todo, com os 14 do merge): `python3 -m unittest discover -s tests`. Os testes do loop usam um tokenizador falso e não importam torch.
+
+## 4. Tela do lote na GPU: `gpu_batch_screen.py`
+
+Tela tkinter (biblioteca padrão) para rodar **manualmente** um lote de pares na GPU. Mostra teacher, commit do teacher, versão dos pares, seed inicial, tamanho do lote, pastas de entrada e saída, status, aceitos e rejeitados. O botão **Iniciar lote** pede confirmação e só roda se a pasta de saída estiver vazia (ou não existir). Ao terminar, copia os arquivos novos do lote para a pasta de saída e confere cada cópia por SHA-256.
+
+- Configuração em `gpu_batch.config.json`: teacher **Q6_K** (Qwen2.5-7B-Instruct-GGUF, decisão de 2026-12-02). O commit `bb5d59e` é de um commit do repositório Hugging Face `Qwen/Qwen2.5-7B-Instruct-GGUF`, não deste repositório git.
+- Pendente no PC: o `progress_app.py` do gerador (fora deste repositório) ainda diz `Q4_K_M` no rótulo e no caminho dos arquivos GGUF. Precisa ser trocado para Q6_K antes de um lote real; a tela não altera isso.
+- O gerador (`caso_training.data_gen.progress_app`) grava em `training/data_gen/runs/`. A tela não muda esse caminho: ela copia o resultado para a pasta de saída.
+- Não inicia sozinha, não treina e não faz commit.
+
+Uso (PowerShell, com o branch que contém esta tela):
+
+```
+python gpu_batch_screen.py --training-dir "$env:USERPROFILE\.gemini\antigravity\scratch\caso-aberto\caso-aberto-repo\training" --out-dir "$env:USERPROFILE\.gemini\antigravity\scratch\caso-aberto\lotes_gpu\lote_01"
+```
+
+Testes: `python3 -m unittest discover -s tests` (helpers; a janela não é testada sem tela).

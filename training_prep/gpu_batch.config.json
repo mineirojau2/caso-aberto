@@ -1,0 +1,8 @@
+{
+  "_note": "Settings shown by gpu_batch_screen.py. teacher: the approved Q6_K teacher (decision of 2026-12-02). teacher_commit bb5d59e is a commit of the Hugging Face repository Qwen/Qwen2.5-7B-Instruct-GGUF, not of this git repository. start_seed 0 is a default: set the real seed on the screen.",
+  "teacher": "Qwen2.5-7B-Instruct-GGUF, Q6_K (qwen-gpu)",
+  "teacher_commit": "bb5d59e (Hugging Face: Qwen/Qwen2.5-7B-Instruct-GGUF)",
+  "pair_version": "0.14",
+  "batch_size": 1000,
+  "start_seed": 0
+}

@@ -14,7 +14,7 @@ Phase 1 is not finished. The founder cannot enable USB debugging, so the default
 | Scenario shared by the app and the bench | done; a test checks that the app's asset equals the bench file | `bench/scenarios/standard_session_v1.json`, `engine/sample/src/main/assets/bench/` |
 | Debug APK for hand installs | written; CI job `apk` produces the artifact | `.github/workflows/engine.yml` |
 | Engine calls `BenchHooks` for latency | pending: the engine has no pipeline yet | `engine/sample` has no speech path |
-| Measurements on a phone | pending: founder installs the APK and runs one valid VAD spike session (the spike alone, per the founder's change of 2026-12-01; the standard protocol still asks for 3 repetitions, CLAUDE.md section 9) | `docs/device_lab.md` |
+| Measurements on a phone | partly done: three SELF_REPORTED repetitions of `standard_session_v1` on 2026-11-30 (build `8c2f76d`), imported. Memory, temperature and battery only; **no latency**, because no turn was answered. Latency and the rest of the protocol are still pending (the standard protocol asks for 3 repetitions, CLAUDE.md section 9, and a run with turns) | `docs/measurements/2026-11-30-xiaomi-220333ql-bench-import.md`, `docs/device_lab.md` |
 | Spikes for each candidate | pending: plan only | `docs/spikes.md` |
 | Runtime ADRs with real results | drafts with one-run spike evidence, none chosen: speech synthesis, speech recognition (misses the latency target), language model | ADR 0002 (proposed); `docs/decisions/0004`, `0005`, `0006` (proposed) |
 | Memory and latency budget | plan, with one-run spike numbers beside the targets; memory not measured | `docs/budget.md` |
