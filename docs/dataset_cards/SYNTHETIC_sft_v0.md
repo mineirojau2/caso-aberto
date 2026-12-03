@@ -60,7 +60,7 @@ python3 merge_batches.py batch_001_seeds00000_20261202-171540.jsonl --out merged
 - Test loss (538 held-out pairs, the teacher's reply as target, mean per example): epoch 1 **1.0255**, epoch 2 **0.9961**. Measured by `training_prep/eval_samples.py`.
 - Training loss at the last step: 0.84 (one step, noisy).
 - The test loss in `run.json` is invalid and must not be cited: epoch 1 **3.5476**, epoch 2 **3.7750** (initial **3.1513**). The test file kept the teacher's reply in `target`, and the run scored the last user message. Fixed by `to_chat_record` in `distill_train.py`; the numbers above (1.0255 and 0.9961) come from the corrected measure in `eval_samples.py`.
-- Run folder: `models/SYNTHETIC_sft_v0_gpu_full/` (weights and checkpoints, outside git). Samples: `samples.md`, 50 pairs, checkpoint `checkpoint_epoch_2`.
+- Run folder: `models/SYNTHETIC_sft_v0_gpu_full/` (weights and checkpoints, outside git). Weights confirmed on the founder's PC, 2026-12-03: `checkpoint_epoch_1/model.safetensors` and `checkpoint_epoch_2/model.safetensors` (about 1.98 GB each), with the tokenizer files of each epoch. Not committed. Samples: `samples.md`, 50 pairs, checkpoint `checkpoint_epoch_2`.
 
 ## Notes
 
