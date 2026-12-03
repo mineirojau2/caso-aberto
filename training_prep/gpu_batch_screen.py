@@ -22,11 +22,13 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
+import os
 import queue
 import shutil
 import subprocess
 import sys
 import threading
+import time
 from pathlib import Path
 from typing import Any
 
@@ -143,12 +145,38 @@ def new_outputs(runs_dir: Path, before: set[str]) -> list[Path]:
     )
 
 
-def run_generator(args: list[str], cwd: Path, log: Any) -> int:
-    proc = subprocess.Popen(args, cwd=str(cwd), stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
+def new_batch_file(runs_dir: Path, before: set[str]) -> Path | None:
+    """The first batch .jsonl that appeared in the runs folder since `before` (the file being written now)."""
+    if not runs_dir.is_dir():
+        return None
+    for p in sorted(runs_dir.glob("batch_*.jsonl")):
+        if p.name not in before:
+            return p
+    return None
+
+
+def start_generator(args: list[str], cwd: Path) -> subprocess.Popen:
+    return subprocess.Popen(args, cwd=str(cwd), stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+                            text=True, encoding="utf-8", errors="replace")
+
+
+def pump_output(proc: subprocess.Popen, log: Any) -> None:
     assert proc.stdout is not None
     for line in proc.stdout:
         log(line.rstrip())
-    return proc.wait()
+
+
+def format_counts(summary: dict[str, int]) -> str:
+    return (f"Aceitos: {summary['accepted']}   Rejeitados: {summary['rejected']}   "
+            f"Pares: {summary['pairs']}   Arquivos: {summary['files']}")
+
+
+def open_folder(folder: Path) -> None:
+    folder.mkdir(parents=True, exist_ok=True)
+    if os.name == "nt":
+        os.startfile(str(folder))  # type: ignore[attr-defined]  # Windows only
+    else:
+        subprocess.Popen(["xdg-open", str(folder)])
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -200,25 +228,27 @@ def main(argv: list[str] | None = None) -> int:
     frame.rowconfigure(10, weight=1)
     frame.columnconfigure(1, weight=1)
 
-    messages: queue.Queue[str] = queue.Queue()
+    # Worker thread -> Tk thread. Items: a log line (str), ("live", summary) or "__refresh__".
+    messages: queue.Queue[Any] = queue.Queue()
 
     def write_log(text: str) -> None:
-        # Called from the worker thread: only queue the text; the Tk thread draws it.
         messages.put(text)
 
     def drain() -> None:
         while True:
             try:
-                text = messages.get_nowait()
+                item = messages.get_nowait()
             except queue.Empty:
                 break
-            if text == "__refresh__":
+            if item == "__refresh__":
                 refresh()
-                continue
-            log_box.config(state="normal")
-            log_box.insert("end", text + "\n")
-            log_box.see("end")
-            log_box.config(state="disabled")
+            elif isinstance(item, tuple) and item[0] == "live":
+                counts.set(format_counts(item[1]))
+            else:
+                log_box.config(state="normal")
+                log_box.insert("end", item + "\n")
+                log_box.see("end")
+                log_box.config(state="disabled")
         root.after(150, drain)
 
     def refresh() -> None:
@@ -230,8 +260,7 @@ def main(argv: list[str] | None = None) -> int:
             status.set("Lote concluído")
         else:
             status.set("Pronto para iniciar")
-        counts.set(f"Aceitos: {summary['accepted']}   Rejeitados: {summary['rejected']}   "
-                   f"Pares: {summary['pairs']}   Arquivos: {summary['files']}")
+        counts.set(format_counts(summary))
 
     def start() -> None:
         if folder_state(out_dir) == "not_empty":
@@ -250,7 +279,19 @@ def main(argv: list[str] | None = None) -> int:
         before = {p.name for p in runs_dir.iterdir()} if runs_dir.is_dir() else set()
 
         def work() -> None:
-            code = run_generator(command, cwd, write_log)
+            proc = start_generator(command, cwd)
+            reader = threading.Thread(target=pump_output, args=(proc, write_log), daemon=True)
+            reader.start()
+            live_file: Path | None = None
+            while proc.poll() is None:
+                # Live counts: the generator writes each pair to its batch file as it finishes.
+                live_file = live_file or new_batch_file(runs_dir, before)
+                if live_file is not None:
+                    lines, acc, rej = count_pairs(live_file)
+                    messages.put(("live", {"files": 1, "pairs": lines, "accepted": acc, "rejected": rej}))
+                time.sleep(2)
+            reader.join()
+            code = proc.returncode
             if code != 0:
                 write_log(f"O gerador terminou com código {code}. Nada foi copiado.")
             else:
@@ -265,6 +306,7 @@ def main(argv: list[str] | None = None) -> int:
     start_button = ttk.Button(buttons, text="Iniciar lote", command=start)
     start_button.pack(side="left")
     ttk.Button(buttons, text="Atualizar", command=refresh).pack(side="left", padx=8)
+    ttk.Button(buttons, text="Abrir pasta de saída", command=lambda: open_folder(out_dir)).pack(side="left")
     refresh()
     drain()
     root.mainloop()

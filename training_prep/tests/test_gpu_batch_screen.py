@@ -84,5 +84,24 @@ class ConfigTest(unittest.TestCase):
         self.assertEqual(cfg["batch_size"], 1000)
 
 
+class LiveProgressTest(unittest.TestCase):
+    def test_new_batch_file_is_the_first_unseen_batch_jsonl(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            runs = Path(tmp)
+            (runs / "batch_001_old.jsonl").write_text("", encoding="utf-8")
+            before = {p.name for p in runs.iterdir()}
+            self.assertIsNone(g.new_batch_file(runs, before))
+            (runs / "batch_002_new.jsonl").write_text("{}\n", encoding="utf-8")
+            (runs / "batch_002_new.stats.json").write_text("{}", encoding="utf-8")
+            self.assertEqual(g.new_batch_file(runs, before).name, "batch_002_new.jsonl")
+
+    def test_format_counts_shows_all_four_numbers(self):
+        text = g.format_counts({"files": 2, "pairs": 10, "accepted": 7, "rejected": 3})
+        self.assertIn("Aceitos: 7", text)
+        self.assertIn("Rejeitados: 3", text)
+        self.assertIn("Pares: 10", text)
+        self.assertIn("Arquivos: 2", text)
+
+
 if __name__ == "__main__":
     unittest.main()
