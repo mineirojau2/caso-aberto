@@ -66,6 +66,8 @@ Ordem do CLAUDE.md. Datas são as de mescla da PR (ou de abertura, se ainda aber
   - média de palavras: 15,7 (treinado) e 21,3 (base).
 - Divisão por caso e scripts de treino (`distill_train.py`, `eval_samples.py`, `make_dataset_card.py`, `merge_batches.py`): feitos e testados sem torch (`training_prep/tests/`, 28 testes).
 - `progress_status.py` e tela de treino de GPU: PR #63, #67, #68 (aberta).
+- **Boca v0 gerada na amostra de 200 pares** (relatado pelo Wagner em 04/12/2026): `checks_boca_v0.jsonl` e `replies_boca_v0.jsonl` no PC (em `models/`). Ainda não conferidos pelo Claude: os números dessas saídas não foram lidos nesta sessão.
+- **Comparação SYNTHETIC v0 gravada** (relatado pelo Wagner em 04/12/2026): `models/comparacao_SYNTHETIC_v0` no PC, com CSV, MD e JSON. Ainda não conferida pelo Claude: os números não foram lidos nesta sessão. Ela ainda não cobre latência, memória nem bateria no aparelho.
 
 ### Fase 6: Mente que aprende (em andamento, meta não atingida)
 
@@ -156,9 +158,9 @@ python -I -c "import json; [print(f, sorted(json.loads(open(f,encoding='utf-8').
 
 O comando mostra só as chaves da primeira linha de cada arquivo. Mande a saída para o Claude, que monta a comparação dos `pair_id` como próximo passo.
 
-2. Depois disso, o próximo bloco da Fase 5 é a comparação justa (Boca v0, micro-modelo e modelo geral de tamanho igual, nas métricas da Fase 4). Ela exige geração no PC, longa e com GPU ou CPU, e só roda com aprovação explícita do Wagner.
+2. Depois disso, o próximo bloco da Fase 5 é a comparação justa (parte já gravada, ver Feito) (Boca v0, micro-modelo e modelo geral de tamanho igual, nas métricas da Fase 4). Ela exige geração no PC, longa e com GPU ou CPU, e só roda com aprovação explícita do Wagner.
 
-- **Comparação justa** do micro-modelo com a Boca v0 e com um modelo geral de tamanho igual, nas métricas da Fase 4, mais latência, memória e bateria no aparelho. Sem isso, não há tabela da Fase 5.
+- **Comparação justa, parte feita** (ver Feito): Boca v0 e comparação SYNTHETIC v0 gravadas, sem conferência pelo Claude. Falta: conferir os números, incluir um modelo geral de tamanho igual, e medir latência, memória e bateria no aparelho. Sem essas medições, não há tabela final da Fase 5.
 - Decidir qual rodada entra como micro-modelo principal: `SYNTHETIC_sft_v0_gpu_full` (aceita pelo fundador como v0) ou `SYNTHETIC_sft_combined_split_v0` (melhor perda de validação, mas com o problema do "senhor").
 - Investigar o vocativo "senhor" em 100% das respostas do treinado e o tratamento tu/você ao detetive em 6%. Regra do prompt: "o senhor". Antes de usar o modelo no jogo, checar (ver Divergências).
 - **Fechado (04/12/2026): arquivos de validação.** `train_combined_seeds0_to_100500.validation.jsonl` e `models/SYNTHETIC_sft_combined_split_v0/data/validation_chat.jsonl` têm 1.238 linhas cada, 1.238 `pair_id` únicos, os mesmos `pair_id` e na mesma ordem (sha16 `ccc75f6ae4928fc5` nos dois). Verificado à mão no PC, em leitura, sem GPU.
