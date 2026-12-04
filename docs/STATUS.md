@@ -270,3 +270,11 @@ Tests: `training/tests/test_free_auto.py`, with a scripted generator in place of
 - Known from the model card (not checked here): the checkpoint uses the vocative "senhor" in 100% of sampled answers. The persona checks do not flag that.
 
 Tests: `training/tests/test_free_worker.py`, `training/tests/test_free_auto.py`.
+
+## Model loading: stop on a missing folder, main model as default (SAMPLE)
+
+- **Default checkpoint**: `models/SYNTHETIC_sft_v0_gpu_full/checkpoint_epoch_2` at the repository root (the main model Wagner chose). It replaces the folder named in the earlier model card.
+- **Missing folder**: `pasta do modelo não encontrada: <caminho>` stops the run, in the screen and on the command line (exit code 1). The loader never fetches a local path from Hugging Face. Only the pinned base model id can come from the hub.
+- `models/` is not in git, so the default path exists only on the PC.
+
+Tests: `training/tests/test_local_model.py`.

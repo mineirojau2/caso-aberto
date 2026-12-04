@@ -63,7 +63,7 @@ SOURCE_TAG = "auto_template"
 DEFAULT_PROBE_EVERY = 4
 DEFAULT_CHUNK = 50
 REPO_ROOT = Path(__file__).resolve().parents[3]
-DEFAULT_MODEL_PATH = REPO_ROOT / "models" / "SYNTHETIC_sft_combined_split_v0" / "checkpoint_epoch_2"
+DEFAULT_MODEL_PATH = REPO_ROOT / "models" / "SYNTHETIC_sft_v0_gpu_full" / "checkpoint_epoch_2"
 DEFAULT_TURNS_PER_MINUTE = 600.0
 MAX_PENDING_LINES = 500
 MINUTES_PER_DAY = 24 * 60
@@ -424,8 +424,13 @@ def main(argv: list[str] | None = None) -> int:
         return 1
     generator: Generator | None = None
     if args.answers == "model":
-        from caso_training.dialogue.boca import QwenGenerator
+        from caso_training.dialogue.boca import QwenGenerator, check_local_model_folder
 
+        try:
+            check_local_model_folder(str(args.model_path))
+        except FileNotFoundError as exc:
+            print(str(exc), file=sys.stderr)
+            return 1
         generator = QwenGenerator(str(args.model_path))
     started = time.monotonic()
     run = run_for_seconds(

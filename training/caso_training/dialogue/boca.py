@@ -103,6 +103,14 @@ class ScriptedGenerator:
         return reply
 
 
+def check_local_model_folder(model_path: str) -> Path:
+    """The folder of a local checkpoint. Raises FileNotFoundError; never falls back to the hub."""
+    folder = Path(model_path)
+    if not folder.is_dir():
+        raise FileNotFoundError(f"pasta do modelo não encontrada: {model_path}")
+    return folder
+
+
 class QwenGenerator:
     """Qwen2.5-0.5B-Instruct through transformers, greedy decoding, CPU.
 
@@ -116,6 +124,10 @@ class QwenGenerator:
         A local folder is loaded as it is, with no revision. If it has no tokenizer files, the
         tokenizer of the base model at the pinned revision is used.
         """
+        if model_id != MODEL_ID:
+            # Only the pinned base model may come from the hub. Any other value must be a local
+            # folder, and a missing one stops here instead of being fetched from the internet.
+            check_local_model_folder(model_id)
         import torch
         from transformers import AutoModelForCausalLM, AutoTokenizer
 

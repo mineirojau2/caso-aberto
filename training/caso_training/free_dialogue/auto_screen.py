@@ -59,7 +59,7 @@ def load_trained_model(model_path: str):  # type: ignore[no-untyped-def]
     """The Boca generator on a local checkpoint folder. Imported here: torch is optional."""
     from caso_training.dialogue.boca import QwenGenerator
 
-    return QwenGenerator(model_path)
+    return QwenGenerator(model_path)  # checks the folder first; never the hub for a path
 
 
 class AutoTrainingWindow:
@@ -240,7 +240,7 @@ class AutoTrainingWindow:
             return
         model_path = self.model_var.get().strip()
         if self.use_model.get() and not Path(model_path).is_dir():
-            self.status.set(f"Pasta do checkpoint não encontrada: {model_path}")
+            self.status.set(f"pasta do modelo não encontrada: {model_path}")
             return
         self.clock = SessionClock(self.minutes * 60.0)
         self.clock.start()
