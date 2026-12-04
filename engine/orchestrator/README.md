@@ -31,7 +31,7 @@ Android adapters (in `spike-pipeline-android`):
 | `ClipEar` | whisper.cpp (`SttBridge`) | batch: one Final, no partials; a live microphone needs streaming STT |
 | `ReplyMind` | none | placeholder: fixed act; the rule policy is Python (Phase 4) and the learned one is Phase 6 |
 | `QwenMouth` | Qwen2.5-0.5B (`LlmBridge.nativeGenerateStream`) | streams tokens; the Phase 4 "Resposta:" label is not stripped in streaming mode |
-| `PersonaChecker` | none | persona and bracket check only; no truth-table check on device |
+| `PersonaChecker` | `dialogue-core` `PersonaGuard` (JVM-tested) | keeps the character in the fiction (out-of-role terms, AI product names, "ignore your instructions" lines) and refuses markup; sentence-only, so no room or time check here (`checkReply` in the dialogue loop does that) |
 | `PiperVoice` | Piper pt_BR cadu (`TtsBridge`) | one quality, so SIMPLE and FULL are the same |
 | `AudioTrackPlayer` | `Speaker` / AudioTrack | `stop()` cuts playback for barge-in |
 | `AndroidDeviceSampler` | ActivityManager, battery intent | feeds the device profile |

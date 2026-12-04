@@ -150,7 +150,7 @@ Code in `engine/orchestrator` (pure JVM) and adapters in `engine/spike-pipeline-
 | Device profile by RAM, temperature and battery; economy mode | done, unit tests; thresholds are placeholders | `DeviceProfileTest.kt` |
 | Adapters to whisper, Qwen, Piper and AudioTrack | written; compiled and run only in CI (no Android SDK in the working container) | `orchestration/Adapters.kt`, `NativeModels.kt` |
 | One turn on the real models, on an x86_64 emulator (EMULATOR) | written; runs in the `emulator` workflow | `OrchestratorEmulatorTest.kt` |
-| Mind, persona checker | placeholders: fixed act, persona terms only (no truth-table check on device) | `ReplyMind`, `PersonaChecker` |
+| Mind, persona checker | `ReplyMind` still a placeholder (fixed act). `PersonaChecker` now uses the Kotlin `PersonaGuard` (out-of-role terms, AI product names, markup), JVM tests in `PersonaGuardTest.kt`. No room or time check on device yet: the sentence has no act or claim; `checkReply` in `dialogue-core` does that in the text loop | `ReplyMind`, `PersonaChecker`, `dialogue-core/Persona.kt` |
 | Latency, memory and battery on the reference phones | **pending**: one batched device test, not run | |
 | Live microphone conversation in the app | **pending**: needs streaming STT | |
 
