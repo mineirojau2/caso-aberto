@@ -51,6 +51,17 @@ Phase 1 is not finished. The founder cannot enable USB debugging, so the default
 
 AGP 9.1.1 works, but Flutter already warns that 9.3.1 will be required soon, and the llama bridge still applies KGP through `imaginarium`. Both are for a later migration.
 
+## Phone case generator (PR 1 of 2, Kotlin port of the Phase 3 generator)
+
+Port of `training/caso_training/world/` (generator, verifier, solver, truth table, config) and of CPython's `random.Random` to `engine/dialogue-core/.../world/`. The output is CaseSpec 0.1 in the same JSON shape. The JSON Schema check of the Python verifier is not ported (the Kotlin generator builds the spec in memory).
+
+| Item | State | Evidence |
+| --- | --- | --- |
+| MT19937 + CPython `randrange`, `randint`, `choice`, `sample`, `random` | done, checked against CPython output | `PyRandomTest` |
+| Generator, same draw order as Python | done; 61 seeds give the same spec as Python (SYNTHETIC) | `WorldParityTest`, `engine/dialogue-core/src/test/resources/world/python_cases.json` (from `training/caso_training/world/export_parity.py`) |
+| Verifier and solver | done; all 61 fixture cases pass | `WorldParityTest` |
+| Seed on screen, new match calls the generator | pending: PR 2 | - |
+
 ## Phase 3 (Mundo), CLAUDE.md section 8
 
 PR #40 (`claude/project-thread-urc3fn`), not merged. Details in `docs/world.md`.
