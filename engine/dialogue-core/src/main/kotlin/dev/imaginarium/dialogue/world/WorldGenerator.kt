@@ -85,7 +85,8 @@ fun generateCase(seed: Int): WorldSpec {
             seed = seed,
             template = template.name,
             setting = WorldSetting(place = place, era = era, rooms = rooms),
-            victimOrTarget = WorldTarget(type = template.targetType, name = template.targetName, owner = template.owner),
+            victimOrTarget =
+                WorldTarget(type = template.targetType, name = template.targetName, owner = template.owner),
             culprit = culprit,
             characters = characters,
             timeline = timeline,
