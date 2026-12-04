@@ -9,13 +9,15 @@ private val AT_REGEX = Regex("^at:([a-z0-9_]+):([a-z0-9_]+)@(\\d{2}:\\d{2})$")
 private val MOTIVE_REGEX = Regex("^motive:([a-z0-9_]+)$")
 
 const val MINUTES_PER_HOUR = 60
+private const val MAX_HOUR = 23
+private const val MAX_MINUTE = 59
 
 /** Minutes since midnight for an "HH:MM" string. */
 fun parseTime(text: String): Int {
     val match = TIME_REGEX.find(text) ?: throw IllegalArgumentException("bad time: $text")
     val hours = match.groupValues[1].toInt()
     val minutes = match.groupValues[2].toInt()
-    require(hours <= 23 && minutes <= 59) { "bad time: $text" }
+    require(hours <= MAX_HOUR && minutes <= MAX_MINUTE) { "bad time: $text" }
     return hours * MINUTES_PER_HOUR + minutes
 }
 
@@ -34,22 +36,21 @@ data class Proposition(
 
 /** Parsed proposition of a fact id, or null when the id is malformed. */
 fun parseFactId(factId: String): Proposition? {
-    CRIME_REGEX.find(factId)?.let { m ->
-        return Proposition(Proposition.Kind.CRIME, null, m.groupValues[1], parseTime(m.groupValues[2]))
-    }
-    AT_REGEX.find(factId)?.let { m ->
-        return Proposition(
-            Proposition.Kind.PRESENCE,
-            m.groupValues[1],
-            m.groupValues[2],
-            parseTime(m.groupValues[3]),
-        )
-    }
-    MOTIVE_REGEX.find(factId)?.let { m ->
-        return Proposition(Proposition.Kind.MOTIVE, m.groupValues[1], null, null)
-    }
-    return null
+    return crimeProposition(factId) ?: presenceProposition(factId) ?: motiveProposition(factId)
 }
+
+private fun crimeProposition(factId: String): Proposition? =
+    CRIME_REGEX.find(factId)?.destructured?.let { (room, time) ->
+        Proposition(Proposition.Kind.CRIME, null, room, parseTime(time))
+    }
+
+private fun presenceProposition(factId: String): Proposition? =
+    AT_REGEX.find(factId)?.destructured?.let { (who, room, time) ->
+        Proposition(Proposition.Kind.PRESENCE, who, room, parseTime(time))
+    }
+
+private fun motiveProposition(factId: String): Proposition? =
+    MOTIVE_REGEX.find(factId)?.destructured?.let { (who) -> Proposition(Proposition.Kind.MOTIVE, who, null, null) }
 
 fun crimeFactId(
     room: String,
@@ -70,7 +71,9 @@ class TruthTable(
     characters: List<WorldCharacter>,
 ) {
     private data class Entry(val minutes: Int, val where: String, val action: String) : Comparable<Entry> {
-        override fun compareTo(other: Entry): Int = compareValuesBy(this, other, { it.minutes }, { it.where }, { it.action })
+        override fun compareTo(other: Entry): Int {
+            return compareValuesBy(this, other, Entry::minutes, Entry::where, Entry::action)
+        }
     }
 
     private val events: Map<String, List<Entry>> =
