@@ -121,7 +121,7 @@ Por fase, na ordem do CLAUDE.md. Itens marcados **[decisão]** precisam de uma d
 - Confirmar a marca `SELF_REPORTED` (ADR 0003).
 - Revisar o cenário de rascunho em `bench/scenarios/standard_session_v1.json`.
 - Spikes de cada candidato (LLM, STT, VAD, TTS) em cada um dos três aparelhos de referência. Os aparelhos de entrada (4 GB) e topo de linha (12 GB) ainda não foram comprados (`docs/device_lab.md`).
-- **Runtime do jogo escolhido: llama.cpp (GGUF)**, por decisão do Wagner (04/12/2026). Falta aceitar o ADR 0006 com os resultados de medição. Os ADRs de TTS e STT seguem propostos.
+- **Runtime do jogo escolhido: llama.cpp (GGUF)**, por decisão do Wagner (04/12/2026). ADR 0006 aceito nessa data. Faltam as medições de PSS, tempo e comparação com outro candidato antes de checar o orçamento. Os ADRs de TTS e STT seguem propostos.
 - Orçamento de memória (não medido) e latência por módulo (`docs/budget.md`).
 - Versões de modelo registradas no arquivo do app antes de qualquer relatório.
 - **[decisão]** TTS: Piper e espeak-ng são GPL-3.0. Hoje o uso é só interno. Escolher um runtime de TTS para o app: aceitar GPL (o app teria de ser GPL), financiar um fonema não GPL, ou usar Kokoro (Apache-2.0) com um fonema pt-BR permissivo.
