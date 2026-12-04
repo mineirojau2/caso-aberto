@@ -219,3 +219,19 @@ The first screen applied the case rule to every free question, so "Qual o seu no
 - **Pergunta fora do caso**: no case rule; only the phone's empty, length and persona checks apply.
 
 The fixed case file is unchanged. Tests: `training/tests/test_free_dialogue.py`.
+
+## Automatic free-question training screen (SAMPLE, no typing)
+
+`python -m caso_training.free_dialogue.auto_screen --minutes 30 --out-dir data/free_turns` opens a screen with two steps:
+
+- **Gerar caso**: builds a case from a seed with the Mundo generator (`world/generator.py`), checks it with the verifier, shows every detail (culprit, crime, rooms, suspects, profiles, planned lies) and saves it as `data/free_turns/case_SYNTHETIC_seedNNNNN.json`. The fixed case file is not changed.
+- **Treinar**: builds free questions about that case (three kinds, as on the typed screen), gives each one a candidate answer, runs the phone's checks, and writes both files to `data/free_turns` marked SAMPLE. The session clock (`--minutes`) caps the run; **Parar** stops it early.
+
+Answers are **templates** in this version: the Boca model is not loaded. Every 4th answer is a deliberate wrong line (wrong room, wrong time, too long, persona break), labelled `template_probe:<defect>`, so the failing side of the checks runs too.
+
+Measured on the build container, not on the PC (headless, no GUI timing):
+
+- Default pace cap: 600 questions per minute (`--turns-per-minute`).
+- Unpaced: about 56,000 questions per minute, which would write about 28 MB in 30 seconds, so the cap is the default.
+
+Tests: `training/tests/test_free_auto.py`. The screen was smoke-tested under Xvfb on Python 3.12 (case generated, 30 turns written, timers updated), not on Windows.
