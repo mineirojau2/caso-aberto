@@ -28,22 +28,37 @@ def _check_row(pair_id: str, bad: set[str], words: int = 10) -> dict[str, object
     return row
 
 
-def _write_eval(eval_dir: Path, *, with_boca: bool = False, sample_override: list[str] | None = None,
-                drop_sft: bool = False) -> None:
+def _write_eval(
+    eval_dir: Path,
+    *,
+    with_boca: bool = False,
+    sample_override: list[str] | None = None,
+    drop_sft: bool = False,
+) -> None:
     eval_dir.mkdir(parents=True, exist_ok=True)
     ids = _pair_ids()
     sample = sample_override if sample_override is not None else ids
     (eval_dir / "sample_ids.jsonl").write_text(
-        "".join(json.dumps({"row": i, "pair_id": p}) + "\n" for i, p in enumerate(sample)), encoding="utf-8")
+        "".join(json.dumps({"row": i, "pair_id": p}) + "\n" for i, p in enumerate(sample)),
+        encoding="utf-8",
+    )
     if not drop_sft:
-        rows = [_check_row(p, {"vocative_senhor"} if i < 100 else set(), words=15) for i, p in enumerate(ids)]
+        rows = [
+            _check_row(p, {"vocative_senhor"} if i < 100 else set(), words=15)
+            for i, p in enumerate(ids)
+        ]
         (eval_dir / "checks_trained.jsonl").write_text(
-            "".join(json.dumps(r) + "\n" for r in rows), encoding="utf-8")
+            "".join(json.dumps(r) + "\n" for r in rows), encoding="utf-8"
+        )
     rows_base = [_check_row(p, {"truncated", "vocative_senhor"}, words=21) for p in ids]
-    (eval_dir / "checks_base.jsonl").write_text("".join(json.dumps(r) + "\n" for r in rows_base), encoding="utf-8")
+    (eval_dir / "checks_base.jsonl").write_text(
+        "".join(json.dumps(r) + "\n" for r in rows_base), encoding="utf-8"
+    )
     if with_boca:
         rows_boca = [_check_row(p, set(), words=18) for p in ids]
-        (eval_dir / "checks_boca_v0.jsonl").write_text("".join(json.dumps(r) + "\n" for r in rows_boca), encoding="utf-8")
+        (eval_dir / "checks_boca_v0.jsonl").write_text(
+            "".join(json.dumps(r) + "\n" for r in rows_boca), encoding="utf-8"
+        )
 
 
 def test_build_counts_rates_and_mean_words(tmp_path: Path) -> None:

@@ -115,7 +115,9 @@ def load_sample_ids(eval_dir: Path) -> list[str]:
         raise CompareError(f"falta {SAMPLE_FILE} em {eval_dir}")
     ids = [str(r["pair_id"]) for r in read_jsonl(path)]
     if len(ids) != SAMPLE_SIZE or len(set(ids)) != SAMPLE_SIZE:
-        raise CompareError(f"a amostra deve ter {SAMPLE_SIZE} pares distintos, achei {len(ids)} ({len(set(ids))} distintos)")
+        raise CompareError(
+            f"a amostra deve ter {SAMPLE_SIZE} pares distintos, achei {len(ids)} ({len(set(ids))} distintos)"
+        )
     return ids
 
 
@@ -128,11 +130,15 @@ def load_checks(path: Path, sample_ids: Sequence[str]) -> list[dict[str, Any]]:
     if set(ids) != set(sample_ids):
         missing = len(set(sample_ids) - set(ids))
         extra = len(set(ids) - set(sample_ids))
-        raise CompareError(f"{path.name}: não bate com a amostra ({missing} faltando, {extra} a mais)")
+        raise CompareError(
+            f"{path.name}: não bate com a amostra ({missing} faltando, {extra} a mais)"
+        )
     for r in rows:
         for key in CHECK_KEYS:
             if not isinstance(r.get(key), bool):
-                raise CompareError(f"{path.name}: campo {key} ausente ou não booleano no par {r.get('pair_id')}")
+                raise CompareError(
+                    f"{path.name}: campo {key} ausente ou não booleano no par {r.get('pair_id')}"
+                )
         if not isinstance(r.get("words"), int):
             raise CompareError(f"{path.name}: campo words ausente no par {r.get('pair_id')}")
     return rows
@@ -150,7 +156,11 @@ def inspect_inputs(eval_dir: Path) -> list[InputStatus]:
     statuses: list[InputStatus] = []
     try:
         ids = load_sample_ids(eval_dir)
-        statuses.append(InputStatus("sample", f"Amostra fixa ({SAMPLE_FILE})", True, f"{len(ids)} pares distintos"))
+        statuses.append(
+            InputStatus(
+                "sample", f"Amostra fixa ({SAMPLE_FILE})", True, f"{len(ids)} pares distintos"
+            )
+        )
     except (CompareError, OSError, KeyError) as exc:
         statuses.append(InputStatus("sample", f"Amostra fixa ({SAMPLE_FILE})", False, str(exc)))
         return statuses
@@ -161,7 +171,11 @@ def inspect_inputs(eval_dir: Path) -> list[InputStatus]:
             continue
         try:
             load_checks(path, ids)
-            statuses.append(InputStatus(key, label, True, f"{filename}: {SAMPLE_SIZE} pares, batem com a amostra"))
+            statuses.append(
+                InputStatus(
+                    key, label, True, f"{filename}: {SAMPLE_SIZE} pares, batem com a amostra"
+                )
+            )
         except (CompareError, OSError) as exc:
             statuses.append(InputStatus(key, label, False, str(exc)))
     return statuses
@@ -208,7 +222,12 @@ def write_outputs(comparison: Comparison, out_dir: Path) -> list[Path]:
     ]
     lines += ["| " + " | ".join(row) + " |" for row in table]
     if comparison.missing:
-        lines += ["", "Não gerado ainda: " + ", ".join(comparison.missing) + ". Coluna marcada como 'não gerado'."]
+        lines += [
+            "",
+            "Não gerado ainda: "
+            + ", ".join(comparison.missing)
+            + ". Coluna marcada como 'não gerado'.",
+        ]
     md_path.write_text("\n".join(lines) + "\n", encoding="utf-8")
 
     json_path = out_dir / f"comparacao_{OUTPUT_TAG}_v0.json"
@@ -218,7 +237,8 @@ def write_outputs(comparison: Comparison, out_dir: Path) -> list[Path]:
         "systems_present": sorted(present),
         "systems_missing": list(comparison.missing),
         "rates": {
-            s.key: {"n": s.n, "counts": dict(s.counts), "mean_words": s.mean_words} for s in comparison.systems
+            s.key: {"n": s.n, "counts": dict(s.counts), "mean_words": s.mean_words}
+            for s in comparison.systems
         },
     }
     json_path.write_text(json.dumps(payload, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")

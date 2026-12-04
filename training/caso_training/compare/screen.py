@@ -37,27 +37,47 @@ class CompareWindow:
         root.title("Caso Aberto: comparação SYNTHETIC v0")
         root.geometry("1000x700")
 
-        ttk.Label(root, text="Comparação SYNTHETIC v0: SFT combinado x Boca v0 x modelo geral",
-                  font=("Segoe UI", 14, "bold")).pack(anchor="w", padx=10, pady=(10, 0))
-        ttk.Label(root, text=f"Pasta da avaliação: {eval_dir}", font=("Segoe UI", 9)).pack(anchor="w", padx=10)
+        ttk.Label(
+            root,
+            text="Comparação SYNTHETIC v0: SFT combinado x Boca v0 x modelo geral",
+            font=("Segoe UI", 14, "bold"),
+        ).pack(anchor="w", padx=10, pady=(10, 0))
+        ttk.Label(root, text=f"Pasta da avaliação: {eval_dir}", font=("Segoe UI", 9)).pack(
+            anchor="w", padx=10
+        )
         ttk.Label(root, text=f"Saída: {out_dir}", font=("Segoe UI", 9)).pack(anchor="w", padx=10)
 
-        ttk.Label(root, text="Entradas", font=("Segoe UI", 11, "bold")).pack(anchor="w", padx=10, pady=(10, 0))
-        self.inputs_text = tk.Text(root, height=7, wrap="word", font=("Consolas", 9), state="disabled")
+        ttk.Label(root, text="Entradas", font=("Segoe UI", 11, "bold")).pack(
+            anchor="w", padx=10, pady=(10, 0)
+        )
+        self.inputs_text = tk.Text(
+            root, height=7, wrap="word", font=("Consolas", 9), state="disabled"
+        )
         self.inputs_text.pack(fill="x", padx=10)
 
         buttons = ttk.Frame(root)
         buttons.pack(fill="x", padx=10, pady=8)
-        self.start_btn = ttk.Button(buttons, text="Iniciar comparação", command=self.start, state="disabled")
+        self.start_btn = ttk.Button(
+            buttons, text="Iniciar comparação", command=self.start, state="disabled"
+        )
         self.start_btn.pack(side="left")
-        ttk.Button(buttons, text="Reler arquivos", command=self.check_inputs).pack(side="left", padx=8)
+        ttk.Button(buttons, text="Reler arquivos", command=self.check_inputs).pack(
+            side="left", padx=8
+        )
 
-        ttk.Label(root, text="Tabela de checagens (frações sobre a mesma amostra de 200 pares)",
-                  font=("Segoe UI", 11, "bold")).pack(anchor="w", padx=10)
+        ttk.Label(
+            root,
+            text="Tabela de checagens (frações sobre a mesma amostra de 200 pares)",
+            font=("Segoe UI", 11, "bold"),
+        ).pack(anchor="w", padx=10)
         columns = ("checagem", "sft", "general", "boca")
         self.table = ttk.Treeview(root, columns=columns, show="headings", height=13)
-        for col, title, width in (("checagem", "Checagem", 260), ("sft", "SFT combinado (época 2)", 230),
-                                  ("general", "Modelo geral, mesmo tamanho", 230), ("boca", "Boca v0", 230)):
+        for col, title, width in (
+            ("checagem", "Checagem", 260),
+            ("sft", "SFT combinado (época 2)", 230),
+            ("general", "Modelo geral, mesmo tamanho", 230),
+            ("boca", "Boca v0", 230),
+        ):
             self.table.heading(col, text=title)
             self.table.column(col, width=width, anchor="w")
         self.table.pack(fill="both", expand=True, padx=10, pady=(0, 10))
@@ -76,12 +96,18 @@ class CompareWindow:
         self.inputs_text.config(state="disabled")
         required_ok = all(s.ok for s in statuses if s.key in REQUIRED_SYSTEMS or s.key == "sample")
         self.start_btn.config(state="normal" if required_ok else "disabled")
-        self.status.set("Pronto para comparar. Nada foi executado ainda." if required_ok
-                        else "Faltam arquivos obrigatórios. Veja a lista acima.")
+        self.status.set(
+            "Pronto para comparar. Nada foi executado ainda."
+            if required_ok
+            else "Faltam arquivos obrigatórios. Veja a lista acima."
+        )
 
     def start(self) -> None:
-        if not messagebox.askyesno("Iniciar comparação",
-                                   "Ler os arquivos da avaliação e gravar a tabela em " f"{self.out_dir}? Nenhum modelo é executado."):
+        if not messagebox.askyesno(
+            "Iniciar comparação",
+            "Ler os arquivos da avaliação e gravar a tabela em "
+            f"{self.out_dir}? Nenhum modelo é executado.",
+        ):
             return
         try:
             comparison = build_comparison(self.eval_dir)
@@ -103,7 +129,9 @@ class CompareWindow:
 
 
 def main(argv: list[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(description="Comparison screen for the Fase 5 micro-model (SYNTHETIC).")
+    parser = argparse.ArgumentParser(
+        description="Comparison screen for the Fase 5 micro-model (SYNTHETIC)."
+    )
     parser.add_argument("--eval-dir", type=Path, default=DEFAULT_EVAL_DIR)
     parser.add_argument("--out-dir", type=Path, default=DEFAULT_OUT_DIR)
     args = parser.parse_args(argv)
