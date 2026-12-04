@@ -1,6 +1,6 @@
-# ADR 0006: Language model runtime (Portuguese), proposed
+# ADR 0006: Language model runtime (Portuguese), accepted
 
-**Status:** proposed. The runtime is a candidate in the spike, not chosen. No comparison with the other candidates has been run.
+**Status:** accepted by Wagner on 2026-12-04 (project thread). The game runtime is llama.cpp, with GGUF models. The comparison with the other candidates and the device measurements below are still open.
 
 **Context:** ADR 0002 requires choosing each runtime by measurement. The candidates are llama.cpp (MIT, pinned), LiteRT/MediaPipe, ONNX Runtime GenAI and MLC LLM (CLAUDE.md section 4.2). The budget gives the language model 1.6 GB on the 8 GB tier and 0.8 GB (economy model) on the 4 GB tier.
 
@@ -16,7 +16,11 @@
 
 The model file is 491 MB on disk, and its PSS while loaded is not yet known, so the memory budget cannot be checked from this run.
 
-**Decision:** keep llama.cpp as the spike runtime. Do not choose it yet. Before any choice, measure PSS during generation on the reference device, the load and generation time over 3 repetitions with the bench protocol, and compare at least one other candidate on the same prompts.
+**Decision:** llama.cpp (GGUF) is the language model runtime of the game. Wagner accepted this on 2026-12-04.
+
+**Why:** it is the candidate with a working Portuguese spike on the phone (load 1,4 s, one answer in about 0,9 s, on one run), it already runs in the Kotlin engine (`engine/dialogue-core` and the llama bridge of the game), and GGUF models are the format used for export (see Decisões in `docs/PROGRESSO.md`). MIT licence, pinned commit.
+
+**What the choice does not settle:** the measurements below still have to be done before the budget is checked. Measure PSS during generation on the reference device, load and generation time over 3 repetitions with the bench protocol, and compare at least one other candidate on the same prompts. If the measurements break the budget in `docs/budget.md`, this ADR is reopened.
 
 **Consequences:**
 

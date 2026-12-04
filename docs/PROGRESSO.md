@@ -30,9 +30,9 @@ Ordem do CLAUDE.md. Datas são as de mescla da PR (ou de abertura, se ainda aber
 
 - Bancada em `bench/` (`caso_bench`, `import`, `run`), 21 testes. PRs #7 a #10 (30/11). Caminho sem USB (ADR 0003): modo bancada no app, com exportação de arquivo. PRs #8 a #10 (30/11).
 - Cenário compartilhado `bench/scenarios/standard_session_v1.json`. Medição real: 3 repetições `SELF_REPORTED` em Xiaomi 220333QL, em 30/11/2026, com memória, temperatura e bateria, **sem latência**. PR #63 (mesclada em 03/12). Registro em `docs/measurements/2026-11-30-xiaomi-220333ql-bench-import.md`.
-- Spikes com licença e medição de uma sessão: VAD (PRs #11 a #14, #35), llama.cpp (#25), whisper.cpp (#26, #31, #38, #49), Piper (#27, #32), pipeline no Android (#36, #37), emulador (#39). Sessão 1 de medição em 01/12 (PR #35, mesclada em 01/12, apesar do título "no merge"; ver Divergências).
+- Spikes com licença e medição de uma sessão: VAD (PRs #11 a #14, #35), llama.cpp (#25), whisper.cpp (#26, #31, #38, #49), Piper (#27, #32), pipeline no Android (#36, #37), emulador (#39). Sessão 1 de medição (PR #35, mesclada em 01/12, apesar do título "no merge"). A PR #71 (04/12) reverteu o arquivo `docs/measurements/2026-12-01-xiaomi-220333ql-session1.md` do `main`.
 - Licenças registradas em `docs/third_party.md` (PRs #12, #18 a #24, #47). Piper e espeak-ng são GPL-3.0; o fundador decidiu uso só interno (PR #24, 01/12).
-- ADRs de runtime (0002, 0004, 0005, 0006) estão como **propostos**, sem escolha.
+- ADR 0006 (runtime de LLM) **aceito** em 04/12/2026: llama.cpp com GGUF. ADRs 0002, 0004 e 0005 seguem **propostos**, sem escolha.
 
 ### Fase 2: Ouvido (parcial)
 
@@ -66,6 +66,9 @@ Ordem do CLAUDE.md. Datas são as de mescla da PR (ou de abertura, se ainda aber
   - média de palavras: 15,7 (treinado) e 21,3 (base).
 - Divisão por caso e scripts de treino (`distill_train.py`, `eval_samples.py`, `make_dataset_card.py`, `merge_batches.py`): feitos e testados sem torch (`training_prep/tests/`, 28 testes).
 - `progress_status.py` e tela de treino de GPU: PR #63, #67, #68 (aberta).
+- **Boca v0 gerada na amostra de 200 pares** (relatado pelo Wagner em 04/12/2026): `checks_boca_v0.jsonl` e `replies_boca_v0.jsonl` no PC (em `models/`). Ainda não conferidos pelo Claude: os números dessas saídas não foram lidos nesta sessão.
+- **Avaliação do micro-modelo principal `SYNTHETIC_sft_v0_gpu_full`, época 2** (relatado pelo Wagner em 04/12/2026; não conferido pelo Claude): vocativo "senhor" em 66%, tratamento tu/você ao detetive em 7%, zero nas demais checagens, média de 13,6 palavras.
+- **Comparação SYNTHETIC v0 gravada** (relatado pelo Wagner em 04/12/2026): `models/comparacao_SYNTHETIC_v0` no PC, com CSV, MD e JSON. Ainda não conferida pelo Claude: os números não foram lidos nesta sessão. Ela ainda não cobre latência, memória nem bateria no aparelho.
 
 ### Fase 6: Mente que aprende (em andamento, meta não atingida)
 
@@ -114,17 +117,17 @@ Por fase, na ordem do CLAUDE.md. Itens marcados **[decisão]** precisam de uma d
 ### Fase 0
 - Compilação do `engine` e do `game` no PC (Android SDK, NDK, Flutter), com a função "hello" do C++ chamada do Kotlin e do Flutter.
 - App `sample` rodando num aparelho físico, mostrando a mensagem do C++.
-- Proteção da branch `main` (`docs/STATUS.md`: não configurada). **[decisão]**, pois o CLAUDE.md pede branch protegida.
+- Proteção da branch `main`: **existe uma regra ativa** (conferida pelo Wagner, 04/12/2026, com print): exige pull request antes de mesclar, com 1 aprovação obrigatória, de outra conta. Não exige checks de status (CI não é obrigatório), não exige revisão de Code Owners e não descarta aprovações antigas. Não foi alterada. **[decisão]** se o CI passa a ser obrigatório.
 
 ### Fase 1
 - Três repetições de `standard_session_v1` com latência (a sessão feita não tem turnos respondidos, então não há latência).
 - Confirmar a marca `SELF_REPORTED` (ADR 0003).
 - Revisar o cenário de rascunho em `bench/scenarios/standard_session_v1.json`.
 - Spikes de cada candidato (LLM, STT, VAD, TTS) em cada um dos três aparelhos de referência. Os aparelhos de entrada (4 GB) e topo de linha (12 GB) ainda não foram comprados (`docs/device_lab.md`).
-- Escolha dos runtimes com ADR aceito. Hoje todos estão propostos.
+- **Runtime do jogo escolhido: llama.cpp (GGUF)**, por decisão do Wagner (04/12/2026). ADR 0006 aceito nessa data. Faltam as medições de PSS, tempo e comparação com outro candidato antes de checar o orçamento. Os ADRs de TTS e STT seguem propostos.
 - Orçamento de memória (não medido) e latência por módulo (`docs/budget.md`).
 - Versões de modelo registradas no arquivo do app antes de qualquer relatório.
-- **[decisão]** TTS: Piper e espeak-ng são GPL-3.0. Hoje o uso é só interno. Escolher um runtime de TTS para o app: aceitar GPL (o app teria de ser GPL), financiar um fonema não GPL, ou usar Kokoro (Apache-2.0) com um fonema pt-BR permissivo.
+- **TTS decidido: Kokoro, por enquanto** (decisão do Wagner, 04/12/2026). Piper e espeak-ng são GPL-3.0 e seguem só para uso interno. Falta verificar o pt-BR do Kokoro (ver `docs/third_party.md`).
 - **[decisão]** Se o engine deve começar as medições de latência agora, já que o pipeline de fala ainda falta (`docs/STATUS.md`).
 
 ### Fase 2
@@ -134,7 +137,7 @@ Por fase, na ordem do CLAUDE.md. Itens marcados **[decisão]** precisam de uma d
 - Adaptação leve ao vocabulário do jogo (opcional).
 
 ### Fase 3
-- **[decisão]** Aprovar a Fase 3 e decidir se o gerador precisa ficar mais difícil, já que 100% dos casos passaram. `docs/STATUS.md` pede isso.
+- **Fase 3 não muda por enquanto** (decisão do Wagner, 04/12/2026). O gerador segue como está, mesmo com 100% dos casos passando. A aprovação formal da fase segue pendente.
 - Calibração de dificuldade com jogadores (os intervalos não foram calibrados).
 
 ### Fase 4
@@ -144,16 +147,19 @@ Por fase, na ordem do CLAUDE.md. Itens marcados **[decisão]** precisam de uma d
 - Quantização da Boca v0 comparada com o float32 usado no PC.
 
 ### Fase 5
-- **Comparação justa** do micro-modelo com a Boca v0 e com um modelo geral de tamanho igual, nas métricas da Fase 4, mais latência, memória e bateria no aparelho. Sem isso, não há tabela da Fase 5.
-  - **Tela pronta (esta PR, sem merge):** `training/caso_training/compare/` (tela `screen.py` com botão "Iniciar comparação", lógica em `compare.py`), testes em `training/tests/test_compare.py` (7 passam; mypy limpo). A tela só lê e confere os arquivos ao abrir e grava `comparacao_SYNTHETIC_v0.{csv,md,json}` ao apertar Iniciar. Nada é executado no PC nesta PR.
-  - **Falta para a tabela ficar completa:** gerar as respostas da Boca v0 na mesma amostra de 200 pares (seed 20261203) e gravar `checks_boca_v0.jsonl` na pasta da avaliação. Sem isso, a coluna da Boca aparece como "não gerado".
-  - Comando para abrir a tela (a partir de `training/`, no PC): `python -m caso_training.compare.screen --eval-dir models/eval_SYNTHETIC_sft_combined_split_v0 --out-dir models/comparacao_SYNTHETIC_v0`.
-  - Resultado: ainda não há números desta comparação. Os números que existem são os da avaliação SFT combinada (SFT x modelo geral), em `models/eval_SYNTHETIC_sft_combined_split_v0/summary.md`, e não foram conferidos nesta PR.
-  - **Coluna do SFT v0 `gpu_full` (esta PR, sem merge):** `compare.py` ganhou a coluna `gpu_full` (`checks_gpu_full.jsonl`), gerada pela tela `tools/gpu_full_eval` (PR #75). Ela é opcional: se o arquivo faltar, a coluna aparece como "não gerado" e a tabela não quebra. Testes de `test_compare.py` passam (8).
-  - **Avaliação por amostra do `SYNTHETIC_sft_v0_gpu_full` (época 2, no PC, 200 pares, seed 20261203):** vazio 0, truncado 0, sala 0, horário 0, tu/você 14 (7%), vocativo "senhor" 132 (66%), "o senhor" 0, frases repetidas 0, mais de 60 palavras 0, mais de 3 frases 0, média de 13,6 palavras (`models/eval_SYNTHETIC_sft_combined_split_v0/summary_gpu_full.json`). Comparado com o combinado, o vocativo cai de 100% para 66%, mas continua alto (item 10 de pendências).
-- Decidir qual rodada entra como micro-modelo principal: `SYNTHETIC_sft_v0_gpu_full` (aceita pelo fundador como v0) ou `SYNTHETIC_sft_combined_split_v0` (melhor perda de validação, mas com o problema do "senhor").
-- Investigar o vocativo "senhor" em 100% das respostas do treinado e o tratamento tu/você ao detetive em 6%. Regra do prompt: "o senhor". Antes de usar o modelo no jogo, checar (ver Divergências).
-- Confirmar as duas perdas de época 1 (1,0006 contra 1,0003) e os dois arquivos de validação (`train_combined_..._validation.jsonl`, sha256 d7243088…, contra `data/validation_chat.jsonl`, sha256 08522cc4…), que têm 1.238 pares cada e formatos diferentes. Confirmar que os `pair_id` batem.
+**Próximo passo escolhido (para o Wagner rodar à mão, com tela, no PC):** abrir `models/SYNTHETIC_sft_v0_gpu_full/samples.md`, ler 10 pares e marcar os que estiverem errados. Motivo: os números reportados do `gpu_full` ainda não foram conferidos, e a tabela não deve ser citada em relatório sem isso. Depois disso, o passo seguinte é gerar o APK do jogo para testar a Boca v0 no aparelho (pendência da Fase 4).
+
+**Estado (atualizado em 04/12/2026, após as PRs #73 e #76):**
+
+- **Modelo de teste: `SYNTHETIC_sft_v0_gpu_full`, época 2** (decisão do Wagner, 04/12/2026). Usado agora só para teste, não para o jogo. Os resultados foram reportados pelo Wagner e estão na tabela de comparação (PR #76, mesclada em 04/12, commit `5cd9115`): vocativo "senhor" em 66%, tu/você em 7%, zero nas demais checagens, média de 13,6 palavras. Ainda não conferidos pelo Claude.
+- **Tela de comparação da Fase 5** (PR #73, mesclada em 04/12): `training/caso_training/compare/`. A coluna `gpu_full` entrou pela PR #76.
+- **Comparação justa, parte feita:** Boca v0 (`checks_boca_v0.jsonl` e `replies_boca_v0.jsonl`) e a comparação `models/comparacao_SYNTHETIC_v0` gravadas, reportadas pelo Wagner e não conferidas. Falta: conferir os números, incluir um modelo geral de tamanho igual, e medir latência, memória e bateria no aparelho.
+- **Falta ler amostras de respostas** do `gpu_full` antes de usar a tabela em qualquer relatório.
+- Investigar o vocativo "senhor": 100% na rodada combinada, 66% no `gpu_full`. Tratamento tu/você ao detetive: 6% na combinada, 7% no `gpu_full`. Regra do prompt: "o senhor". Antes de usar o modelo no jogo, checar (ver Divergências).
+- **Fechado (04/12/2026): arquivos de validação.** `train_combined_seeds0_to_100500.validation.jsonl` e `models/SYNTHETIC_sft_combined_split_v0/data/validation_chat.jsonl` têm 1.238 linhas cada, 1.238 `pair_id` únicos, os mesmos `pair_id` e na mesma ordem (sha16 `ccc75f6ae4928fc5` nos dois). Verificado à mão no PC, em leitura, sem GPU.
+- **Fechado por decisão do Wagner (04/12/2026): diferença de perda de época 1** (1,0006 em `run.json` contra 1,0003 em `summary.md`). Irrelevante agora, não será conferida.
+- **Problemas do `gpu_full` (leitura de 25 pares, Wagner, 04/12/2026):** frases repetidas e falas sem sentido. Eles impedem o uso no jogo.
+- **Próxima versão a treinar (depois de os testes do `gpu_full` terminarem):** (a) diversificar os dados de treino, já que as fichas de personagem vêm de poucos modelos (`data_gen/sheets.py`) e as falas se repetem; (b) checar repetição no treino, com filtro de frases e linhas repetidas antes do treino e medição depois dele.
 - Quantização e exportação para o runtime (GGUF não gerado, por decisão: ver Decisões).
 - Ficha de modelo em `docs/model_cards/` (a pasta não existe no repositório).
 - Ficha da rodada combinada (`SYNTHETIC_sft_combined_split_v0`), que ainda não tem `docs/dataset_cards/` próprio.
@@ -214,7 +220,7 @@ Cada item diz o que o CLAUDE.md pede, o que foi feito e o que decidir. Nenhuma d
 1. **Uma fase por vez (regra 11).** O CLAUDE.md pede que se pare ao fim de cada fase para aprovação. Fases 1 a 9 avançaram em paralelo, com PRs abertas ao mesmo tempo, e a Fase 9 (jogo) saiu antes da Fase 4 (Android) e da Fase 8. **Decidir:** aceitar o paralelismo e registrar, ou reordenar.
 2. **Uma branch por fase (CLAUDE.md, seção 11 e "Configuração do GitHub").** O CLAUDE.md pede `phase-0-foundation`, `phase-1-bench` etc. Os PRs das fases 2 a 9 usam branches `claude/project-thread-*`. **Decidir:** atualizar o CLAUDE.md ou renomear as próximas.
 3. **PR #58 com base e head invertidos.** Base `claude/project-thread-jex82b`, head `main`. Isso mistura o `main` na branch de trabalho em vez de levar a branch para o `main`. Está aberta, com CI pendente. **Decidir:** refazer a PR com a direção certa, ou fechar.
-4. **Branch `main` sem proteção.** O CLAUDE.md pede `main` protegida, com nada entrando sem PR e CI verde. `docs/STATUS.md` diz que a proteção não foi configurada, porque mudar exige aprovação (regra 10).
+4. **Proteção da `main` (existe, com lacunas).** O CLAUDE.md pede `main` protegida, com nada entrando sem PR e CI verde. A regra ativa exige PR e 1 aprovação de outra conta, mas o CI não é obrigatório, não há revisão de Code Owners e aprovações antigas não são descartadas. A PR #70 foi mesclada, e o CI só aparece como verificação, não como bloqueio. O texto antigo de `docs/STATUS.md` ("não configurada") está defasado. Não mudar a regra sem decisão do Wagner (regra 10).
 5. **Três repetições por cenário (CLAUDE.md, seção 9).** O fundador decidiu, em 01/12 (PRs #16 e #17), que uma sessão válida basta para a fase de espera. O CLAUDE.md ainda pede três. **Decidir:** atualizar a seção 9 com a decisão.
 6. **Registro de experimentos (regra 8 e `docs/experiments.md` na seção 7).** `docs/experiments.md` diz "No entries yet" e nenhuma rodada de treino foi registrada nele. As rodadas SFT v0 e combinada estão só em arquivos do PC e em `docs/dataset_cards/`. O CLAUDE.md pede MLflow ou equivalente.
 7. **Dados e modelos versionados com DVC (regra 8 e Fase 0).** O `.gitignore` menciona DVC, mas o repositório não tem `.dvc`, e os dados ficam em pastas do PC e em arquivos do projeto. **Decidir:** montar o DVC ou aceitar outro mecanismo e registrar.
@@ -243,6 +249,7 @@ Cada item diz o que o CLAUDE.md pede, o que foi feito e o que decidir. Nenhuma d
 |---|---|---|
 | #50 | Phase 5: data pipeline and distillation scaffolding (no training yet) | Aberta desde 01/12. Já há treino real (ver Feito, Fase 5). Confirmar se o escopo ainda vale. |
 | #58 | Phase 1: Add Flutter game UI, engine spikes, and benchmarking | Base e head invertidos (ver Divergências, item 3). |
+| #72 | docs: decisões de 04/12 (ADR 0006 aceito, gpu_full como modelo principal, progresso da Fase 5) | Sem merge. |
 | #64 | docs: dataset card for GPU batch seeds 100000 (SYNTHETIC) | Ficha de lote. |
 | #68 | Add progress_status so distill training can start | Ferramenta de acompanhamento de treino. |
 
@@ -271,10 +278,13 @@ Cada item diz o que o CLAUDE.md pede, o que foi feito e o que decidir. Nenhuma d
 
 ## Decisões
 
-- **Não gerar GGUF agora.** O runtime do jogo ainda não foi escolhido (Fase 1). O checkpoint em safetensors é a origem para qualquer runtime. Se o llama.cpp for escolhido, a exportação sai daí.
+- **Runtime do jogo: llama.cpp (GGUF), decidido pelo Wagner em 04/12/2026.** ADR 0006 aceito. As medições do ADR ainda faltam.
+- **Diferença de perda de época 1 não será conferida** (decisão do Wagner, 04/12/2026): é irrelevante no momento.
+- **Não gerar GGUF agora.** O export ainda espera a fase de medição, mesmo com o runtime escolhido. O checkpoint em safetensors é a origem para qualquer runtime. Se o llama.cpp for escolhido, a exportação sai daí.
 - **O modelo não vai para o jogo sem resolver o vocativo "senhor" e o tratamento tu/você**, ou sem uma decisão explícita de aceitar esses casos.
 - **Dados e modelos ficam fora do Git** (conforme `CLAUDE.md`). Este arquivo registra caminhos e hashes, não os arquivos.
-- **Sem treino novo** até o vocativo ser investigado.
+- **`SYNTHETIC_sft_v0_gpu_full`, época 2, é modelo de teste, não modelo para o jogo** (decisão do Wagner, 04/12/2026). Ele tem problemas de repetição de frases e de fala sem sentido, vistos na leitura de 25 pares feita pelo Wagner. A próxima versão será treinada depois, com dados mais variados e com checagem de repetição no treino. O vocativo "senhor" cai para 66% nessa rodada, contra 100% da rodada combinada, e o tratamento tu/você fica em 7%. O resultado é reportado pelo Wagner e ainda não foi conferido pelo Claude. A rodada combinada fica como referência, com o problema do vocativo registrado.
+- **Fase 5 segue mesmo com o vocativo "senhor" (decisão do Wagner, 04/12/2026).** O vocativo aparece em 100% das respostas do treinado (200 pares, `SYNTHETIC_sft_combined_split_v0`). Wagner decidiu prosseguir com a Fase 5 assim mesmo. O problema continua registrado em "Em aberto" e precisa ser tratado antes de o modelo entrar no jogo.
 - **Teacher Q6_K aprovado pelo fundador.** Licença Apache-2.0 lida na fonte (`docs/third_party.md`). O OLMo 2 7B Instruct saiu da lista porque o treino dele usa saídas de Gemma (`docs/third_party.md`, 01/12).
 - **Piper e espeak-ng só para uso interno** (decisão do fundador, PR #24, 01/12).
 - **Caminho sem USB** para a bancada (ADR 0003): o app grava arquivo, e o PC importa.
