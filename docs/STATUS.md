@@ -235,3 +235,12 @@ Measured on the build container, not on the PC (headless, no GUI timing):
 - Unpaced: about 56,000 questions per minute, which would write about 28 MB in 30 seconds, so the cap is the default.
 
 Tests: `training/tests/test_free_auto.py`. The screen was smoke-tested under Xvfb on Python 3.12 (case generated, 30 turns written, timers updated), not on Windows.
+
+## Automatic training: lore, varied questions, output folder (SAMPLE / SYNTHETIC)
+
+- **Lore**: "Gerar caso" now writes a `lore` block next to the spec: pension history, each suspect's role, secret and declared motive, the night's timeline, the meetings the timeline records, and the crime. The lore only reads spec fields, so it cannot change who was where. The spec and the truth table are unchanged (a test checks this).
+- **Questions**: wording is anchored in the case (pension name, era, each suspect's role). Non-place answers never name a room or a time; the length and persona probes are the only wrong answers for those kinds.
+- **Output folder**: "Escolher pasta de saída" sets where the case and the turns are written.
+- Rate, measured on the build container (not the PC): default cap 600 questions per minute; uncapped about 52,000 per minute.
+
+Tests: `training/tests/test_free_auto.py`. The folder dialog was smoke-tested with the dialog stubbed under Xvfb.

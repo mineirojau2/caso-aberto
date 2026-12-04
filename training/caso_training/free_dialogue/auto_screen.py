@@ -20,7 +20,7 @@ import sys
 import tkinter as tk
 from datetime import datetime
 from pathlib import Path
-from tkinter import ttk
+from tkinter import filedialog, ttk
 
 from caso_training.free_dialogue.auto import (
     DEFAULT_CHUNK,
@@ -76,7 +76,14 @@ class AutoTrainingWindow:
             text=f"Treino automático com caso gerado ({MARKER}): respostas conferidas com as regras do jogo",
             font=("Segoe UI", 14, "bold"),
         ).pack(anchor="w", padx=10, pady=(10, 0))
-        ttk.Label(root, text=f"Saída: {out_dir}", font=("Segoe UI", 9)).pack(anchor="w", padx=10)
+        out_row = ttk.Frame(root)
+        out_row.pack(fill="x", padx=10)
+        self.out_var = tk.StringVar(value=f"Saída: {out_dir}")
+        ttk.Label(out_row, textvariable=self.out_var, font=("Segoe UI", 9)).pack(side="left")
+        self.out_btn = ttk.Button(
+            out_row, text="Escolher pasta de saída", command=self.choose_out_dir
+        )
+        self.out_btn.pack(side="right")
 
         case_frame = ttk.LabelFrame(root, text="1. Caso")
         case_frame.pack(fill="x", padx=10, pady=6)
@@ -145,10 +152,25 @@ class AutoTrainingWindow:
         self.generated = generated
         self.case_text.config(state="normal")
         self.case_text.delete("1.0", "end")
-        self.case_text.insert("end", describe_case(generated.document["spec"]))
+        self.case_text.insert(
+            "end", describe_case(generated.document["spec"], generated.document.get("lore"))
+        )
         self.case_text.config(state="disabled")
         self.train_btn.config(state="normal")
         self.status.set(f"Caso seed {generated.seed:05d} gerado e gravado em {path.name}.")
+
+    def choose_out_dir(self) -> None:
+        if self.clock is not None and self.clock.started and not self.locked:
+            self.status.set("Um treino está rodando. Pare antes de trocar a pasta.")
+            return
+        chosen = filedialog.askdirectory(
+            parent=self.root, initialdir=str(self.out_dir), title="Pasta de saída do treino"
+        )
+        if not chosen:
+            return
+        self.out_dir = Path(chosen)
+        self.out_var.set(f"Saída: {self.out_dir}")
+        self.status.set(f"Pasta de saída: {self.out_dir}")
 
     # --- training --------------------------------------------------------------
 
@@ -172,6 +194,7 @@ class AutoTrainingWindow:
         self.locked = False
         self.train_btn.config(state="disabled")
         self.gen_btn.config(state="disabled")
+        self.out_btn.config(state="disabled")
         self.stop_btn.config(state="normal")
         self.status.set(
             f"Treino iniciado: até {target} perguntas. Arquivo: {self.run.log.turns_path.name}"
@@ -186,6 +209,7 @@ class AutoTrainingWindow:
         self.locked = True
         self.train_btn.config(state="normal")
         self.gen_btn.config(state="normal")
+        self.out_btn.config(state="normal")
         self.stop_btn.config(state="disabled")
         self.status.set(message)
 
