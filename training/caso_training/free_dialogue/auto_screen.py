@@ -58,7 +58,7 @@ class AutoTrainingWindow:
         probe_every: int,
     ) -> None:
         self.root = root
-        self.out_dir = out_dir
+        self.out_dir = out_dir.expanduser().resolve()
         self.minutes = minutes
         self.turns_per_minute = turns_per_minute
         self.probe_every = probe_every
@@ -78,7 +78,7 @@ class AutoTrainingWindow:
         ).pack(anchor="w", padx=10, pady=(10, 0))
         out_row = ttk.Frame(root)
         out_row.pack(fill="x", padx=10)
-        self.out_var = tk.StringVar(value=f"Saída: {out_dir}")
+        self.out_var = tk.StringVar(value=f"Saída (caminho completo): {self.out_dir}")
         ttk.Label(out_row, textvariable=self.out_var, font=("Segoe UI", 9)).pack(side="left")
         self.out_btn = ttk.Button(
             out_row, text="Escolher pasta de saída", command=self.choose_out_dir
@@ -157,7 +157,7 @@ class AutoTrainingWindow:
         )
         self.case_text.config(state="disabled")
         self.train_btn.config(state="normal")
-        self.status.set(f"Caso seed {generated.seed:05d} gerado e gravado em {path.name}.")
+        self.status.set(f"Caso seed {generated.seed:05d} gravado em: {path}")
 
     def choose_out_dir(self) -> None:
         if self.clock is not None and self.clock.started and not self.locked:
@@ -168,8 +168,8 @@ class AutoTrainingWindow:
         )
         if not chosen:
             return
-        self.out_dir = Path(chosen)
-        self.out_var.set(f"Saída: {self.out_dir}")
+        self.out_dir = Path(chosen).resolve()
+        self.out_var.set(f"Saída (caminho completo): {self.out_dir}")
         self.status.set(f"Pasta de saída: {self.out_dir}")
 
     # --- training --------------------------------------------------------------
@@ -197,7 +197,7 @@ class AutoTrainingWindow:
         self.out_btn.config(state="disabled")
         self.stop_btn.config(state="normal")
         self.status.set(
-            f"Treino iniciado: até {target} perguntas. Arquivo: {self.run.log.turns_path.name}"
+            f"Treino iniciado: até {target} perguntas. Gravando em: {self.run.log.turns_path}"
         )
 
     def stop(self) -> None:

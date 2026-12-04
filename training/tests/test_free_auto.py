@@ -9,6 +9,7 @@ from pathlib import Path
 import pytest
 
 from caso_training.contracts import validate
+from caso_training.dialogue.policy_rules import MAX_WORDS
 from caso_training.free_dialogue.auto import (
     DEFAULT_TURNS_PER_MINUTE,
     AutoRun,
@@ -180,3 +181,17 @@ def test_lore_is_text_and_matches_the_timeline():
         assert "linha do tempo registra" in line
     assert lore["crime"].startswith("O furto aparece na linha do tempo")
     assert describe_case(spec, lore).count("História:") == 1
+
+
+def test_long_questions_are_recorded_even_when_the_answer_fails(case, tmp_path):
+    bank = build_question_bank(case)
+    longest = max(len(q.text.split()) for q in bank)
+    assert longest > MAX_WORDS
+    run = AutoRun(case, tmp_path, "t7", probe_every=2)
+    run.run_chunk(elapsed_s=3600.0, chunk=len(bank), stop_at=len(bank))
+    assert run.skipped == 0
+    assert run.turn_index == len(bank)
+    turns = [json.loads(x) for x in run.log.turns_path.read_text(encoding="utf-8").splitlines()]
+    recorded_long = [t for t in turns if len(t["player_text"].split()) > MAX_WORDS]
+    assert recorded_long
+    assert run.rejected > 0
