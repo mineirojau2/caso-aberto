@@ -51,7 +51,7 @@ Ordem do CLAUDE.md. Datas são as de mescla da PR (ou de abertura, se ainda aber
 - Ato de diálogo e Mente por regras, Boca v0 com Qwen2.5-0.5B-Instruct em Python, laço texto Mundo → Mente → Boca → fiscal, com `TurnRecord`. PR #43 (01/12).
 - Versão do laço em Kotlin (`engine/dialogue-core`), com paridade com o Python. PR #48 (interrogatório de um caso no app `sample`, 01/12), testes de emulador na PR #53.
 - Métricas automáticas são **proxies lexicais** (`training/reports/SAMPLE_phase4_*`, `SAMPLE`).
-- **Teste de APK com o modelo treinado no aparelho** (04/12/2026, relatado pelo Wagner; medição de sessão única, `SYNTHETIC`, sem repetição). APK de teste com `SYNTHETIC_sft_v0_gpu_full_epoch2-f16.gguf` (GGUF f16, 988 MB) copiado para `assets/models/` e, no primeiro uso, para `filesDir/models/`. Rodou no Xiaomi 220333QL. No caso `case00003`, 5 respostas: 4 do modelo na primeira tentativa e 1 (Tito) que falhou em 3 tentativas (`ROOM_MISSING` e `TIME_MISSING`; saída "Estava em casa, senhor.") e caiu no texto de reserva. Latência de 6 a 9 s por resposta depois do aquecimento, e 21 s na primeira. O registro JSONL agora grava `diagnostics` por turno (tentativas, problemas, saídas brutas). PR de documentação deste registro: ver "Abertas".
+- **Teste de APK com o modelo treinado no aparelho** (04/12/2026, relatado pelo Wagner; medição de sessão única, `SYNTHETIC`, sem repetição). APK de teste com `SYNTHETIC_sft_v0_gpu_full_epoch2-f16.gguf` (GGUF f16, 988 MB) copiado para `assets/models/` e, no primeiro uso, para `filesDir/models/`. Rodou no Xiaomi 220333QL. No caso `case00003`, 5 respostas: 4 do modelo na primeira tentativa e 1 (Tito) que falhou em 3 tentativas (`ROOM_MISSING` e `TIME_MISSING`; saída "Estava em casa, senhor.") e caiu no texto de reserva. Latência de 6 a 9 s por resposta depois do aquecimento, e 21 s na primeira. O registro JSONL agora grava `diagnostics` por turno (tentativas, problemas, saídas brutas). PR #83 (documentação deste registro, aberta).
 - Juiz por LLM: não construído. Revisão manual: não feita.
 
 ### Fase 5: micro-modelo destilado (em andamento, o mais avançado)
@@ -248,7 +248,7 @@ Cada item diz o que o CLAUDE.md pede, o que foi feito e o que decidir. Nenhuma d
 
 ### Abertas
 
-Nenhuma PR aberta em 04/12/2026, às 12:05 UTC (depois da limpeza feita pelo Wagner).
+PR #83 (documentação do teste de APK, 04/12/2026). Nenhuma outra PR aberta em 04/12/2026, às 12:05 UTC (depois da limpeza feita pelo Wagner).
 
 ### Mescladas, por fase
 
