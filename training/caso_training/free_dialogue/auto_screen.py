@@ -45,7 +45,7 @@ from caso_training.free_dialogue.session import (
 DEFAULT_OUT_DIR = Path("data") / "free_turns"
 DEFAULT_TRAIN_TURNS = 200
 TICK_MS = 100
-LOG_LINES_KEPT = 300
+LOG_LINES_KEPT = 1200
 
 
 class AutoTrainingWindow:

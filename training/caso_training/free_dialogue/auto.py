@@ -287,8 +287,10 @@ class AutoRun:
         )
         time_text = output.diagnostics["question_time"] or "-"
         self._new_lines.append(
-            f"#{output.diagnostics['turn_index']} {question.who} {time_text} [{question.kind}] "
-            f"{question.text} -> {verdict} ({candidate.source})"
+            f"#{output.diagnostics['turn_index']} {question.who} {time_text} [{question.kind}]\n"
+            f"  Pergunta: {question.text}\n"
+            f"  Resposta: {candidate.text}\n"
+            f"  Veredito: {verdict} ({candidate.source})"
         )
         if len(self._new_lines) > MAX_PENDING_LINES:
             del self._new_lines[: len(self._new_lines) - MAX_PENDING_LINES]
