@@ -70,8 +70,7 @@ class TruthTable(
     characters: List<WorldCharacter>,
 ) {
     private data class Entry(val minutes: Int, val where: String, val action: String) : Comparable<Entry> {
-        override fun compareTo(other: Entry): Int =
-            compareValuesBy(this, other, { it.minutes }, { it.where }, { it.action })
+        override fun compareTo(other: Entry): Int = compareValuesBy(this, other, { it.minutes }, { it.where }, { it.action })
     }
 
     private val events: Map<String, List<Entry>> =

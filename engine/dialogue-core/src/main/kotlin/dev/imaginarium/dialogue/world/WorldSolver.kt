@@ -3,14 +3,6 @@ package dev.imaginarium.dialogue.world
 // Port of training/caso_training/world/solver.py: elimination over the discoverable clues only.
 // It never reads the culprit field, the timeline or the truth table.
 
-/** Outcome of [solveCase]. [path] is a replayable proof, in order. */
-data class Solution(
-    val solved: Boolean,
-    val remaining: Set<String>,
-    val path: List<String>,
-    val reason: String,
-)
-
 fun solveCase(spec: WorldSpec): Solution {
     val clueByFact = LinkedHashMap<String, String>()
     for (clue in spec.clues) {
