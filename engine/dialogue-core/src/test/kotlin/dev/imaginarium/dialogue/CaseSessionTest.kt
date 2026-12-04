@@ -9,7 +9,7 @@ import java.io.File
 
 class CaseSessionTest {
     private fun document(): CaseDocument {
-        // Same SAMPLE case as DialogueTest (seed 3).
+        // Same generated case as DialogueTest (seed 3).
         val file = File("../sample/src/main/assets/dialogue/case_seed3.json")
         return parseCaseDocument(file.readText(Charsets.UTF_8))
     }

@@ -77,7 +77,7 @@ class NativeGameHost(private val context: Context) : GameHostApi {
         val session = game.session
         return CaseMsg(
             id = game.id,
-            title = "Caso de amostra: ${spec.setting.place}",
+            title = "Caso: ${spec.setting.place}",
             what =
                 "Caso gerado pelo Mundo (semente ${spec.seed}). " +
                     "Pergunte a cada suspeito onde ele estava na hora marcada.",
