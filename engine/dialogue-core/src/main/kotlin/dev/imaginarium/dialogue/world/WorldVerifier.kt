@@ -137,10 +137,11 @@ private fun checkDiscovery(
     for (fact in spec.facts) {
         val expected = spec.clues.filter { fact.id in it.supports }.map { it.id }.sorted()
         if (fact.discoverableVia.sorted() != expected) {
-            out += Failure(
-                DISCOVERY_MISMATCH,
-                "fact ${fact.id} lists clues ${fact.discoverableVia}, expected $expected",
-            )
+            out +=
+                Failure(
+                    DISCOVERY_MISMATCH,
+                    "fact ${fact.id} lists clues ${fact.discoverableVia}, expected $expected",
+                )
         }
     }
 }
