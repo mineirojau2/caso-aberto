@@ -30,7 +30,7 @@ Ordem do CLAUDE.md. Datas são as de mescla da PR (ou de abertura, se ainda aber
 
 - Bancada em `bench/` (`caso_bench`, `import`, `run`), 21 testes. PRs #7 a #10 (30/11). Caminho sem USB (ADR 0003): modo bancada no app, com exportação de arquivo. PRs #8 a #10 (30/11).
 - Cenário compartilhado `bench/scenarios/standard_session_v1.json`. Medição real: 3 repetições `SELF_REPORTED` em Xiaomi 220333QL, em 30/11/2026, com memória, temperatura e bateria, **sem latência**. PR #63 (mesclada em 03/12). Registro em `docs/measurements/2026-11-30-xiaomi-220333ql-bench-import.md`.
-- Spikes com licença e medição de uma sessão: VAD (PRs #11 a #14, #35), llama.cpp (#25), whisper.cpp (#26, #31, #38, #49), Piper (#27, #32), pipeline no Android (#36, #37), emulador (#39). Sessão 1 de medição em 01/12 (PR #35, mesclada em 01/12, apesar do título "no merge"; ver Divergências).
+- Spikes com licença e medição de uma sessão: VAD (PRs #11 a #14, #35), llama.cpp (#25), whisper.cpp (#26, #31, #38, #49), Piper (#27, #32), pipeline no Android (#36, #37), emulador (#39). Sessão 1 de medição (PR #35, mesclada em 01/12, apesar do título "no merge"). A PR #71 (04/12) reverteu o arquivo `docs/measurements/2026-12-01-xiaomi-220333ql-session1.md` do `main`.
 - Licenças registradas em `docs/third_party.md` (PRs #12, #18 a #24, #47). Piper e espeak-ng são GPL-3.0; o fundador decidiu uso só interno (PR #24, 01/12).
 - ADR 0006 (runtime de LLM) **aceito** em 04/12/2026: llama.cpp com GGUF. ADRs 0002, 0004 e 0005 seguem **propostos**, sem escolha.
 
@@ -147,6 +147,8 @@ Por fase, na ordem do CLAUDE.md. Itens marcados **[decisão]** precisam de uma d
 - Quantização da Boca v0 comparada com o float32 usado no PC.
 
 ### Fase 5
+**Próximo passo escolhido (para o Wagner rodar à mão, com tela, no PC):** abrir `models/SYNTHETIC_sft_v0_gpu_full/samples.md`, ler 10 pares e marcar os que estiverem errados. Motivo: os números reportados do `gpu_full` ainda não foram conferidos, e a tabela não deve ser citada em relatório sem isso. Depois disso, o passo seguinte é gerar o APK do jogo para testar a Boca v0 no aparelho (pendência da Fase 4).
+
 **Estado (atualizado em 04/12/2026, após as PRs #73 e #76):**
 
 - **Modelo principal: `SYNTHETIC_sft_v0_gpu_full`, época 2** (decisão do Wagner). Os resultados foram reportados pelo Wagner e estão na tabela de comparação (PR #76, mesclada em 04/12, commit `5cd9115`): vocativo "senhor" em 66%, tu/você em 7%, zero nas demais checagens, média de 13,6 palavras. Ainda não conferidos pelo Claude.
@@ -245,6 +247,7 @@ Cada item diz o que o CLAUDE.md pede, o que foi feito e o que decidir. Nenhuma d
 |---|---|---|
 | #50 | Phase 5: data pipeline and distillation scaffolding (no training yet) | Aberta desde 01/12. Já há treino real (ver Feito, Fase 5). Confirmar se o escopo ainda vale. |
 | #58 | Phase 1: Add Flutter game UI, engine spikes, and benchmarking | Base e head invertidos (ver Divergências, item 3). |
+| #72 | docs: decisões de 04/12 (ADR 0006 aceito, gpu_full como modelo principal, progresso da Fase 5) | Sem merge. |
 | #64 | docs: dataset card for GPU batch seeds 100000 (SYNTHETIC) | Ficha de lote. |
 | #68 | Add progress_status so distill training can start | Ferramenta de acompanhamento de treino. |
 
