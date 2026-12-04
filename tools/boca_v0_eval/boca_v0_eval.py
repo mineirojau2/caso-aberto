@@ -5,7 +5,11 @@ structured prompt of the Phase 4 text loop (build_messages in
 training/caso_training/dialogue/boca.py, mind-learner-device-screen branch, commit d2b9a62).
 The prompt code below is copied from there, because this branch does not have it.
 
-Inputs (read only): validation_chat.jsonl and sample_ids.jsonl (seed 20261203, 200 pairs).
+Inputs (read only):
+- validation_chat.jsonl: system, user and reference reply of each pair (what the SFT eval reads).
+- the split validation file (train_combined_..._.validation.jsonl): the structured act, emotion
+  and speaker of each pair, joined by pair_id. validation_chat has no act field.
+- sample_ids.jsonl: the fixed 200 pairs (seed 20261203).
 Outputs: replies_boca_v0.jsonl and checks_boca_v0.jsonl in the eval folder.
 
 Nothing here runs at import time. Torch and transformers load only when a run starts.
@@ -38,7 +42,8 @@ OUT_DIR_NAME = "models/eval_SYNTHETIC_sft_combined_split_v0"
 SAMPLE_FILE = "sample_ids.jsonl"
 REPLIES_FILE = "replies_boca_v0.jsonl"
 CHECKS_FILE = "checks_boca_v0.jsonl"
-VAL_FILE = "validation_chat.jsonl"
+VAL_FILE = "validation_chat.jsonl"  # models/SYNTHETIC_sft_combined_split_v0/data/
+STRUCT_FILE = "train_combined_seeds0_to_100500.validation.jsonl"  # split_by_case_seed20261203/
 
 # ---- prompt code copied from dialogue/boca.py (d2b9a62) ----
 ACT_GLOSS = {
@@ -117,8 +122,23 @@ class Prepared:
     reference: str
 
 
-def prepare(rec: dict[str, Any]) -> Prepared:
-    """Boca v0 inputs for one validation pair. Raises ValueError if a field is missing."""
+def load_structured(struct_path: Path) -> dict[str, dict[str, Any]]:
+    """Split validation records by pair_id: they carry the act, emotion and speaker."""
+    out: dict[str, dict[str, Any]] = {}
+    for line in struct_path.read_text(encoding="utf-8").splitlines():
+        if line.strip():
+            r = json.loads(line)
+            out[r["pair_id"]] = r
+    return out
+
+
+def prepare(rec: dict[str, Any], struct: dict[str, Any]) -> Prepared:
+    """Boca v0 inputs for one pair: chat record for the text, structured record for the act.
+
+    Raises ValueError if a field is missing or the two records are not the same pair.
+    """
+    if struct.get("pair_id") != rec["pair_id"]:
+        raise ValueError(f"{rec['pair_id']}: structured record is {struct.get('pair_id')}")
     msgs = rec["messages"]
     # validation_chat.jsonl ends with the assistant reply, as eval_sft_validation.py expects.
     # The other split file (train_combined ... .validation.jsonl) has no reply in messages.
@@ -132,7 +152,9 @@ def prepare(rec: dict[str, Any]) -> Prepared:
     q_m = QUESTION_RE.search(user)
     if not q_m:
         raise ValueError(f"{rec['pair_id']}: detective question not found")
-    act = rec["act"]
+    if user != struct["messages"][1]["content"]:
+        raise ValueError(f"{rec['pair_id']}: user message differs from the structured record")
+    act = struct["act"]
     if act["act"] not in ACT_GLOSS:
         raise ValueError(f"{rec['pair_id']}: unknown act {act['act']!r}")
     if act["emotion"]["label"] not in EMOTION_GLOSS:
@@ -140,7 +162,7 @@ def prepare(rec: dict[str, Any]) -> Prepared:
     return Prepared(
         pair_id=rec["pair_id"],
         case=rec["pair_id"].rsplit("-", 1)[0],
-        speaker=str(rec["speaker"]),
+        speaker=str(struct["speaker"]),
         role=role_m.group(1).strip(),
         act=act,
         question=q_m.group(1).strip(),
@@ -257,7 +279,7 @@ def hf_cache_snapshot(model_id: str, revision: str) -> Path | None:
     return None
 
 
-def preflight(root: Path, val_path: Path, out_dir: Path) -> list[Item]:
+def preflight(root: Path, val_path: Path, struct_path: Path, out_dir: Path) -> list[Item]:
     items: list[Item] = []
     sample_path = out_dir / SAMPLE_FILE
 
@@ -278,7 +300,16 @@ def preflight(root: Path, val_path: Path, out_dir: Path) -> list[Item]:
         sample = []
         items.append(Item("Amostra fixa", False, f"não encontrada: {sample_path}"))
 
-    if recs and sample:
+    structs: dict[str, dict[str, Any]] = {}
+    if struct_path.exists():
+        structs = load_structured(struct_path)
+        same = bool(recs) and {r["pair_id"] for r in recs} == set(structs)
+        items.append(Item("Arquivo estruturado (ato, emoção, falante)", same and len(structs) == EXPECTED_VAL_PAIRS,
+                          f"{struct_path.name}: {len(structs)} pares; ids iguais ao de validação: {same}"))
+    else:
+        items.append(Item("Arquivo estruturado (ato, emoção, falante)", False, f"não encontrado: {struct_path}"))
+
+    if recs and sample and structs:
         try:
             picked = sample_records(recs, sample)
             items.append(Item("Pares da amostra no arquivo", True, f"{len(picked)} pares batem com as linhas"))
@@ -286,9 +317,9 @@ def preflight(root: Path, val_path: Path, out_dir: Path) -> list[Item]:
             roles: set[str] = set()
             for rec in picked:
                 try:
-                    p = prepare(rec)
+                    p = prepare(rec, structs[rec["pair_id"]])
                     roles.add(p.role)
-                except ValueError as exc:
+                except (ValueError, KeyError) as exc:
                     bad.append(str(exc))
             items.append(Item("Entradas da Boca (papel, pergunta, ato, emoção)", not bad,
                               f"{len(picked) - len(bad)} de {len(picked)} ok; papéis: {', '.join(sorted(roles)) or '-'}"
@@ -357,12 +388,14 @@ class QwenFp32Generator:
 
 def run(
     val_path: Path,
+    struct_path: Path,
     out_dir: Path,
     generator: Any,
     progress: Callable[[str], None] = lambda _msg: None,
 ) -> dict[str, Any]:
     """Generate Boca v0 replies for the sample and write replies and checks. Returns a summary."""
     recs = load_validation(val_path)
+    structs = load_structured(struct_path)
     sample = load_sample(out_dir / SAMPLE_FILE)
     picked = sample_records(recs, sample)
     venues = venues_of(recs)
@@ -371,7 +404,7 @@ def run(
     replies: list[dict[str, Any]] = []
     started = time.perf_counter()
     for k, rec in enumerate(picked, start=1):
-        p = prepare(rec)
+        p = prepare(rec, structs[rec["pair_id"]])
         reply, n_new, hit_eos = generator.generate(boca_messages(p), MAX_NEW)
         replies.append({
             "pair_id": p.pair_id,
