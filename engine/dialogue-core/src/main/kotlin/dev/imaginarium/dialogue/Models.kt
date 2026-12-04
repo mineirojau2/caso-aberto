@@ -22,6 +22,7 @@ data class CaseSpec(
     val timeline: List<Event>,
     val facts: List<Fact>,
     @SerialName("planned_lies") val plannedLies: List<PlannedLie>,
+    val clues: List<Clue> = emptyList(),
 )
 
 @Serializable
@@ -39,6 +40,10 @@ data class Fact(
     val statement: String,
     @SerialName("known_by") val knownBy: List<String>,
 )
+
+/** A clue the player can find in [where] and show to suspects. [supports] lists the fact ids it proves. */
+@Serializable
+data class Clue(val id: String, val where: String, val supports: List<String>)
 
 @Serializable
 data class PlannedLie(val by: String, val about: String, val reason: String)

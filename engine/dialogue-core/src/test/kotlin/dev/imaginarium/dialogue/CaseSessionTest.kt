@@ -60,4 +60,46 @@ class CaseSessionTest {
         assertNull(session.factStatement("f_does_not_exist"))
         assertFalse(session.characters.isEmpty())
     }
+
+    @Test
+    fun crimeRoomCluesAreFoundFromTheStart() {
+        val session = CaseSession(document(), mouth = null)
+        assertEquals(listOf("clue:scene", "clue:trace"), session.foundClueIds)
+    }
+
+    @Test
+    fun trueRevealFindsTheAlibiClue() {
+        val session = CaseSession(document(), mouth = null)
+        session.ask("lia")
+        assertTrue("clue:alibi:lia" in session.foundClueIds)
+        assertFalse("clue:alibi:tito" in session.foundClueIds)
+    }
+
+    @Test(expected = IllegalArgumentException::class)
+    fun confrontingWithAClueNotFoundYetThrows() {
+        CaseSession(document(), mouth = null).confront("celia", "clue:alibi:lia")
+    }
+
+    @Test
+    fun clueThatProvesALieMakesTheCulpritConcedeOnce() {
+        val session = CaseSession(document(), mouth = null)
+        val first = session.confront("celia", "clue:trace")
+        val act = first.record.dialogAct
+        assertEquals("concede", act.act)
+        assertFalse(act.isLie)
+        assertEquals("at:celia:escritorio@20:10", act.aboutFact)
+        assertEquals("Eu estava em escritorio, às 20:10.", first.record.replyText)
+
+        val second = session.confront("celia", "clue:trace")
+        assertEquals("deflect", second.record.dialogAct.act)
+        assertTrue(session.lies().isEmpty())
+    }
+
+    @Test
+    fun clueThatDoesNotContradictLeavesTheSuspectUnmoved() {
+        val session = CaseSession(document(), mouth = null)
+        val turn = session.confront("lia", "clue:scene")
+        assertEquals("deflect", turn.record.dialogAct.act)
+        assertEquals(null, turn.record.dialogAct.aboutFact)
+    }
 }

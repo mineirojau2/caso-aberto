@@ -38,7 +38,7 @@ private val EMOTION_GLOSS =
 fun buildMessages(
     character: Character,
     act: DialogAct,
-    question: Question,
+    prompt: String,
     maxWords: Int,
 ): List<ChatMessage> {
     val name =
@@ -55,7 +55,7 @@ fun buildMessages(
             "Responda apenas com a fala do personagem, sem aspas, sem explicações e sem comentar " +
             "que é uma IA."
     val user =
-        "Pergunta do detetive: ${questionText(question)}\n" +
+        "Pergunta do detetive: $prompt\n" +
             "Ato: ${ACT_GLOSS[act.act]}.\n" +
             "Conteúdo a comunicar: ${act.content}.\n" +
             "Emoção: ${EMOTION_GLOSS[act.emotion.label]}.\n" +

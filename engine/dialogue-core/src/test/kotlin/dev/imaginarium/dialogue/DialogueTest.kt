@@ -110,7 +110,7 @@ class DialogueTest {
         val doc = document()
         val celia = doc.spec.characters.first { it.id == "celia" }
         val question = Question("celia", 1210)
-        val messages = buildMessages(celia, chooseAct(doc.spec, question).act, question, MAX_WORDS)
+        val messages = buildMessages(celia, chooseAct(doc.spec, question).act, questionText(question), MAX_WORDS)
         val joined = messages.joinToString(" ") { it.content }
         assertFalse(joined.contains(celia.secret ?: ""))
     }

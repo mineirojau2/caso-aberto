@@ -17,6 +17,9 @@ class CaseSession(
     private val loop = DialogueLoop(spec, mouth)
     private val answered = mutableSetOf<Int>()
     private val _turns = mutableListOf<Turn>()
+    private val clueById: Map<String, Clue> = spec.clues.associateBy { it.id }
+    private val found = LinkedHashSet<String>(clueIdsInCrimeRoom(spec))
+    private val exposedLies = mutableSetOf<String>()
 
     /** Stable id of this case for the game: the seed of the case document. */
     val caseId: String = "seed%05d".format(spec.seed)
@@ -29,6 +32,9 @@ class CaseSession(
 
     val turns: List<Turn> get() = _turns.toList()
 
+    /** Clues the player has found, in the order they were found. */
+    val foundClueIds: List<String> get() = found.toList()
+
     /** Index into the scripted questions of the next unanswered question for [who], or null. */
     fun nextQuestionIndex(who: String): Int? {
         return questions.indices.firstOrNull { it !in answered && questions[it].who == who }
@@ -40,7 +46,34 @@ class CaseSession(
         val turn = loop.playCase(listOf(questions[index]), startIndex = index).single()
         answered += index
         _turns += turn
+        discoverFrom(turn)
         return turn
+    }
+
+    /**
+     * Shows a found clue to [who] and records the turn. A clue that proves a lie makes the suspect
+     * concede the true version once; the clue must be found first.
+     */
+    fun confront(
+        who: String,
+        clueId: String,
+    ): Turn {
+        val clue = requireNotNull(clueById[clueId]) { "unknown clue $clueId" }
+        require(clueId in found) { "clue $clueId is not found yet" }
+        require(spec.characters.any { it.id == who }) { "unknown character $who" }
+        val turn = loop.playConfrontation(who, clue, exposedLies.toSet(), _turns.size)
+        val act = turn.record.dialogAct
+        if (act.act == "concede") act.aboutFact?.let { exposedLies += it }
+        _turns += turn
+        return turn
+    }
+
+    /** A truthful reveal of a fact proves the clues that support it. */
+    private fun discoverFrom(turn: Turn) {
+        val act = turn.record.dialogAct
+        if (act.act != "reveal") return
+        val fact = act.aboutFact ?: return
+        spec.clues.filter { fact in it.supports }.forEach { found += it.id }
     }
 
     /** Turns where the suspect lied, in the order they were asked. */
