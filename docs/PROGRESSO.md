@@ -161,7 +161,8 @@ O comando mostra só as chaves da primeira linha de cada arquivo. Mande a saída
 - **Comparação justa** do micro-modelo com a Boca v0 e com um modelo geral de tamanho igual, nas métricas da Fase 4, mais latência, memória e bateria no aparelho. Sem isso, não há tabela da Fase 5.
 - Decidir qual rodada entra como micro-modelo principal: `SYNTHETIC_sft_v0_gpu_full` (aceita pelo fundador como v0) ou `SYNTHETIC_sft_combined_split_v0` (melhor perda de validação, mas com o problema do "senhor").
 - Investigar o vocativo "senhor" em 100% das respostas do treinado e o tratamento tu/você ao detetive em 6%. Regra do prompt: "o senhor". Antes de usar o modelo no jogo, checar (ver Divergências).
-- Confirmar as duas perdas de época 1 (1,0006 contra 1,0003) e os dois arquivos de validação (`train_combined_..._validation.jsonl`, sha256 d7243088…, contra `data/validation_chat.jsonl`, sha256 08522cc4…), que têm 1.238 pares cada e formatos diferentes. Confirmar que os `pair_id` batem.
+- **Fechado (04/12/2026): arquivos de validação.** `train_combined_seeds0_to_100500.validation.jsonl` e `models/SYNTHETIC_sft_combined_split_v0/data/validation_chat.jsonl` têm 1.238 linhas cada, 1.238 `pair_id` únicos, os mesmos `pair_id` e na mesma ordem (sha16 `ccc75f6ae4928fc5` nos dois). Verificado à mão no PC, em leitura, sem GPU.
+- Confirmar as perdas de época 1 (1,0006 em `run.json` contra 1,0003 em `summary.md`). Ainda em aberto.
 - Quantização e exportação para o runtime (GGUF não gerado, por decisão: ver Decisões).
 - Ficha de modelo em `docs/model_cards/` (a pasta não existe no repositório).
 - Ficha da rodada combinada (`SYNTHETIC_sft_combined_split_v0`), que ainda não tem `docs/dataset_cards/` próprio.
