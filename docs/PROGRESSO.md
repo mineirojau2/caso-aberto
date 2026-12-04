@@ -2,7 +2,7 @@
 
 Documento vivo. Quem entrar no projeto deve ler este arquivo primeiro para saber em que pé estamos. Quando algo avançar, atualize aqui na mesma PR.
 
-**Última atualização:** 2026-12-04, com a tela de comparação da Fase 5 (PR sem merge; ver a seção Fase 5). Auditoria anterior: ( CLAUDE.md, todos os `.md` do repositório `main`, lista de PRs no GitHub e leitura somente leitura das pastas do PC).
+**Última atualização:** 2026-12-04, com a coluna do SFT v0 `gpu_full` na tabela de comparação da Fase 5 (PR sem merge; ver a seção Fase 5). Auditoria anterior: ( CLAUDE.md, todos os `.md` do repositório `main`, lista de PRs no GitHub e leitura somente leitura das pastas do PC).
 
 **Fontes usadas nesta auditoria**
 
@@ -149,6 +149,8 @@ Por fase, na ordem do CLAUDE.md. Itens marcados **[decisão]** precisam de uma d
   - **Falta para a tabela ficar completa:** gerar as respostas da Boca v0 na mesma amostra de 200 pares (seed 20261203) e gravar `checks_boca_v0.jsonl` na pasta da avaliação. Sem isso, a coluna da Boca aparece como "não gerado".
   - Comando para abrir a tela (a partir de `training/`, no PC): `python -m caso_training.compare.screen --eval-dir models/eval_SYNTHETIC_sft_combined_split_v0 --out-dir models/comparacao_SYNTHETIC_v0`.
   - Resultado: ainda não há números desta comparação. Os números que existem são os da avaliação SFT combinada (SFT x modelo geral), em `models/eval_SYNTHETIC_sft_combined_split_v0/summary.md`, e não foram conferidos nesta PR.
+  - **Coluna do SFT v0 `gpu_full` (esta PR, sem merge):** `compare.py` ganhou a coluna `gpu_full` (`checks_gpu_full.jsonl`), gerada pela tela `tools/gpu_full_eval` (PR #75). Ela é opcional: se o arquivo faltar, a coluna aparece como "não gerado" e a tabela não quebra. Testes de `test_compare.py` passam (8).
+  - **Avaliação por amostra do `SYNTHETIC_sft_v0_gpu_full` (época 2, no PC, 200 pares, seed 20261203):** vazio 0, truncado 0, sala 0, horário 0, tu/você 14 (7%), vocativo "senhor" 132 (66%), "o senhor" 0, frases repetidas 0, mais de 60 palavras 0, mais de 3 frases 0, média de 13,6 palavras (`models/eval_SYNTHETIC_sft_combined_split_v0/summary_gpu_full.json`). Comparado com o combinado, o vocativo cai de 100% para 66%, mas continua alto (item 10 de pendências).
 - Decidir qual rodada entra como micro-modelo principal: `SYNTHETIC_sft_v0_gpu_full` (aceita pelo fundador como v0) ou `SYNTHETIC_sft_combined_split_v0` (melhor perda de validação, mas com o problema do "senhor").
 - Investigar o vocativo "senhor" em 100% das respostas do treinado e o tratamento tu/você ao detetive em 6%. Regra do prompt: "o senhor". Antes de usar o modelo no jogo, checar (ver Divergências).
 - Confirmar as duas perdas de época 1 (1,0006 contra 1,0003) e os dois arquivos de validação (`train_combined_..._validation.jsonl`, sha256 d7243088…, contra `data/validation_chat.jsonl`, sha256 08522cc4…), que têm 1.238 pares cada e formatos diferentes. Confirmar que os `pair_id` batem.
