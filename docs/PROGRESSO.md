@@ -2,7 +2,7 @@
 
 Documento vivo. Quem entrar no projeto deve ler este arquivo primeiro para saber em que pé estamos. Quando algo avançar, atualize aqui na mesma PR.
 
-**Última atualização:** 2026-12-04 (auditoria completa: CLAUDE.md, todos os `.md` do repositório `main`, lista de PRs no GitHub e leitura somente leitura das pastas do PC).
+**Última atualização:** 2026-12-04, com a tela de comparação da Fase 5 (PR sem merge; ver a seção Fase 5). Auditoria anterior: ( CLAUDE.md, todos os `.md` do repositório `main`, lista de PRs no GitHub e leitura somente leitura das pastas do PC).
 
 **Fontes usadas nesta auditoria**
 
@@ -145,6 +145,10 @@ Por fase, na ordem do CLAUDE.md. Itens marcados **[decisão]** precisam de uma d
 
 ### Fase 5
 - **Comparação justa** do micro-modelo com a Boca v0 e com um modelo geral de tamanho igual, nas métricas da Fase 4, mais latência, memória e bateria no aparelho. Sem isso, não há tabela da Fase 5.
+  - **Tela pronta (esta PR, sem merge):** `training/caso_training/compare/` (tela `screen.py` com botão "Iniciar comparação", lógica em `compare.py`), testes em `training/tests/test_compare.py` (7 passam; mypy limpo). A tela só lê e confere os arquivos ao abrir e grava `comparacao_SYNTHETIC_v0.{csv,md,json}` ao apertar Iniciar. Nada é executado no PC nesta PR.
+  - **Falta para a tabela ficar completa:** gerar as respostas da Boca v0 na mesma amostra de 200 pares (seed 20261203) e gravar `checks_boca_v0.jsonl` na pasta da avaliação. Sem isso, a coluna da Boca aparece como "não gerado".
+  - Comando para abrir a tela (a partir de `training/`, no PC): `python -m caso_training.compare.screen --eval-dir models/eval_SYNTHETIC_sft_combined_split_v0 --out-dir models/comparacao_SYNTHETIC_v0`.
+  - Resultado: ainda não há números desta comparação. Os números que existem são os da avaliação SFT combinada (SFT x modelo geral), em `models/eval_SYNTHETIC_sft_combined_split_v0/summary.md`, e não foram conferidos nesta PR.
 - Decidir qual rodada entra como micro-modelo principal: `SYNTHETIC_sft_v0_gpu_full` (aceita pelo fundador como v0) ou `SYNTHETIC_sft_combined_split_v0` (melhor perda de validação, mas com o problema do "senhor").
 - Investigar o vocativo "senhor" em 100% das respostas do treinado e o tratamento tu/você ao detetive em 6%. Regra do prompt: "o senhor". Antes de usar o modelo no jogo, checar (ver Divergências).
 - Confirmar as duas perdas de época 1 (1,0006 contra 1,0003) e os dois arquivos de validação (`train_combined_..._validation.jsonl`, sha256 d7243088…, contra `data/validation_chat.jsonl`, sha256 08522cc4…), que têm 1.238 pares cada e formatos diferentes. Confirmar que os `pair_id` batem.
