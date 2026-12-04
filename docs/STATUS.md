@@ -180,3 +180,15 @@ Not in git on purpose: weights, checkpoints, the teacher model (GGUF), the batch
 - Batch `batch_001_seeds100248_20261203-180033`, teacher Q6_K (`bb5d59e`, Hugging Face), `pair_version` 0.14, seeds 100248 to 100500: 879 of 1000 accepted, 121 failed on all attempts. Card: `docs/dataset_cards/SYNTHETIC_batch_001_seeds100248.md`.
 - Main filter cause: `ROOM_MISMATCH` (1836 rejections). Stats figures were given by the coordinator and are not yet checked against the file; founder acceptance is not recorded.
 - Partial `lote_02` (seeds 100248 to 100470) was discarded and is not used.
+
+## Distillation: 7B teacher to phone model (plan and first step, PR not merged)
+
+Plan: `docs/plans/distill-7b-to-phone.md`. Everything runs on the founder's PC, with the local GPU. Nothing runs in the cloud.
+
+| Item | State | Evidence |
+| --- | --- | --- |
+| Teacher choice (Qwen2.5-7B-Instruct GGUF Q6_K, Apache-2.0, approved 2026-12-02) | done | `docs/third_party.md`, plan |
+| Screen for teacher answers to free questions (room, time, length, persona, duplicates) | done, tested (25 tests), CPU only | `training/caso_training/free_dialogue/screen.py`, `training/tests/test_free_dialogue_screen.py` |
+| Generator for free-question answers on the GPU | pending: not in the repository | |
+| Export to GGUF and Q4_K_M quantisation | pending: not in the repository | |
+| Path of the 7B model folder on the PC | pending: asked to the founder | |
