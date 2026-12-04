@@ -51,7 +51,7 @@ Phase 1 is not finished. The founder cannot enable USB debugging, so the default
 
 AGP 9.1.1 works, but Flutter already warns that 9.3.1 will be required soon, and the llama bridge still applies KGP through `imaginarium`. Both are for a later migration.
 
-## Phone case generator (PR 1 of 2, Kotlin port of the Phase 3 generator)
+## Phone case generator (PRs 85 and 86, Kotlin port of the Phase 3 generator)
 
 Port of `training/caso_training/world/` (generator, verifier, solver, truth table, config) and of CPython's `random.Random` to `engine/dialogue-core/.../world/`. The output is CaseSpec 0.1 in the same JSON shape. The JSON Schema check of the Python verifier is not ported (the Kotlin generator builds the spec in memory).
 
@@ -60,7 +60,8 @@ Port of `training/caso_training/world/` (generator, verifier, solver, truth tabl
 | MT19937 + CPython `randrange`, `randint`, `choice`, `sample`, `random` | done, checked against CPython output | `PyRandomTest` |
 | Generator, same draw order as Python | done; 61 seeds give the same spec as Python (SYNTHETIC) | `WorldParityTest`, `engine/dialogue-core/src/test/resources/world/python_cases.json` (from `training/caso_training/world/export_parity.py`) |
 | Verifier and solver | done; all 61 fixture cases pass | `WorldParityTest` |
-| Seed on screen, new match calls the generator | pending: PR 2 | - |
+| CaseDocument 0.1 built from a generated case, with questions and control replies | done, in PR 2 (stacked on PR 85) | `world/CaseDocumentBuilderTest` |
+| New match generates a case from a fresh seed; the seed is in the briefing | done in code, PR 2; not compiled here (Android) | `game/android/.../NativeGameHost.kt`, CI `game` job |
 
 ## Phase 3 (Mundo), CLAUDE.md section 8
 
