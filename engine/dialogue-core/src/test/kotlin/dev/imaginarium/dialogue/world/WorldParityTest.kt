@@ -19,7 +19,11 @@ import org.junit.Test
  */
 class WorldParityTest {
     // Nulls and defaults are written out, as Python writes them (secret: null, motive: null).
-    private val json = Json { encodeDefaults = true; explicitNulls = true }
+    private val json =
+        Json {
+            encodeDefaults = true
+            explicitNulls = true
+        }
 
     private fun fixture(): JsonObject {
         val resource =
