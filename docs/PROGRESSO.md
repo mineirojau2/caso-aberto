@@ -213,6 +213,7 @@ Por fase, na ordem do CLAUDE.md. Itens marcados **[decisão]** precisam de uma d
 - **[decisão]** Aprovação do fundador para cada fase concluída (regra 11). Hoje só a Fase 0 (03/12) e a Fase 3 (pendente) têm registro.
 - Atualizar `docs/STATUS.md` do repositório, que está defasado em relação ao do PC (o do PC registra a aprovação da Fase 0 e a aceitação do SFT v0).
 - Registrar a PR #69 (PROGRESSO antigo): diz que `engine/` e `game/` não existem neste repositório. Isso não é mais verdade.
+- **Próxima etapa (decisão do Wagner, 04/12/2026): perguntas livres ao suspeito.** Treinar um modelo mais avançado que responda a perguntas abertas, ligado aos fatos do caso, de forma coerente com as regras do jogo. Depois, gerar partidas novas. Depende de dois itens: o gerador no celular (em andamento) e a melhora do Boca nas falhas de sala, de horário e do vocativo "senhor" (ver Fase 4). Nada disso começou ainda.
 
 ---
 
@@ -282,6 +283,7 @@ PR #83 (documentação do teste de APK, 04/12/2026). Nenhuma outra PR aberta em 
 - **Runtime do jogo: llama.cpp (GGUF), decidido pelo Wagner em 04/12/2026.** ADR 0006 aceito. As medições do ADR ainda faltam.
 - **Diferença de perda de época 1 não será conferida** (decisão do Wagner, 04/12/2026): é irrelevante no momento.
 - **GGUF gerado para teste no aparelho** (decisão do Wagner, 04/12/2026): `SYNTHETIC_sft_v0_gpu_full_epoch2-f16.gguf`, f16, 988 MB, convertido do checkpoint em safetensors. A versão quantizada Q4_K_M ainda não foi gerada. Esta decisão vale só para teste no aparelho; não substitui a fase de medição.
+- **Próxima etapa: perguntas livres ao suspeito, ligadas aos fatos do caso** (decisão do Wagner, 04/12/2026). Só começa depois do gerador no celular e da melhora do Boca. Ver "Pendências gerais".
 - **Texto de reserva mantido como está** (decisão do Wagner, 04/12/2026). Ele é usado quando as 3 tentativas do modelo falham nas checagens. Será revisto depois que o app estiver pronto, junto com a melhoria do modelo.
 - **O modelo não vai para o jogo sem resolver o vocativo "senhor" e o tratamento tu/você**, ou sem uma decisão explícita de aceitar esses casos.
 - **Dados e modelos ficam fora do Git** (conforme `CLAUDE.md`). Este arquivo registra caminhos e hashes, não os arquivos.
