@@ -16,11 +16,20 @@ const val CRIME_ACTION_PREFIX = "crime: "
 
 const val ALIBI_ACTION = "fica no mesmo lugar"
 
+private const val SUSPECTS_MIN = 3
+private const val SUSPECTS_MAX = 5
+private const val FALSE_CLUES_MIN = 0
+private const val FALSE_CLUES_MAX = 2
+private const val EXTRA_LIES_MIN = 0
+private const val EXTRA_LIES_MAX = 2
+private const val ROOMS_MIN = 4
+private const val ROOMS_MAX = 6
+
 /** Difficulty ranges, inclusive on both ends. */
-val SUSPECTS_RANGE = 3..5
-val FALSE_CLUES_RANGE = 0..2
-val EXTRA_LIES_RANGE = 0..2
-val ROOMS_RANGE = 4..6
+val SUSPECTS_RANGE = SUSPECTS_MIN..SUSPECTS_MAX
+val FALSE_CLUES_RANGE = FALSE_CLUES_MIN..FALSE_CLUES_MAX
+val EXTRA_LIES_RANGE = EXTRA_LIES_MIN..EXTRA_LIES_MAX
+val ROOMS_RANGE = ROOMS_MIN..ROOMS_MAX
 
 /** What was taken, broken or lost, and how the culprit acts. */
 data class CaseTemplate(

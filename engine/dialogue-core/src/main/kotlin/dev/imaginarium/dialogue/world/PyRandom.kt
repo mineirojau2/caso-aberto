@@ -3,14 +3,34 @@ package dev.imaginarium.dialogue.world
 import kotlin.math.ceil
 import kotlin.math.ln
 
-private const val N = 624
-private const val M = 397
-private const val MATRIX_A = 0x9908b0dfL
+// MT19937 constants (Matsumoto and Nishimura) and CPython's random module choices.
+private const val STATE_SIZE = 624
+private const val SHIFT_SIZE = 397
+private const val WORD_BITS = 32
+private const val WORD_MASK = 0xffffffffL
 private const val UPPER_MASK = 0x80000000L
 private const val LOWER_MASK = 0x7fffffffL
-private const val WORD_MASK = 0xffffffffL
+private const val MATRIX_A = 0x9908b0dfL
+private const val TOP_BIT = 0x80000000L
+private const val TEMPER_MASK_B = 0x9d2c5680L
+private const val TEMPER_MASK_C = 0xefc60000L
+private const val TEMPER_SHIFT_U = 11
+private const val TEMPER_SHIFT_S = 7
+private const val TEMPER_SHIFT_T = 15
+private const val TEMPER_SHIFT_L = 18
+private const val INIT_SEED = 19650218L
+private const val INIT_MULTIPLIER = 1812433253L
+private const val KEY_MULTIPLIER = 1664525L
+private const val SHUFFLE_MULTIPLIER = 1566083941L
+private const val PREVIOUS_SHIFT = 30
+private const val MANTISSA_SHIFT_A = 5
+private const val MANTISSA_SHIFT_B = 6
+private const val TWO_POW_26 = 67108864.0
+private const val TWO_POW_53 = 9007199254740992.0
 private const val SAMPLE_SETSIZE_BASE = 21
 private const val SAMPLE_SMALL_K = 5
+private const val SAMPLE_POOL_FACTOR = 3.0
+private const val SAMPLE_LOG_BASE = 4.0
 
 /**
  * A bit-for-bit copy of CPython's `random.Random` for integer seeds (MT19937 with
@@ -19,95 +39,50 @@ private const val SAMPLE_SMALL_K = 5
  * numbers in the same order, or the same seed gives a different case (CLAUDE.md rule 8).
  */
 class PyRandom(seed: Long) {
-    private val mt = LongArray(N)
-    private var mti = N + 1
+    private val mt = LongArray(STATE_SIZE)
+    private var mti = STATE_SIZE + 1
 
     init {
         require(seed >= 0) { "seed must not be negative: $seed" }
-        initByArray(wordsOf(seed))
+        initByArray(mt, wordsOf(seed))
+        mti = STATE_SIZE
     }
 
     /** Next 32-bit output, as CPython's genrand_uint32. */
     private fun nextWord(): Long {
-        if (mti >= N) {
-            for (kk in 0 until N - M) {
-                mt[kk] = mt[kk + M] xor twist(mt[kk], mt[kk + 1])
-            }
-            for (kk in N - M until N - 1) {
-                mt[kk] = mt[kk + (M - N)] xor twist(mt[kk], mt[kk + 1])
-            }
-            mt[N - 1] = mt[M - 1] xor twist(mt[N - 1], mt[0])
-            mti = 0
-        }
+        if (mti >= STATE_SIZE) regenerate()
         var y = mt[mti++]
-        y = y xor (y ushr 11)
-        y = y xor ((y shl 7) and 0x9d2c5680L)
-        y = y xor ((y shl 15) and 0xefc60000L)
-        y = y xor (y ushr 18)
+        y = y xor (y ushr TEMPER_SHIFT_U)
+        y = y xor ((y shl TEMPER_SHIFT_S) and TEMPER_MASK_B)
+        y = y xor ((y shl TEMPER_SHIFT_T) and TEMPER_MASK_C)
+        y = y xor (y ushr TEMPER_SHIFT_L)
         return y and WORD_MASK
     }
 
-    private fun twist(
-        current: Long,
-        next: Long,
-    ): Long {
-        val y = (current and UPPER_MASK) or (next and LOWER_MASK)
-        return (y ushr 1) xor (if (y and 1L != 0L) MATRIX_A else 0L)
-    }
-
-    private fun initGenrand(s: Long) {
-        mt[0] = s and WORD_MASK
-        for (i in 1 until N) {
-            val prev = mt[i - 1]
-            mt[i] = (1812433253L * (prev xor (prev ushr 30)) + i) and WORD_MASK
+    private fun regenerate() {
+        for (kk in 0 until STATE_SIZE - SHIFT_SIZE) {
+            mt[kk] = mt[kk + SHIFT_SIZE] xor twist(mt[kk], mt[kk + 1])
         }
-        mti = N
-    }
-
-    private fun initByArray(key: LongArray) {
-        initGenrand(19650218L)
-        var i = 1
-        var j = 0
-        var k = maxOf(N, key.size)
-        while (k > 0) {
-            val prev = mt[i - 1]
-            mt[i] = ((mt[i] xor ((prev xor (prev ushr 30)) * 1664525L)) + key[j] + j) and WORD_MASK
-            i++
-            j++
-            if (i >= N) {
-                mt[0] = mt[N - 1]
-                i = 1
-            }
-            if (j >= key.size) j = 0
-            k--
+        for (kk in STATE_SIZE - SHIFT_SIZE until STATE_SIZE - 1) {
+            mt[kk] = mt[kk + (SHIFT_SIZE - STATE_SIZE)] xor twist(mt[kk], mt[kk + 1])
         }
-        k = N - 1
-        while (k > 0) {
-            val prev = mt[i - 1]
-            mt[i] = ((mt[i] xor ((prev xor (prev ushr 30)) * 1566083941L)) - i) and WORD_MASK
-            i++
-            if (i >= N) {
-                mt[0] = mt[N - 1]
-                i = 1
-            }
-            k--
-        }
-        mt[0] = 0x80000000L
+        mt[STATE_SIZE - 1] = mt[SHIFT_SIZE - 1] xor twist(mt[STATE_SIZE - 1], mt[0])
+        mti = 0
     }
 
     /** Uniform float in [0, 1), as CPython's `random()`. */
     fun random(): Double {
-        val a = nextWord() ushr 5
-        val b = nextWord() ushr 6
-        return (a * 67108864.0 + b) * (1.0 / 9007199254740992.0)
+        val a = nextWord() ushr MANTISSA_SHIFT_A
+        val b = nextWord() ushr MANTISSA_SHIFT_B
+        return (a * TWO_POW_26 + b) * (1.0 / TWO_POW_53)
     }
 
-    private fun getrandbits(k: Int): Long = nextWord() ushr (32 - k)
+    private fun getrandbits(k: Int): Long = nextWord() ushr (WORD_BITS - k)
 
     /** Uniform integer in [0, n), as CPython's `_randbelow_with_getrandbits`. */
     fun randbelow(n: Int): Int {
         require(n > 0) { "randbelow needs n > 0" }
-        val k = 32 - Integer.numberOfLeadingZeros(n)
+        val k = WORD_BITS - Integer.numberOfLeadingZeros(n)
         var r = getrandbits(k)
         while (r >= n) {
             r = getrandbits(k)
@@ -149,11 +124,7 @@ class PyRandom(seed: Long) {
         val n = population.size
         require(k in 0..n) { "sample larger than population" }
         val result = ArrayList<T>(k)
-        var setsize = SAMPLE_SETSIZE_BASE
-        if (k > SAMPLE_SMALL_K) {
-            setsize += Math.pow(4.0, ceil(ln(k * 3.0) / ln(4.0))).toInt()
-        }
-        if (n <= setsize) {
+        if (n <= sampleSetSize(k)) {
             val pool = population.toMutableList()
             for (i in 0 until k) {
                 val j = randbelow(n - i)
@@ -173,18 +144,78 @@ class PyRandom(seed: Long) {
         }
         return result
     }
+}
 
-    private companion object {
-        /** CPython seeds an int with its absolute value split into 32-bit little-endian words. */
-        fun wordsOf(seed: Long): LongArray {
-            if (seed == 0L) return longArrayOf(0L)
-            val words = ArrayList<Long>()
-            var rest = seed
-            while (rest > 0) {
-                words += rest and WORD_MASK
-                rest = rest ushr 32
-            }
-            return words.toLongArray()
-        }
+/** The pool-versus-set threshold of CPython's `sample`. */
+private fun sampleSetSize(k: Int): Int {
+    var setsize = SAMPLE_SETSIZE_BASE
+    if (k > SAMPLE_SMALL_K) {
+        setsize += Math.pow(SAMPLE_LOG_BASE, ceil(ln(k * SAMPLE_POOL_FACTOR) / ln(SAMPLE_LOG_BASE))).toInt()
     }
+    return setsize
+}
+
+/** CPython seeds an int with its absolute value split into 32-bit little-endian words. */
+private fun wordsOf(seed: Long): LongArray {
+    if (seed == 0L) return longArrayOf(0L)
+    val words = ArrayList<Long>()
+    var rest = seed
+    while (rest > 0) {
+        words += rest and WORD_MASK
+        rest = rest ushr WORD_BITS
+    }
+    return words.toLongArray()
+}
+
+private fun twist(
+    current: Long,
+    next: Long,
+): Long {
+    val y = (current and UPPER_MASK) or (next and LOWER_MASK)
+    return (y ushr 1) xor (if (y and 1L != 0L) MATRIX_A else 0L)
+}
+
+private fun initGenrand(
+    mt: LongArray,
+    s: Long,
+) {
+    mt[0] = s and WORD_MASK
+    for (i in 1 until STATE_SIZE) {
+        val prev = mt[i - 1]
+        mt[i] = (INIT_MULTIPLIER * (prev xor (prev ushr PREVIOUS_SHIFT)) + i) and WORD_MASK
+    }
+}
+
+private fun initByArray(
+    mt: LongArray,
+    key: LongArray,
+) {
+    initGenrand(mt, INIT_SEED)
+    var i = 1
+    var j = 0
+    var k = maxOf(STATE_SIZE, key.size)
+    while (k > 0) {
+        val prev = mt[i - 1]
+        mt[i] = ((mt[i] xor ((prev xor (prev ushr PREVIOUS_SHIFT)) * KEY_MULTIPLIER)) + key[j] + j) and WORD_MASK
+        i++
+        j++
+        if (i >= STATE_SIZE) {
+            mt[0] = mt[STATE_SIZE - 1]
+            i = 1
+        }
+        if (j >= key.size) j = 0
+        k--
+    }
+    k = STATE_SIZE - 1
+    while (k > 0) {
+        val prev = mt[i - 1]
+        mt[i] = ((mt[i] xor ((prev xor (prev ushr PREVIOUS_SHIFT)) * SHUFFLE_MULTIPLIER)) - i) and WORD_MASK
+        i++
+        if (i >= STATE_SIZE) {
+            mt[0] = mt[STATE_SIZE - 1]
+            i = 1
+        }
+        k--
+    }
+    mt[0] = TOP_BIT
 }
