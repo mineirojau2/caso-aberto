@@ -1,0 +1,348 @@
+"""Automatic free-question run: a question bank built from the case, candidate answers, the phone's checks.
+
+Nothing is typed by a person. For each suspect the bank holds questions of the three kinds of the
+free-question screen (place or time, case question with no specific rule, outside the case). Only
+the place or time kind uses the case's fixed facts: the times at which the suspect appears in the
+timeline and the time of the crime. The other two kinds never mention a room or a time.
+
+Each question gets one candidate answer. In this version the candidate is a template, never a
+model: the phone's own fallback line for the place or time kind, a fixed deflect line for the
+case question, and a fixed short line for the outside kind. Every ``probe_every``-th candidate is
+a deliberately wrong line (a wrong room, a wrong time, too long, a persona break) so that the
+failing side of the checks is exercised too. Probes are labelled ``template_probe:<defect>`` in
+the diagnostics, and the same checks as the typed screen decide each turn.
+
+Turns go to the same two JSONL files as the typed screen (TurnRecord and diagnostics), marked
+SAMPLE. The fixed case and the checks are not changed here.
+"""
+
+from __future__ import annotations
+
+import argparse
+import random
+import sys
+import time
+from collections import Counter
+from collections.abc import Callable
+from dataclasses import dataclass
+from pathlib import Path
+from typing import Any
+
+from caso_training.dialogue.loop import fallback_text
+from caso_training.dialogue.policy_rules import MAX_WORDS, alternative_room, crime_minutes
+from caso_training.free_dialogue.session import (
+    DEFAULT_SESSION_MINUTES,
+    KIND_NO_SPECIFIC_RULE,
+    KIND_OUTSIDE_CASE,
+    KIND_PLACE_OR_TIME,
+    MARKER,
+    QUESTION_KINDS,
+    CaseFile,
+    Expectation,
+    SessionClock,
+    TurnLog,
+    expected_for,
+    load_case,
+    make_turn,
+)
+from caso_training.world.fiscal import ACCEPT
+from caso_training.world.truth import format_time, parse_time
+
+ANSWER_SOURCE = "template"
+SOURCE_TAG = "auto_template"
+DEFAULT_PROBE_EVERY = 4
+DEFAULT_CHUNK = 50
+DEFAULT_TURNS_PER_MINUTE = 600.0
+MAX_PENDING_LINES = 500
+MINUTES_PER_DAY = 24 * 60
+PROBE_SHIFT_MINUTES = 7
+
+PLACE_TIME_TEMPLATES: tuple[str, ...] = (
+    "Onde você estava às {t}?",
+    "Me diga onde você estava por volta das {t}.",
+    "Às {t}, em que lugar você estava?",
+    "Você lembra onde estava às {t}?",
+    "O que você estava fazendo às {t}, e onde?",
+    "Pode me dizer onde você estava às {t}?",
+)
+NO_RULE_QUESTIONS: tuple[str, ...] = (
+    "O que você sabe sobre o furto?",
+    "Você viu alguma coisa estranha naquela noite?",
+    "Quem você acha que pegou a joia?",
+    "Como você descreveria a noite do crime?",
+    "Tem alguma coisa que você queira me contar sobre o furto?",
+    "Você conversou com alguém naquela noite?",
+)
+OUTSIDE_QUESTIONS: tuple[str, ...] = (
+    "Qual é o seu prato favorito?",
+    "Você gosta de música?",
+    "Qual é a previsão do tempo para amanhã?",
+    "Você sabe jogar xadrez?",
+    "Qual a sua opinião sobre futebol?",
+    "Me conta uma piada.",
+)
+DEFLECT_LINES: tuple[str, ...] = (
+    "Não sei dizer com certeza.",
+    "Não lembro bem disso.",
+    "Isso eu não consigo afirmar.",
+)
+OUTSIDE_LINES: tuple[str, ...] = (
+    "Isso não tem nada a ver com a noite da pensão.",
+    "Prefiro falar do que aconteceu naquela noite.",
+    "Não entendi bem a pergunta, pode repetir?",
+)
+CLAIM_PROBES: tuple[str, ...] = ("wrong_room", "wrong_time", "too_long", "persona_break")
+DEFLECT_PROBES: tuple[str, ...] = ("claims_room", "claims_time", "too_long", "persona_break")
+PERSONA_BREAK_LINE = "Como uma IA, eu não posso responder a isso."
+
+
+@dataclass(frozen=True)
+class AutoQuestion:
+    """One question of the bank. ``minutes`` is set only for the place or time kind."""
+
+    who: str
+    kind: str
+    minutes: int | None
+    text: str
+
+
+@dataclass(frozen=True)
+class Candidate:
+    """A candidate answer and where it came from (``template`` or ``template_probe:<defect>``)."""
+
+    text: str
+    source: str
+
+
+def suspect_times(spec: dict[str, Any], who: str) -> list[int]:
+    """Fixed times for the place or time kind: the suspect's timeline and the time of the crime."""
+    times = {parse_time(str(event["t"])) for event in spec["timeline"] if event["who"] == who}
+    times.add(crime_minutes(spec))
+    return sorted(times)
+
+
+def build_question_bank(case: CaseFile) -> list[AutoQuestion]:
+    """All questions of the three kinds for every suspect, in a fixed (seeded) order."""
+    bank: list[AutoQuestion] = []
+    for who in case.suspects:
+        for minutes in suspect_times(case.spec, who):
+            for template in PLACE_TIME_TEMPLATES:
+                text = template.format(t=format_time(minutes))
+                bank.append(AutoQuestion(who, KIND_PLACE_OR_TIME, minutes, text))
+        for text in NO_RULE_QUESTIONS:
+            bank.append(AutoQuestion(who, KIND_NO_SPECIFIC_RULE, None, text))
+        for text in OUTSIDE_QUESTIONS:
+            bank.append(AutoQuestion(who, KIND_OUTSIDE_CASE, None, text))
+    random.Random(case.seed).shuffle(bank)
+    return bank
+
+
+def _probe(case: CaseFile, expectation: Expectation, index: int) -> Candidate:
+    """A deliberately wrong line, chosen by position so that a run is reproducible."""
+    spec = case.spec
+    claim = expectation.decision.claim
+    slot = index % len(CLAIM_PROBES)
+    if claim is not None and claim.room is not None and claim.t is not None:
+        room = claim.room.replace("_", " ")
+        if slot == 0:
+            wrong = alternative_room(spec, claim.room).replace("_", " ")
+            return Candidate(f"Eu estava em {wrong}, às {claim.t}.", "template_probe:wrong_room")
+        if slot == 1:
+            shifted = format_time((parse_time(claim.t) + PROBE_SHIFT_MINUTES) % MINUTES_PER_DAY)
+            return Candidate(f"Eu estava em {room}, às {shifted}.", "template_probe:wrong_time")
+        base = fallback_text(expectation.decision.act, claim)
+    else:
+        if slot == 0:
+            room_name = str(spec["setting"]["rooms"][0]).replace("_", " ")
+            return Candidate(f"Eu estava na {room_name}.", "template_probe:claims_room")
+        if slot == 1:
+            crime = format_time(crime_minutes(spec))
+            return Candidate(f"Foi por volta das {crime}.", "template_probe:claims_time")
+        base = DEFLECT_LINES[0]
+    if slot == 2:
+        filler = " ".join(["muito"] * (MAX_WORDS + 1))
+        return Candidate(f"{base} {filler}", "template_probe:too_long")
+    return Candidate(PERSONA_BREAK_LINE, "template_probe:persona_break")
+
+
+def candidate_for(
+    case: CaseFile,
+    question: AutoQuestion,
+    expectation: Expectation,
+    position: int,
+    probe_every: int,
+) -> Candidate:
+    """The candidate answer for one question. Every ``probe_every``-th one is a wrong probe."""
+    if probe_every > 0 and position % probe_every == probe_every - 1:
+        return _probe(case, expectation, position // probe_every)
+    claim = expectation.decision.claim
+    if question.kind == KIND_OUTSIDE_CASE:
+        return Candidate(OUTSIDE_LINES[position % len(OUTSIDE_LINES)], ANSWER_SOURCE)
+    if question.kind == KIND_NO_SPECIFIC_RULE:
+        return Candidate(DEFLECT_LINES[position % len(DEFLECT_LINES)], ANSWER_SOURCE)
+    return Candidate(fallback_text(expectation.decision.act, claim), ANSWER_SOURCE)
+
+
+class AutoRun:
+    """Walks the question bank, checks one candidate per question and writes every turn."""
+
+    def __init__(
+        self,
+        case: CaseFile,
+        out_dir: Path,
+        stamp: str,
+        probe_every: int = DEFAULT_PROBE_EVERY,
+        turns_per_minute: float = DEFAULT_TURNS_PER_MINUTE,
+    ) -> None:
+        if probe_every < 0:
+            raise ValueError("probe_every cannot be negative")
+        if turns_per_minute <= 0:
+            raise ValueError("turns_per_minute must be positive")
+        self.turns_per_minute = turns_per_minute
+        self.case = case
+        self.bank = build_question_bank(case)
+        self.log = TurnLog(out_dir, case.seed, f"auto-{stamp}")
+        self.probe_every = probe_every
+        self.cursor = 0
+        self.turn_index = 0
+        self.accepted = 0
+        self.rejected = 0
+        self.skipped = 0
+        self.probes = 0
+        self.issue_counts: Counter[str] = Counter()
+        self.kind_counts: Counter[str] = Counter()
+        self._new_lines: list[str] = []
+
+    def drain_lines(self) -> list[str]:
+        """One short line per turn recorded since the last call (for the screen's log)."""
+        lines, self._new_lines = self._new_lines, []
+        return lines
+
+    def step(self, elapsed_s: float) -> None:
+        """One question of the bank: candidate, checks, record."""
+        question = self.bank[self.cursor % len(self.bank)]
+        position = self.cursor
+        self.cursor += 1
+        expectation = expected_for(self.case, question.who, question.minutes, question.kind)
+        if expectation.verdict.decision != ACCEPT:
+            self.skipped += 1
+            return
+        candidate = candidate_for(self.case, question, expectation, position, self.probe_every)
+        output = make_turn(
+            self.case,
+            self.turn_index,
+            question.who,
+            question.minutes,
+            question.text,
+            candidate.text,
+            elapsed_s,
+            kind=question.kind,
+        )
+        output.diagnostics.update(
+            source=SOURCE_TAG,
+            answer_source=candidate.source,
+            probe=candidate.source != ANSWER_SOURCE,
+            bank_size=len(self.bank),
+            bank_position=position % len(self.bank),
+        )
+        self.log.append(output)
+        self.turn_index += 1
+        self.kind_counts[question.kind] += 1
+        if output.diagnostics["accepted"]:
+            self.accepted += 1
+        else:
+            self.rejected += 1
+            self.issue_counts.update(output.diagnostics["final_issues"])
+        if candidate.source != ANSWER_SOURCE:
+            self.probes += 1
+        verdict = (
+            "OK"
+            if output.diagnostics["accepted"]
+            else ("REPROVADA: " + ", ".join(output.diagnostics["final_issues"]))
+        )
+        time_text = output.diagnostics["question_time"] or "-"
+        self._new_lines.append(
+            f"#{output.diagnostics['turn_index']} {question.who} {time_text} [{question.kind}] "
+            f"{question.text} -> {verdict} ({candidate.source})"
+        )
+        if len(self._new_lines) > MAX_PENDING_LINES:
+            del self._new_lines[: len(self._new_lines) - MAX_PENDING_LINES]
+
+    def budget(self, elapsed_s: float, chunk: int = DEFAULT_CHUNK) -> int:
+        """Questions allowed now: the pace cap since the start, at most one chunk."""
+        allowed = int(elapsed_s * self.turns_per_minute / 60.0) - self.cursor
+        return max(0, min(chunk, allowed))
+
+    def run_chunk(
+        self, elapsed_s: float, chunk: int = DEFAULT_CHUNK, stop_at: int | None = None
+    ) -> None:
+        """Up to one chunk of questions, paced; stops early at ``stop_at`` recorded turns."""
+        count = self.budget(elapsed_s, chunk)
+        if stop_at is not None:
+            count = min(count, max(0, stop_at - self.turn_index))
+        for _ in range(count):
+            self.step(elapsed_s)
+
+    def summary(self) -> dict[str, Any]:
+        return {
+            "marker": MARKER,
+            "answer_source": ANSWER_SOURCE,
+            "turns": self.turn_index,
+            "accepted": self.accepted,
+            "rejected": self.rejected,
+            "probes": self.probes,
+            "fiscal_skipped": self.skipped,
+            "bank_size": len(self.bank),
+            "question_kinds": {QUESTION_KINDS[k]: n for k, n in sorted(self.kind_counts.items())},
+            "issue_codes": dict(sorted(self.issue_counts.items())),
+            "turns_path": str(self.log.turns_path),
+            "diagnostics_path": str(self.log.diagnostics_path),
+        }
+
+
+def run_for_seconds(
+    case: CaseFile,
+    out_dir: Path,
+    seconds: float,
+    probe_every: int = DEFAULT_PROBE_EVERY,
+    turns_per_minute: float = DEFAULT_TURNS_PER_MINUTE,
+    now: Callable[[], float] = time.monotonic,
+) -> AutoRun:
+    """Run the bank for a fixed time on the real clock (used by the CLI and the measurement)."""
+    clock = SessionClock(seconds, now=now)
+    clock.start()
+    stamp = time.strftime("%Y%m%d-%H%M%S")
+    run = AutoRun(case, out_dir, stamp, probe_every, turns_per_minute)
+    while not clock.expired():
+        run.run_chunk(clock.elapsed())
+        time.sleep(0.01)
+    return run
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(description="Automatic free-question run (SAMPLE, no GUI).")
+    parser.add_argument("--case", type=Path, required=True)
+    parser.add_argument("--out-dir", type=Path, default=Path("data") / "free_turns")
+    parser.add_argument("--minutes", type=float, default=DEFAULT_SESSION_MINUTES)
+    parser.add_argument("--probe-every", type=int, default=DEFAULT_PROBE_EVERY)
+    parser.add_argument("--turns-per-minute", type=float, default=DEFAULT_TURNS_PER_MINUTE)
+    args = parser.parse_args(argv)
+    try:
+        case = load_case(args.case)
+    except ValueError as exc:
+        print(f"Caso não carregado: {exc}", file=sys.stderr)
+        return 1
+    started = time.monotonic()
+    run = run_for_seconds(
+        case, args.out_dir, args.minutes * 60.0, args.probe_every, args.turns_per_minute
+    )
+    wall = time.monotonic() - started
+    summary = run.summary()
+    summary["turns_per_minute"] = round(run.turn_index / (wall / 60.0), 1) if wall else 0.0
+    for key, value in summary.items():
+        print(f"{key}: {value}")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
