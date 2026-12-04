@@ -65,6 +65,7 @@ dependencies {
     implementation(project(":pipeline-stt-native"))
     implementation(project(":pipeline-tts-native"))
     implementation(project(":orchestrator"))
+    implementation(project(":dialogue-core"))
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.9.0")
     implementation("com.microsoft.onnxruntime:onnxruntime-android:1.22.0")
 }

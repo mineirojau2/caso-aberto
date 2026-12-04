@@ -18,6 +18,7 @@ import com.casoaberto.engine.orchestrator.Mouth
 import com.casoaberto.engine.orchestrator.Player
 import com.casoaberto.engine.orchestrator.Voice
 import com.casoaberto.engine.orchestrator.VoiceQuality
+import dev.imaginarium.dialogue.PersonaGuard
 import dev.imaginarium.spike.pipeline.ConversationPipeline
 import dev.imaginarium.spike.pipeline.Speaker
 import kotlinx.coroutines.Dispatchers
@@ -122,17 +123,13 @@ class QwenMouth(
 }
 
 /**
- * Fiscal stand-in: rejects brackets and the meta terms the persona must never say (CLAUDE.md rule 7 and the
- * persona check). It does not check facts against the truth table; that needs the Mundo module on device.
+ * Output guard for each sentence before it is spoken: keeps the character in the fiction and refuses markup
+ * (CLAUDE.md rule 7). The rules live in dialogue-core's PersonaGuard, which the JVM tests cover. A sentence
+ * arrives here without its dialogue act or claim, so this checker does not check the room or the time; the
+ * full check (checkReply, with the truth table) runs in the dialogue loop.
  */
 object PersonaChecker : Checker {
-    private val META =
-        Regex("assistente|intelig[eê]ncia artificial|modelo de linguagem|como uma ia", RegexOption.IGNORE_CASE)
-
-    override fun accepts(sentence: String): Boolean {
-        val hasBrackets = sentence.contains('[') || sentence.contains(']')
-        return !hasBrackets && !META.containsMatchIn(sentence)
-    }
+    override fun accepts(sentence: String): Boolean = PersonaGuard.accepts(sentence)
 }
 
 /** Voice on Piper (pt_BR cadu). Piper has one quality, so SIMPLE and FULL both use it for now. */

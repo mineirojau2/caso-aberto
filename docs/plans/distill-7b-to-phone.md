@@ -14,7 +14,7 @@ The 7B model is the teacher only. The phone runs the 0.5B student.
 
 ## Pipeline
 
-1. **Screen teacher answers (this PR, done).** `training/caso_training/free_dialogue/screen.py` keeps only answers that pass the existing checks: room, time, length, persona break ("Como uma IA"), and exact duplicates. It writes accepted and rejected files and a manifest, with the `SYNTHETIC` marker in every name. It runs on CPU in seconds.
+1. **Screen teacher answers (this PR, done).** `training/caso_training/distill_screen/screen.py` keeps only answers that pass the existing checks: room, time, length, persona break ("Como uma IA"), and exact duplicates. It writes accepted and rejected files and a manifest, with the `SYNTHETIC` marker in every name. It runs on CPU in seconds.
 2. **Generate teacher answers to free questions (next step, on the PC GPU).** The generator does not exist in this repository yet. It has to be built, and it will use the approved Q6_K teacher on the local GPU. Its output must match the input schema of step 1.
 3. **Merge and split by case.** `training_prep/merge_batches.py` and `split_train_screen.py`, as already used for the interrogation batches. Never reuse outputs of `SYNTHETIC_sft_v0_gpu_full` as teacher data, because they repeat stock phrases.
 4. **Fine-tune the 0.5B student on the GPU.** `training_prep/distill_train.py`, which writes a plan first and trains only with `--execute --approval-ref`.
@@ -27,7 +27,7 @@ Step 1 (ready now; replace the paths):
 
 ```
 cd training
-uv run python -m caso_training.free_dialogue.screen <CAMINHO_DO_JSONL_DE_RESPOSTAS> --out-dir <PASTA_DE_SAIDA> --marker SYNTHETIC
+uv run python -m caso_training.distill_screen.screen <CAMINHO_DO_JSONL_DE_RESPOSTAS> --out-dir <PASTA_DE_SAIDA> --marker SYNTHETIC
 ```
 
 Step 3 (existing tools, unchanged):
@@ -45,7 +45,7 @@ python3 distill_train.py --config <CONFIG.json> --sft merged_sft.jsonl --manifes
 python3 distill_train.py ... --execute --approval-ref <REF_DO_FUNDADOR>
 ```
 
-The 7B model folder on the PC is still unknown. Wagner has been asked for the exact path. Until he answers, the commands above use the placeholder `<CAMINHO_DO_MODELO_7B>`.
+The 7B model folder on the PC is still unknown. Wagner has been asked for the exact path. Until he answers, the commands above use the placeholder `C:\Users\ps3le\.gemini\antigravity\scratch\caso-aberto\wt-mc00zf-port\training\models`.
 
 ## Success criteria (CLAUDE.md section 2.4)
 
@@ -62,5 +62,5 @@ The 7B model folder on the PC is still unknown. Wagner has been asked for the ex
 
 ## Notes for the reviewer
 
-- The coordinator's brief mentioned an existing `caso_training/free_dialogue` screen. It was not in the repository, so this PR creates it.
+- `main` has its own `caso_training/free_dialogue` package (the tkinter session screen and the auto screen). This PR does not touch it. The screen for teacher answers lives in `caso_training/distill_screen`, to keep both apart.
 - `training_prep/distill_train.py` imports `caso_training.distill`, which is not in this branch. It lives in other worktrees. That needs to be merged before step 4 runs from this repository.

@@ -8,7 +8,7 @@ from typing import Any
 
 import pytest
 
-from caso_training.free_dialogue.screen import (
+from caso_training.distill_screen.screen import (
     DUPLICATE_LINE,
     dedup_key,
     load_records,

@@ -27,7 +27,7 @@ Phase 1 is not finished. The founder cannot enable USB debugging, so the default
 | pt-BR, en, es strings; loading, empty and error states | done in container | `game/lib/l10n/*.arb` |
 | `flutter analyze` and `flutter test` (31 game tests plus the engine bridge tests) | done in container | `game/test/` |
 | Run on a device, screen reader pass, performance | **pending**: needs an Android device | `docs/demo.md` |
-| Real engine behind `GameEngine` (Pigeon or FFI, through `EngineBridge`) | **partly done** (branch `claude/game-real-engine`, PR not merged): Pigeon channel `game/pigeons/engine_api.dart`, `NativeGameEngine` in Dart, `NativeGameHost` in Kotlin running `dialogue-core` (`CaseSession`) with Boca through llama.cpp when the model file is on the phone and the control replies otherwise. The screen shows which one runs. Not done: confrontation, clues, microphone and speech (the native engine throws, so the screens show their error states), model download, learning. The case is the SAMPLE document (`case_seed3`), not a generated case. | `game/test/engine/native_game_engine_test.dart`, `engine/dialogue-core/src/test/.../CaseSessionTest.kt`; on-phone run pending (needs the GGUF file and a device) |
+| Real engine behind `GameEngine` (Pigeon or FFI, through `EngineBridge`) | **partly done** (branch `claude/game-real-engine`, PR not merged): Pigeon channel `game/pigeons/engine_api.dart`, `NativeGameEngine` in Dart, `NativeGameHost` in Kotlin running `dialogue-core` (`CaseSession`) with Boca through llama.cpp when the model file is on the phone and the control replies otherwise. The screen shows which one runs. Not done: confrontation, clues, microphone and speech (the native engine throws, so the screens show their error states), model download, learning. The case is the generated document for seed 3 (`case_seed3`, marker SYNTHETIC, ADR 0016); it is not yet a new case per match. | `game/test/engine/native_game_engine_test.dart`, `engine/dialogue-core/src/test/.../CaseSessionTest.kt`; on-phone run pending (needs the GGUF file and a device) |
 
 ## Pending from the founder
 
@@ -50,6 +50,18 @@ Phase 1 is not finished. The founder cannot enable USB debugging, so the default
 `game/android` moved to AGP 9.1.1 and Gradle 9.3.1 (the minimum Flutter 3.50.1 requires; the project was on AGP 8.11.1 and Gradle 8.14, and did not configure on `main`). The shared `engine/imaginarium` module now uses the common `LibraryExtension` and `kotlin {}` DSL, which works for both AGP 8.7 (engine build) and AGP 9 (game). Verified here: the debug APK builds with the Kotlin host and `dialogue-core`, with the llama.cpp CMake step left out locally because GitHub is not reachable from this container. The CI `android` job in `game.yml` runs the full build, including the native llama.cpp step.
 
 AGP 9.1.1 works, but Flutter already warns that 9.3.1 will be required soon, and the llama bridge still applies KGP through `imaginarium`. Both are for a later migration.
+
+## Phone case generator (PRs 85 and 87, Kotlin port of the Phase 3 generator)
+
+Port of `training/caso_training/world/` (generator, verifier, solver, truth table, config) and of CPython's `random.Random` to `engine/dialogue-core/.../world/`. The output is CaseSpec 0.1 in the same JSON shape. The JSON Schema check of the Python verifier is not ported (the Kotlin generator builds the spec in memory).
+
+| Item | State | Evidence |
+| --- | --- | --- |
+| MT19937 + CPython `randrange`, `randint`, `choice`, `sample`, `random` | done, checked against CPython output | `PyRandomTest` |
+| Generator, same draw order as Python | done; 61 seeds give the same spec as Python (SYNTHETIC) | `WorldParityTest`, `engine/dialogue-core/src/test/resources/world/python_cases.json` (from `training/caso_training/world/export_parity.py`) |
+| Verifier and solver | done; all 61 fixture cases pass | `WorldParityTest` |
+| CaseDocument 0.1 built from a generated case, with questions and control replies | done, in PR 2 (stacked on PR 85) | `world/CaseDocumentBuilderTest` |
+| New match generates a case from a fresh seed; the seed is in the briefing | done in code, PR 2; not compiled here (Android) | `game/android/.../NativeGameHost.kt`, CI `game` job |
 
 ## Phase 3 (Mundo), CLAUDE.md section 8
 
@@ -150,7 +162,7 @@ Code in `engine/orchestrator` (pure JVM) and adapters in `engine/spike-pipeline-
 | Device profile by RAM, temperature and battery; economy mode | done, unit tests; thresholds are placeholders | `DeviceProfileTest.kt` |
 | Adapters to whisper, Qwen, Piper and AudioTrack | written; compiled and run only in CI (no Android SDK in the working container) | `orchestration/Adapters.kt`, `NativeModels.kt` |
 | One turn on the real models, on an x86_64 emulator (EMULATOR) | written; runs in the `emulator` workflow | `OrchestratorEmulatorTest.kt` |
-| Mind, persona checker | placeholders: fixed act, persona terms only (no truth-table check on device) | `ReplyMind`, `PersonaChecker` |
+| Mind, persona checker | `ReplyMind` still a placeholder (fixed act). `PersonaChecker` now uses the Kotlin `PersonaGuard` (out-of-role terms, AI product names, markup), JVM tests in `PersonaGuardTest.kt`. No room or time check on device yet: the sentence has no act or claim; `checkReply` in `dialogue-core` does that in the text loop | `ReplyMind`, `PersonaChecker`, `dialogue-core/Persona.kt` |
 | Latency, memory and battery on the reference phones | **pending**: one batched device test, not run | |
 | Live microphone conversation in the app | **pending**: needs streaming STT | |
 
@@ -188,7 +200,92 @@ Plan: `docs/plans/distill-7b-to-phone.md`. Everything runs on the founder's PC, 
 | Item | State | Evidence |
 | --- | --- | --- |
 | Teacher choice (Qwen2.5-7B-Instruct GGUF Q6_K, Apache-2.0, approved 2026-12-02) | done | `docs/third_party.md`, plan |
-| Screen for teacher answers to free questions (room, time, length, persona, duplicates) | done, tested (25 tests), CPU only | `training/caso_training/free_dialogue/screen.py`, `training/tests/test_free_dialogue_screen.py` |
+| Screen for teacher answers to free questions (room, time, length, persona, duplicates) | done, tested (25 tests), CPU only | `training/caso_training/distill_screen/screen.py`, `training/tests/test_distill_screen.py` |
 | Generator for free-question answers on the GPU | pending: not in the repository | |
 | Export to GGUF and Q4_K_M quantisation | pending: not in the repository | |
 | Path of the 7B model folder on the PC | pending: asked to the founder | |
+## Free-question training screen (SAMPLE, next step after the v0 run)
+
+Scope: the screen and the data pipeline only. No model is loaded and no training runs here.
+
+| Item | State | Evidence |
+| --- | --- | --- |
+| Session logic: case reading, rule expectation (`choose_act`), phone checks (`check_reply`), fiscal, clock, TurnRecord and diagnostics files | done | `training/caso_training/free_dialogue/session.py`, `training/tests/test_free_dialogue.py` |
+| Tkinter screen: Start button, elapsed and remaining time, free question, answer check, record | done (headless smoke test under Xvfb; not run on the PC) | `training/caso_training/free_dialogue/screen.py` |
+| Answer source | the operator types or pastes the answer; no model in this step | |
+| Vocative "senhor" check | **not included**: its rule lives in `eval_sft/eval_sft_validation.py` (project files, not in git), and the phone's `checkReply` does not check it | |
+
+Start on the PC, from `training/` (needs `jsonschema==4.26.0` installed):
+
+    python -m caso_training.free_dialogue.screen --case ..\engine\sample\src\main\assets\dialogue\case_seed3.json --minutes 30 --out-dir data\free_turns
+
+Output (in `data/`, git-ignored): `free_turns_SAMPLE_seed00003_<stamp>.turns.jsonl` (TurnRecord 0.1) and `.diagnostics.jsonl` (issues, fiscal, must-say, words, accepted).
+
+## Free-question screen: question types (after PR 86)
+
+The first screen applied the case rule to every free question, so "Qual o seu nome?" was checked for a room and a time. The screen now asks for the question type first:
+
+- **Pergunta de lugar ou horário**: the case rule applies (needs HH:MM), as before.
+- **Pergunta sobre o caso, sem regra específica**: the answer must not name a room or a time.
+- **Pergunta fora do caso**: no case rule; only the phone's empty, length and persona checks apply.
+
+The fixed case file is unchanged. Tests: `training/tests/test_free_dialogue.py`.
+
+## Automatic free-question training screen (SAMPLE, no typing)
+
+`python -m caso_training.free_dialogue.auto_screen --minutes 30 --out-dir data/free_turns` opens a screen with two steps:
+
+- **Gerar caso**: builds a case from a seed with the Mundo generator (`world/generator.py`), checks it with the verifier, shows every detail (culprit, crime, rooms, suspects, profiles, planned lies) and saves it as `data/free_turns/case_SYNTHETIC_seedNNNNN.json`. The fixed case file is not changed.
+- **Treinar**: builds free questions about that case (three kinds, as on the typed screen), gives each one a candidate answer, runs the phone's checks, and writes both files to `data/free_turns` marked SAMPLE. The session clock (`--minutes`) caps the run; **Parar** stops it early.
+
+Answers are **templates** in this version: the Boca model is not loaded. Every 4th answer is a deliberate wrong line (wrong room, wrong time, too long, persona break), labelled `template_probe:<defect>`, so the failing side of the checks runs too.
+
+Measured on the build container, not on the PC (headless, no GUI timing):
+
+- Default pace cap: 600 questions per minute (`--turns-per-minute`).
+- Unpaced: about 56,000 questions per minute, which would write about 28 MB in 30 seconds, so the cap is the default.
+
+Tests: `training/tests/test_free_auto.py`. The screen was smoke-tested under Xvfb on Python 3.12 (case generated, 30 turns written, timers updated), not on Windows.
+
+## Automatic training: lore, varied questions, output folder (SAMPLE / SYNTHETIC)
+
+- **Lore**: "Gerar caso" now writes a `lore` block next to the spec: pension history, each suspect's role, secret and declared motive, the night's timeline, the meetings the timeline records, and the crime. The lore only reads spec fields, so it cannot change who was where. The spec and the truth table are unchanged (a test checks this).
+- **Questions**: wording is anchored in the case (pension name, era, each suspect's role). Non-place answers never name a room or a time; the length and persona probes are the only wrong answers for those kinds.
+- **Output folder**: "Escolher pasta de saída" sets where the case and the turns are written.
+- Rate, measured on the build container (not the PC): default cap 600 questions per minute; uncapped about 52,000 per minute.
+
+Tests: `training/tests/test_free_auto.py`. The folder dialog was smoke-tested with the dialog stubbed under Xvfb.
+
+## Automatic training: where files go, longer questions (SAMPLE)
+
+- **Where files go**: the output folder is resolved to a full path when the screen opens and when "Escolher pasta de saída" is used. The label "Saída (caminho completo)" and the status line after "Gerar caso" and "Treinar" show it. Without a choice, the default is `data\free_turns` under the folder the command was started from.
+- **Question length never discards a turn**: the 30-word limit applies only to the suspect's answer. Long questions (up to 50 words) are recorded even when the answer fails. A test checks this.
+- **Questions**: longer, context-rich wording (the night, the pension, the detective's point of view). The bank has 246 questions for the sample case.
+
+Tests: `training/tests/test_free_auto.py`.
+
+## Automatic training: one marker, probe file, optional Boca answers (SAMPLE)
+
+- **One marker**: the case and every turn file are `SAMPLE`.
+- **Probe file**: the deliberate wrong answers go to `free_turns_SAMPLE_seedNNNNN_auto-STAMP.probes.jsonl` (+ `.probes.diagnostics.jsonl`). The training file (`.turns.jsonl`) has no probes.
+- **Answer source**: template by default. `--answers model` (CLI) or the "Respostas do modelo Boca" checkbox uses the Boca model (`Qwen/Qwen2.5-0.5B-Instruct`, revision `7ae5576`, Apache-2.0). The same checks apply. An empty model reply falls back to the template line for that question; a model that fails to load stops the run with the reason.
+- Measured on the build container, CPU (not the PC): model load about 15 s, about 1.15 s per answer, about 52 answers per minute. A 40 s run wrote 27 model answers, 23 accepted (SAMPLE, small sample).
+
+Tests: `training/tests/test_free_auto.py`, with a scripted generator in place of the model.
+
+## Automatic training: background run, trained checkpoint (SAMPLE)
+
+- **Background run**: "Treinar" starts a worker thread (`free_dialogue/worker.py`). The window reads its messages on a timer, so it keeps responding while the model loads and answers.
+- **Trained checkpoint**: the default model folder is `models/SYNTHETIC_sft_combined_split_v0/checkpoint_epoch_2` at the repository root (the folder named in the model card). A local folder is loaded as it is, with no revision. The screen shows the folder that answers. `--model-path` on the command line, or the folder picker on the screen, changes it.
+- **Refusals**: the earlier refusal lines came from the untrained base model, not from the checkpoint. The checks still reject any refusal that names a persona break.
+- Known from the model card (not checked here): the checkpoint uses the vocative "senhor" in 100% of sampled answers. The persona checks do not flag that.
+
+Tests: `training/tests/test_free_worker.py`, `training/tests/test_free_auto.py`.
+
+## Model loading: stop on a missing folder, main model as default (SAMPLE)
+
+- **Default checkpoint**: `models/SYNTHETIC_sft_v0_gpu_full/checkpoint_epoch_2` at the repository root (the main model Wagner chose). It replaces the folder named in the earlier model card.
+- **Missing folder**: `pasta do modelo não encontrada: <caminho>` stops the run, in the screen and on the command line (exit code 1). The loader never fetches a local path from Hugging Face. Only the pinned base model id can come from the hub.
+- `models/` is not in git, so the default path exists only on the PC.
+
+Tests: `training/tests/test_local_model.py`.

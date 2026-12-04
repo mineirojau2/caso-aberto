@@ -137,7 +137,7 @@ abstract class GameHostApi {
   @async
   CaseSummaryMsg? currentCase();
 
-  /// Creates the case of this build (the bundled SAMPLE document) and makes it current.
+  /// Creates the case of this build (the bundled generated document) and makes it current.
   @async
   CaseMsg startCase(String difficulty);
 

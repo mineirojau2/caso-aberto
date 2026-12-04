@@ -16,7 +16,7 @@ fun alternativeRoom(
     room: String,
 ): String = spec.setting.rooms.firstOrNull { it != room } ?: throw IllegalArgumentException("need two rooms")
 
-private fun act(
+internal fun act(
     speaker: String,
     kind: String,
     aboutFact: String?,

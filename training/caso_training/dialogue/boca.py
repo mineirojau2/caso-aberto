@@ -8,6 +8,7 @@ cannot leak it. The reply is checked by the text loop, never trusted as is.
 from __future__ import annotations
 
 import time
+from pathlib import Path
 from typing import Any, Protocol
 
 from caso_training.dialogue.policy_rules import Question
@@ -102,6 +103,14 @@ class ScriptedGenerator:
         return reply
 
 
+def check_local_model_folder(model_path: str) -> Path:
+    """The folder of a local checkpoint. Raises FileNotFoundError; never falls back to the hub."""
+    folder = Path(model_path)
+    if not folder.is_dir():
+        raise FileNotFoundError(f"pasta do modelo não encontrada: {model_path}")
+    return folder
+
+
 class QwenGenerator:
     """Qwen2.5-0.5B-Instruct through transformers, greedy decoding, CPU.
 
@@ -110,14 +119,32 @@ class QwenGenerator:
     """
 
     def __init__(self, model_id: str = MODEL_ID, revision: str = MODEL_REVISION) -> None:
+        """``model_id`` is a Hugging Face id (pinned by ``revision``) or a local folder.
+
+        A local folder is loaded as it is, with no revision. If it has no tokenizer files, the
+        tokenizer of the base model at the pinned revision is used.
+        """
+        if model_id != MODEL_ID:
+            # Only the pinned base model may come from the hub. Any other value must be a local
+            # folder, and a missing one stops here instead of being fetched from the internet.
+            check_local_model_folder(model_id)
         import torch
         from transformers import AutoModelForCausalLM, AutoTokenizer
 
         self._torch = torch
-        self.name = f"{model_id}@{revision[:7]} (transformers fp32, CPU, greedy)"
-        self._tokenizer = AutoTokenizer.from_pretrained(model_id, revision=revision)
+        local = Path(model_id).is_dir()
+        load_revision: str | None = None if local else revision
+        self.name = (
+            f"{model_id} (local folder, transformers fp32, CPU, greedy)"
+            if local
+            else f"{model_id}@{revision[:7]} (transformers fp32, CPU, greedy)"
+        )
+        try:
+            self._tokenizer = AutoTokenizer.from_pretrained(model_id, revision=load_revision)
+        except (OSError, ValueError):
+            self._tokenizer = AutoTokenizer.from_pretrained(MODEL_ID, revision=MODEL_REVISION)
         self._model = AutoModelForCausalLM.from_pretrained(
-            model_id, revision=revision, dtype=torch.float32
+            model_id, revision=load_revision, dtype=torch.float32
         )
         self._model.eval()
 

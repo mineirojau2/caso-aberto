@@ -1,6 +1,6 @@
 {
   "schema_version": "0.1",
-  "marker": "SAMPLE",
+  "marker": "SYNTHETIC",
   "spec": {
     "schema_version": "0.1",
     "seed": 3,
