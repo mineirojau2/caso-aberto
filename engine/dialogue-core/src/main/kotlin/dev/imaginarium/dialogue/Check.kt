@@ -12,7 +12,6 @@ const val ISSUE_TIME_MISSING = "TIME_MISSING"
 const val ISSUE_TIME_MISMATCH = "TIME_MISMATCH"
 
 val FACTUAL_ISSUES = setOf(ISSUE_ROOM_MISSING, ISSUE_ROOM_MISMATCH, ISSUE_TIME_MISSING, ISSUE_TIME_MISMATCH)
-private val META_TERMS = listOf("modelo de linguagem", "assistente", "inteligência artificial", "como uma ia")
 private val TIME_RE = Regex("\\b(\\d{1,2})\\s*(?::|h)\\s*(\\d{2})\\b")
 private val MARKS_RE = Regex("\\p{Mn}+")
 private val SPACES_RE = Regex("\\s+")
@@ -47,12 +46,11 @@ fun checkReply(
     text: String,
 ): List<String> {
     if (text.isBlank()) return listOf(ISSUE_EMPTY)
-    val normalized = normalizeText(text)
     val rooms = roomsIn(spec, text)
     val times = timesIn(text)
     val issues = mutableListOf<String>()
     if (text.trim().split(SPACES_RE).size > act.maxWords) issues.add(ISSUE_LENGTH)
-    if (META_TERMS.any { normalized.contains(it) }) issues.add(ISSUE_PERSONA)
+    issues.addAll(PersonaGuard.issues(text))
     if (claim == null) {
         if (rooms.isNotEmpty()) issues.add(ISSUE_ROOM_MISMATCH)
         if (times.isNotEmpty()) issues.add(ISSUE_TIME_MISMATCH)
