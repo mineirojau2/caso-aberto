@@ -14,7 +14,7 @@ The 7B model is the teacher only. The phone runs the 0.5B student.
 
 ## Pipeline
 
-1. **Screen teacher answers (this PR, done).** `training/caso_training/distill_screen/screen.py` keeps only answers that pass the existing checks: room, time, length, persona break ("Como uma IA"), and exact duplicates. It writes accepted and rejected files and a manifest, with the `SYNTHETIC` marker in every name. It runs on CPU in seconds.
+1. **Screen teacher answers (this PR, done).** `training/caso_training/distill_screen/screen.py` keeps only answers that pass the existing checks: room, time, length, persona break ("Como uma IA"), and exact duplicates. It writes accepted and rejected files and a manifest, with the `SYNTHETIC` marker in every name. It loads no model and does text checks only, so it does not use the GPU. Every model step (teacher, generation, training, export, evaluation) runs on the PC's GPU, and nothing runs in the cloud.
 2. **Generate teacher answers to free questions (next step, on the PC GPU).** The generator does not exist in this repository yet. It has to be built, and it will use the approved Q6_K teacher on the local GPU. Its output must match the input schema of step 1.
 3. **Merge and split by case.** `training_prep/merge_batches.py` and `split_train_screen.py`, as already used for the interrogation batches. Never reuse outputs of `SYNTHETIC_sft_v0_gpu_full` as teacher data, because they repeat stock phrases.
 4. **Fine-tune the 0.5B student on the GPU.** `training_prep/distill_train.py`, which writes a plan first and trains only with `--execute --approval-ref`.
