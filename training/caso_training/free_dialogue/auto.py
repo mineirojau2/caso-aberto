@@ -60,26 +60,40 @@ PROBE_SHIFT_MINUTES = 7
 PLACE_TIME_TEMPLATES: tuple[str, ...] = (
     "Onde você estava às {t}?",
     "Me diga onde você estava por volta das {t}.",
-    "Às {t}, em que lugar você estava?",
-    "Você lembra onde estava às {t}?",
-    "O que você estava fazendo às {t}, e onde?",
+    "Às {t}, em que lugar da pensão você estava?",
+    "Na noite do furto, onde você estava às {t}?",
+    "Você lembra onde estava às {t}, naquela noite?",
+    "O que você fazia às {t}, e em que cômodo?",
     "Pode me dizer onde você estava às {t}?",
+    "Antes do furto, às {t}, onde você estava?",
 )
-NO_RULE_QUESTIONS: tuple[str, ...] = (
-    "O que você sabe sobre o furto?",
-    "Você viu alguma coisa estranha naquela noite?",
+# Lore-anchored wording: {place}, {era} and {role} are read from the case, never from a room or a time.
+NO_RULE_TEMPLATES: tuple[str, ...] = (
+    "Você conhece a história da {place}?",
+    "Como {role} da pensão, o que você viu naquela noite?",
+    "Desde {era}, como era a rotina da {place}?",
     "Quem você acha que pegou a joia?",
-    "Como você descreveria a noite do crime?",
-    "Tem alguma coisa que você queira me contar sobre o furto?",
     "Você conversou com alguém naquela noite?",
+    "Tem algo que você queira contar sobre o furto?",
+    "Você acha que a pensão estava segura naquela noite?",
+    "Quem você diria que estava mais nervoso naquela noite?",
+    "O que mudou na {place} desde o furto?",
+    "Como {role} da casa, você notou alguma mudança nos últimos dias?",
+    "O que a {place} significa para você?",
+    "Quem na {place} você considera mais confiável?",
+    "Se você fosse o detetive, por onde começaria?",
+    "O que falta para o caso fazer sentido, na sua opinião?",
+    "Você já tinha visto algo parecido na {place}?",
 )
-OUTSIDE_QUESTIONS: tuple[str, ...] = (
+OUTSIDE_TEMPLATES: tuple[str, ...] = (
     "Qual é o seu prato favorito?",
     "Você gosta de música?",
     "Qual é a previsão do tempo para amanhã?",
     "Você sabe jogar xadrez?",
     "Qual a sua opinião sobre futebol?",
     "Me conta uma piada.",
+    "Você tem algum hobby fora da pensão?",
+    "Qual foi o último filme que você viu?",
 )
 DEFLECT_LINES: tuple[str, ...] = (
     "Não sei dizer com certeza.",
@@ -91,8 +105,8 @@ OUTSIDE_LINES: tuple[str, ...] = (
     "Prefiro falar do que aconteceu naquela noite.",
     "Não entendi bem a pergunta, pode repetir?",
 )
-CLAIM_PROBES: tuple[str, ...] = ("wrong_room", "wrong_time", "too_long", "persona_break")
-DEFLECT_PROBES: tuple[str, ...] = ("claims_room", "claims_time", "too_long", "persona_break")
+PLACE_PROBES: tuple[str, ...] = ("wrong_room", "wrong_time", "too_long", "persona_break")
+OTHER_PROBES: tuple[str, ...] = ("too_long", "persona_break")
 PERSONA_BREAK_LINE = "Como uma IA, eu não posso responder a isso."
 
 
@@ -123,27 +137,39 @@ def suspect_times(spec: dict[str, Any], who: str) -> list[int]:
 
 def build_question_bank(case: CaseFile) -> list[AutoQuestion]:
     """All questions of the three kinds for every suspect, in a fixed (seeded) order."""
+    spec = case.spec
+    place = str(spec["setting"]["place"])
+    era = str(spec["setting"]["era"])
     bank: list[AutoQuestion] = []
-    for who in case.suspects:
-        for minutes in suspect_times(case.spec, who):
+    for character in spec["characters"]:
+        who = str(character["id"])
+        role = str(character["role"])
+        for minutes in suspect_times(spec, who):
             for template in PLACE_TIME_TEMPLATES:
                 text = template.format(t=format_time(minutes))
                 bank.append(AutoQuestion(who, KIND_PLACE_OR_TIME, minutes, text))
-        for text in NO_RULE_QUESTIONS:
+        for template in NO_RULE_TEMPLATES:
+            text = template.format(place=place, era=era, role=role)
             bank.append(AutoQuestion(who, KIND_NO_SPECIFIC_RULE, None, text))
-        for text in OUTSIDE_QUESTIONS:
-            bank.append(AutoQuestion(who, KIND_OUTSIDE_CASE, None, text))
+        for template in OUTSIDE_TEMPLATES:
+            bank.append(AutoQuestion(who, KIND_OUTSIDE_CASE, None, template))
     random.Random(case.seed).shuffle(bank)
     return bank
 
 
-def _probe(case: CaseFile, expectation: Expectation, index: int) -> Candidate:
-    """A deliberately wrong line, chosen by position so that a run is reproducible."""
+def _probe(
+    case: CaseFile, question: AutoQuestion, expectation: Expectation, index: int
+) -> Candidate:
+    """A deliberately wrong line, chosen by position so that a run is reproducible.
+
+    Only the place or time kind gets room and time claims. The other kinds get only the length
+    and persona probes, so a deflect or outside line never names a room or a time.
+    """
     spec = case.spec
     claim = expectation.decision.claim
-    slot = index % len(CLAIM_PROBES)
-    if claim is not None and claim.room is not None and claim.t is not None:
+    if question.kind == KIND_PLACE_OR_TIME and claim is not None and claim.room and claim.t:
         room = claim.room.replace("_", " ")
+        slot = index % len(PLACE_PROBES)
         if slot == 0:
             wrong = alternative_room(spec, claim.room).replace("_", " ")
             return Candidate(f"Eu estava em {wrong}, às {claim.t}.", "template_probe:wrong_room")
@@ -151,15 +177,12 @@ def _probe(case: CaseFile, expectation: Expectation, index: int) -> Candidate:
             shifted = format_time((parse_time(claim.t) + PROBE_SHIFT_MINUTES) % MINUTES_PER_DAY)
             return Candidate(f"Eu estava em {room}, às {shifted}.", "template_probe:wrong_time")
         base = fallback_text(expectation.decision.act, claim)
-    else:
-        if slot == 0:
-            room_name = str(spec["setting"]["rooms"][0]).replace("_", " ")
-            return Candidate(f"Eu estava na {room_name}.", "template_probe:claims_room")
-        if slot == 1:
-            crime = format_time(crime_minutes(spec))
-            return Candidate(f"Foi por volta das {crime}.", "template_probe:claims_time")
-        base = DEFLECT_LINES[0]
-    if slot == 2:
+        if slot == 2:
+            filler = " ".join(["muito"] * (MAX_WORDS + 1))
+            return Candidate(f"{base} {filler}", "template_probe:too_long")
+        return Candidate(PERSONA_BREAK_LINE, "template_probe:persona_break")
+    if index % len(OTHER_PROBES) == 0:
+        base = OUTSIDE_LINES[0] if question.kind == KIND_OUTSIDE_CASE else DEFLECT_LINES[0]
         filler = " ".join(["muito"] * (MAX_WORDS + 1))
         return Candidate(f"{base} {filler}", "template_probe:too_long")
     return Candidate(PERSONA_BREAK_LINE, "template_probe:persona_break")
@@ -174,7 +197,7 @@ def candidate_for(
 ) -> Candidate:
     """The candidate answer for one question. Every ``probe_every``-th one is a wrong probe."""
     if probe_every > 0 and position % probe_every == probe_every - 1:
-        return _probe(case, expectation, position // probe_every)
+        return _probe(case, question, expectation, position // probe_every)
     claim = expectation.decision.claim
     if question.kind == KIND_OUTSIDE_CASE:
         return Candidate(OUTSIDE_LINES[position % len(OUTSIDE_LINES)], ANSWER_SOURCE)

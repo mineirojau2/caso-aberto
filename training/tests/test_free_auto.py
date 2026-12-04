@@ -135,3 +135,48 @@ def test_training_runs_on_generated_case(tmp_path):
     run.run_chunk(elapsed_s=3600.0, chunk=30, stop_at=30)
     assert run.turn_index == 30
     assert run.skipped == 0
+
+
+def _room_names(spec):
+    return {str(r) for r in spec["setting"]["rooms"]}
+
+
+def test_non_place_answers_never_name_a_room_or_time(case, tmp_path):
+    run = AutoRun(case, tmp_path, "t6", probe_every=4)
+    run.run_chunk(elapsed_s=3600.0, chunk=len(run.bank), stop_at=len(run.bank))
+    lines = [
+        json.loads(x) for x in run.log.diagnostics_path.read_text(encoding="utf-8").splitlines()
+    ]
+    rooms = {r.replace("_", " ") for r in _room_names(case.spec)} | _room_names(case.spec)
+    checked = 0
+    for diag in lines:
+        if diag["question_kind"] == KIND_PLACE_OR_TIME:
+            continue
+        checked += 1
+        answer = json.loads(
+            run.log.turns_path.read_text(encoding="utf-8").splitlines()[diag["turn_index"]]
+        )["reply_text"]
+        assert not TIME_RE.search(answer), answer
+        assert not any(room in answer.lower() for room in rooms), answer
+    assert checked > 0
+
+
+def test_question_wording_is_varied_and_anchored(case):
+    bank = build_question_bank(case)
+    texts = {q.text for q in bank if q.kind == KIND_NO_SPECIFIC_RULE}
+    assert len(texts) >= 20
+    assert any(case.spec["setting"]["place"] in t for t in texts)
+
+
+def test_lore_is_text_and_matches_the_timeline():
+    generated = generate_case(1)
+    spec = generated.document["spec"]
+    before = json.dumps(spec, sort_keys=True)
+    lore = generated.document["lore"]
+    assert json.dumps(spec, sort_keys=True) == before
+    assert any(spec["setting"]["place"] in line for line in lore["history"])
+    assert len(lore["suspects"]) == len(spec["characters"])
+    for line in lore["meetings"]:
+        assert "linha do tempo registra" in line
+    assert lore["crime"].startswith("O furto aparece na linha do tempo")
+    assert describe_case(spec, lore).count("História:") == 1
