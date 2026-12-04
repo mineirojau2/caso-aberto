@@ -28,14 +28,21 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
+from caso_training.dialogue.boca import (
+    ACT_GLOSS,
+    EMOTION_GLOSS,
+    Generator,
+    build_messages,
+    sheet_for,
+    timed_generate,
+)
 from caso_training.dialogue.loop import fallback_text
-from caso_training.dialogue.policy_rules import MAX_WORDS, alternative_room, crime_minutes
+from caso_training.dialogue.policy_rules import MAX_WORDS, Question, alternative_room, crime_minutes
 from caso_training.free_dialogue.session import (
     DEFAULT_SESSION_MINUTES,
     KIND_NO_SPECIFIC_RULE,
     KIND_OUTSIDE_CASE,
     KIND_PLACE_OR_TIME,
-    MARKER,
     QUESTION_KINDS,
     CaseFile,
     Expectation,
@@ -48,7 +55,10 @@ from caso_training.free_dialogue.session import (
 from caso_training.world.fiscal import ACCEPT
 from caso_training.world.truth import format_time, parse_time
 
+AUTO_MARKER = "SAMPLE"
 ANSWER_SOURCE = "template"
+MODEL_SOURCE = "model"
+PROBE_PREFIX = "template_probe:"
 SOURCE_TAG = "auto_template"
 DEFAULT_PROBE_EVERY = 4
 DEFAULT_CHUNK = 50
@@ -218,6 +228,7 @@ class AutoRun:
         stamp: str,
         probe_every: int = DEFAULT_PROBE_EVERY,
         turns_per_minute: float = DEFAULT_TURNS_PER_MINUTE,
+        generator: Generator | None = None,
     ) -> None:
         if probe_every < 0:
             raise ValueError("probe_every cannot be negative")
@@ -226,7 +237,10 @@ class AutoRun:
         self.turns_per_minute = turns_per_minute
         self.case = case
         self.bank = build_question_bank(case)
-        self.log = TurnLog(out_dir, case.seed, f"auto-{stamp}")
+        self.generator = generator
+        self.answer_source = MODEL_SOURCE if generator is not None else ANSWER_SOURCE
+        self.log = TurnLog(out_dir, case.seed, f"auto-{stamp}", AUTO_MARKER)
+        self.probe_log = TurnLog(out_dir, case.seed, f"auto-{stamp}", AUTO_MARKER, part="probes")
         self.probe_every = probe_every
         self.cursor = 0
         self.turn_index = 0
@@ -252,7 +266,7 @@ class AutoRun:
         if expectation.verdict.decision != ACCEPT:
             self.skipped += 1
             return
-        candidate = candidate_for(self.case, question, expectation, position, self.probe_every)
+        candidate = self._candidate(question, expectation, position)
         output = make_turn(
             self.case,
             self.turn_index,
@@ -263,14 +277,16 @@ class AutoRun:
             elapsed_s,
             kind=question.kind,
         )
+        is_probe = candidate.source.startswith(PROBE_PREFIX)
         output.diagnostics.update(
+            marker=AUTO_MARKER,
             source=SOURCE_TAG,
             answer_source=candidate.source,
-            probe=candidate.source != ANSWER_SOURCE,
+            probe=is_probe,
             bank_size=len(self.bank),
             bank_position=position % len(self.bank),
         )
-        self.log.append(output)
+        (self.probe_log if is_probe else self.log).append(output)
         self.turn_index += 1
         self.kind_counts[question.kind] += 1
         if output.diagnostics["accepted"]:
@@ -278,7 +294,7 @@ class AutoRun:
         else:
             self.rejected += 1
             self.issue_counts.update(output.diagnostics["final_issues"])
-        if candidate.source != ANSWER_SOURCE:
+        if is_probe:
             self.probes += 1
         verdict = (
             "OK"
@@ -294,6 +310,36 @@ class AutoRun:
         )
         if len(self._new_lines) > MAX_PENDING_LINES:
             del self._new_lines[: len(self._new_lines) - MAX_PENDING_LINES]
+
+    def _candidate(
+        self, question: AutoQuestion, expectation: Expectation, position: int
+    ) -> Candidate:
+        """A probe from the templates, else a model answer when a generator is loaded."""
+        if self.probe_every > 0 and position % self.probe_every == self.probe_every - 1:
+            return candidate_for(self.case, question, expectation, position, self.probe_every)
+        if self.generator is None:
+            return candidate_for(self.case, question, expectation, position, 0)
+        text = self._model_line(question, expectation)
+        if not text.strip():
+            return candidate_for(self.case, question, expectation, position, 0)
+        return Candidate(text.strip(), MODEL_SOURCE)
+
+    def _model_line(self, question: AutoQuestion, expectation: Expectation) -> str:
+        """One line from the Boca model for the act, with the question as the detective asked it."""
+        if self.generator is None:
+            raise ValueError("no generator loaded")
+        act = expectation.decision.act
+        character = next(c for c in self.case.spec["characters"] if c["id"] == question.who)
+        system = build_messages(sheet_for(character), act, Question(question.who, 0), MAX_WORDS)[0]
+        user = (
+            f"Pergunta do detetive: {question.text}\n"
+            f"Ato: {ACT_GLOSS[act['act']]}.\n"
+            f"Conteúdo a comunicar: {act['content']}.\n"
+            f"Emoção: {EMOTION_GLOSS[act['emotion']['label']]}.\n"
+            "Não cite nenhum lugar ou horário além dos que estão no conteúdo."
+        )
+        reply, _ms = timed_generate(self.generator, [system, {"role": "user", "content": user}])
+        return reply
 
     def budget(self, elapsed_s: float, chunk: int = DEFAULT_CHUNK) -> int:
         """Questions allowed now: the pace cap since the start, at most one chunk."""
@@ -312,8 +358,8 @@ class AutoRun:
 
     def summary(self) -> dict[str, Any]:
         return {
-            "marker": MARKER,
-            "answer_source": ANSWER_SOURCE,
+            "marker": AUTO_MARKER,
+            "answer_source": self.answer_source,
             "turns": self.turn_index,
             "accepted": self.accepted,
             "rejected": self.rejected,
@@ -324,6 +370,8 @@ class AutoRun:
             "issue_codes": dict(sorted(self.issue_counts.items())),
             "turns_path": str(self.log.turns_path),
             "diagnostics_path": str(self.log.diagnostics_path),
+            "probe_turns_path": str(self.probe_log.turns_path),
+            "probe_diagnostics_path": str(self.probe_log.diagnostics_path),
         }
 
 
@@ -334,12 +382,13 @@ def run_for_seconds(
     probe_every: int = DEFAULT_PROBE_EVERY,
     turns_per_minute: float = DEFAULT_TURNS_PER_MINUTE,
     now: Callable[[], float] = time.monotonic,
+    generator: Generator | None = None,
 ) -> AutoRun:
     """Run the bank for a fixed time on the real clock (used by the CLI and the measurement)."""
     clock = SessionClock(seconds, now=now)
     clock.start()
     stamp = time.strftime("%Y%m%d-%H%M%S")
-    run = AutoRun(case, out_dir, stamp, probe_every, turns_per_minute)
+    run = AutoRun(case, out_dir, stamp, probe_every, turns_per_minute, generator)
     while not clock.expired():
         run.run_chunk(clock.elapsed())
         time.sleep(0.01)
@@ -353,15 +402,31 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--minutes", type=float, default=DEFAULT_SESSION_MINUTES)
     parser.add_argument("--probe-every", type=int, default=DEFAULT_PROBE_EVERY)
     parser.add_argument("--turns-per-minute", type=float, default=DEFAULT_TURNS_PER_MINUTE)
+    parser.add_argument(
+        "--answers",
+        choices=("template", "model"),
+        default="template",
+        help="template (default) or model: the Boca model, needs torch and transformers",
+    )
     args = parser.parse_args(argv)
     try:
         case = load_case(args.case)
     except ValueError as exc:
         print(f"Caso não carregado: {exc}", file=sys.stderr)
         return 1
+    generator: Generator | None = None
+    if args.answers == "model":
+        from caso_training.dialogue.boca import QwenGenerator
+
+        generator = QwenGenerator()
     started = time.monotonic()
     run = run_for_seconds(
-        case, args.out_dir, args.minutes * 60.0, args.probe_every, args.turns_per_minute
+        case,
+        args.out_dir,
+        args.minutes * 60.0,
+        args.probe_every,
+        args.turns_per_minute,
+        generator=generator,
     )
     wall = time.monotonic() - started
     summary = run.summary()

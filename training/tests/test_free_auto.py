@@ -82,12 +82,17 @@ def test_probes_fail_the_checks_and_are_labelled(case, tmp_path):
     assert run.rejected > 0
     assert run.probes == run.turn_index // 4
     assert set(run.issue_counts) <= KNOWN_CODES
-    lines = [
+    probes = [
+        json.loads(x)
+        for x in run.probe_log.diagnostics_path.read_text(encoding="utf-8").splitlines()
+    ]
+    assert probes and all(d["probe"] for d in probes)
+    assert all(d["answer_source"].startswith("template_probe:") for d in probes)
+    main = [
         json.loads(x) for x in run.log.diagnostics_path.read_text(encoding="utf-8").splitlines()
     ]
-    probes = [d for d in lines if d["probe"]]
-    assert probes and all(d["answer_source"].startswith("template_probe:") for d in probes)
-    assert all(d["marker"] == "SAMPLE" for d in lines)
+    assert main and not any(d["probe"] for d in main)
+    assert all(d["marker"] == "SAMPLE" for d in probes + main)
 
 
 def test_files_are_marked_and_valid(case, tmp_path):
@@ -95,8 +100,10 @@ def test_files_are_marked_and_valid(case, tmp_path):
     run.run_chunk(elapsed_s=3600.0, chunk=20, stop_at=20)
     assert "SAMPLE" in run.log.turns_path.name
     assert "auto-t3" in run.log.turns_path.name
+    assert run.probe_log.turns_path.name.endswith(".probes.jsonl")
     turns = [json.loads(x) for x in run.log.turns_path.read_text(encoding="utf-8").splitlines()]
-    assert len(turns) == 20
+    probe_turns = run.probe_log.turns_path.read_text(encoding="utf-8").splitlines()
+    assert len(turns) + len(probe_turns) == 20
     for record in turns:
         assert validate("TurnRecord", record) == []
 
@@ -120,9 +127,9 @@ def test_drain_lines_keeps_one_line_per_turn(case, tmp_path):
 def test_generated_case_is_verified_and_round_trips(tmp_path):
     generated = generate_case(1)
     path = write_case(generated, tmp_path)
-    assert "SYNTHETIC" in path.name
+    assert "SAMPLE" in path.name
     loaded = load_case(path)
-    assert loaded.marker == "SYNTHETIC"
+    assert loaded.marker == "SAMPLE"
     assert loaded.seed == generated.seed
     text = describe_case(loaded.spec)
     assert loaded.spec["culprit"] in text
@@ -145,21 +152,44 @@ def _room_names(spec):
 def test_non_place_answers_never_name_a_room_or_time(case, tmp_path):
     run = AutoRun(case, tmp_path, "t6", probe_every=4)
     run.run_chunk(elapsed_s=3600.0, chunk=len(run.bank), stop_at=len(run.bank))
-    lines = [
-        json.loads(x) for x in run.log.diagnostics_path.read_text(encoding="utf-8").splitlines()
+    records = {}
+    for path in (run.log.turns_path, run.probe_log.turns_path):
+        for line in path.read_text(encoding="utf-8").splitlines():
+            record = json.loads(line)
+            records[record["turn_id"]] = record
+    diagnostics = [
+        json.loads(x)
+        for path in (run.log.diagnostics_path, run.probe_log.diagnostics_path)
+        for x in path.read_text(encoding="utf-8").splitlines()
     ]
     rooms = {r.replace("_", " ") for r in _room_names(case.spec)} | _room_names(case.spec)
     checked = 0
-    for diag in lines:
+    for diag in diagnostics:
         if diag["question_kind"] == KIND_PLACE_OR_TIME:
             continue
         checked += 1
-        answer = json.loads(
-            run.log.turns_path.read_text(encoding="utf-8").splitlines()[diag["turn_index"]]
-        )["reply_text"]
+        turn_id = f"case{case.seed:05d}-free{diag['turn_index']:03d}"
+        answer = records[turn_id]["reply_text"]
         assert not TIME_RE.search(answer), answer
         assert not any(room in answer.lower() for room in rooms), answer
     assert checked > 0
+
+
+def test_model_answers_go_through_the_same_checks(case, tmp_path):
+    from caso_training.dialogue.boca import ScriptedGenerator
+
+    generator = ScriptedGenerator(["Estou aqui, sem nada a dizer."])
+    run = AutoRun(case, tmp_path, "t8", probe_every=0, generator=generator)
+    run.run_chunk(elapsed_s=3600.0, chunk=60, stop_at=60)
+    assert run.answer_source == "model"
+    assert run.turn_index == 60
+    turns = [json.loads(x) for x in run.log.turns_path.read_text(encoding="utf-8").splitlines()]
+    assert all(t["reply_text"] == "Estou aqui, sem nada a dizer." for t in turns)
+    diagnostics = [
+        json.loads(x) for x in run.log.diagnostics_path.read_text(encoding="utf-8").splitlines()
+    ]
+    assert all(d["answer_source"] == "model" for d in diagnostics)
+    assert any(d["final_issues"] for d in diagnostics if d["question_kind"] == KIND_PLACE_OR_TIME)
 
 
 def test_question_wording_is_varied_and_anchored(case):

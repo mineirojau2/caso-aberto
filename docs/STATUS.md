@@ -252,3 +252,12 @@ Tests: `training/tests/test_free_auto.py`. The folder dialog was smoke-tested wi
 - **Questions**: longer, context-rich wording (the night, the pension, the detective's point of view). The bank has 246 questions for the sample case.
 
 Tests: `training/tests/test_free_auto.py`.
+
+## Automatic training: one marker, probe file, optional Boca answers (SAMPLE)
+
+- **One marker**: the case and every turn file are `SAMPLE`.
+- **Probe file**: the deliberate wrong answers go to `free_turns_SAMPLE_seedNNNNN_auto-STAMP.probes.jsonl` (+ `.probes.diagnostics.jsonl`). The training file (`.turns.jsonl`) has no probes.
+- **Answer source**: template by default. `--answers model` (CLI) or the "Respostas do modelo Boca" checkbox uses the Boca model (`Qwen/Qwen2.5-0.5B-Instruct`, revision `7ae5576`, Apache-2.0). The same checks apply. An empty model reply falls back to the template line for that question; a model that fails to load stops the run with the reason.
+- Measured on the build container, CPU (not the PC): model load about 15 s, about 1.15 s per answer, about 52 answers per minute. A 40 s run wrote 27 model answers, 23 accepted (SAMPLE, small sample).
+
+Tests: `training/tests/test_free_auto.py`, with a scripted generator in place of the model.
