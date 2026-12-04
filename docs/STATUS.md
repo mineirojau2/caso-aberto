@@ -261,3 +261,12 @@ Tests: `training/tests/test_free_auto.py`.
 - Measured on the build container, CPU (not the PC): model load about 15 s, about 1.15 s per answer, about 52 answers per minute. A 40 s run wrote 27 model answers, 23 accepted (SAMPLE, small sample).
 
 Tests: `training/tests/test_free_auto.py`, with a scripted generator in place of the model.
+
+## Automatic training: background run, trained checkpoint (SAMPLE)
+
+- **Background run**: "Treinar" starts a worker thread (`free_dialogue/worker.py`). The window reads its messages on a timer, so it keeps responding while the model loads and answers.
+- **Trained checkpoint**: the default model folder is `models/SYNTHETIC_sft_combined_split_v0/checkpoint_epoch_2` at the repository root (the folder named in the model card). A local folder is loaded as it is, with no revision. The screen shows the folder that answers. `--model-path` on the command line, or the folder picker on the screen, changes it.
+- **Refusals**: the earlier refusal lines came from the untrained base model, not from the checkpoint. The checks still reject any refusal that names a persona break.
+- Known from the model card (not checked here): the checkpoint uses the vocative "senhor" in 100% of sampled answers. The persona checks do not flag that.
+
+Tests: `training/tests/test_free_worker.py`, `training/tests/test_free_auto.py`.

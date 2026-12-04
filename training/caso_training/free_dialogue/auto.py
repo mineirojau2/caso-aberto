@@ -62,6 +62,8 @@ PROBE_PREFIX = "template_probe:"
 SOURCE_TAG = "auto_template"
 DEFAULT_PROBE_EVERY = 4
 DEFAULT_CHUNK = 50
+REPO_ROOT = Path(__file__).resolve().parents[3]
+DEFAULT_MODEL_PATH = REPO_ROOT / "models" / "SYNTHETIC_sft_combined_split_v0" / "checkpoint_epoch_2"
 DEFAULT_TURNS_PER_MINUTE = 600.0
 MAX_PENDING_LINES = 500
 MINUTES_PER_DAY = 24 * 60
@@ -408,6 +410,12 @@ def main(argv: list[str] | None = None) -> int:
         default="template",
         help="template (default) or model: the Boca model, needs torch and transformers",
     )
+    parser.add_argument(
+        "--model-path",
+        type=Path,
+        default=DEFAULT_MODEL_PATH,
+        help="local folder of the trained checkpoint (used with --answers model)",
+    )
     args = parser.parse_args(argv)
     try:
         case = load_case(args.case)
@@ -418,7 +426,7 @@ def main(argv: list[str] | None = None) -> int:
     if args.answers == "model":
         from caso_training.dialogue.boca import QwenGenerator
 
-        generator = QwenGenerator()
+        generator = QwenGenerator(str(args.model_path))
     started = time.monotonic()
     run = run_for_seconds(
         case,
