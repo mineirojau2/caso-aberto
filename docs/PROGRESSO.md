@@ -2,7 +2,7 @@
 
 Documento vivo. Quem entrar no projeto deve ler este arquivo primeiro para saber em que pé estamos. Quando algo avançar, atualize aqui na mesma PR.
 
-**Última atualização:** 2026-12-04 (auditoria completa: CLAUDE.md, todos os `.md` do repositório `main`, lista de PRs no GitHub e leitura somente leitura das pastas do PC).
+**Última atualização:** 2026-12-04, com a coluna do SFT v0 `gpu_full` na tabela de comparação da Fase 5 (PR sem merge; ver a seção Fase 5). Auditoria anterior: ( CLAUDE.md, todos os `.md` do repositório `main`, lista de PRs no GitHub e leitura somente leitura das pastas do PC).
 
 **Fontes usadas nesta auditoria**
 
@@ -147,23 +147,13 @@ Por fase, na ordem do CLAUDE.md. Itens marcados **[decisão]** precisam de uma d
 - Quantização da Boca v0 comparada com o float32 usado no PC.
 
 ### Fase 5
+**Estado (atualizado em 04/12/2026, após as PRs #73 e #76):**
 
-**Próximo passo (para o Wagner rodar à mão no PC, sem sessão de PC para testes):**
-
-1. Conferir se os dois arquivos de validação têm as mesmas chaves e os mesmos `pair_id`. Só leitura, CPU, sem GPU, na pasta do projeto:
-
-```powershell
-cd C:\Users\ps3le\.gemini\antigravity\scratch\caso-aberto
-python -I -c "import json; [print(f, sorted(json.loads(open(f,encoding='utf-8').readline()).keys())) for f in ['split_by_case_seed20261203/train_combined_seeds0_to_100500.validation.jsonl','models/SYNTHETIC_sft_combined_split_v0/data/validation_chat.jsonl']]"
-```
-
-O comando mostra só as chaves da primeira linha de cada arquivo. Mande a saída para o Claude, que monta a comparação dos `pair_id` como próximo passo.
-
-2. Depois disso, o próximo bloco da Fase 5 é a comparação justa (parte já gravada, ver Feito) (Boca v0, micro-modelo e modelo geral de tamanho igual, nas métricas da Fase 4). Ela exige geração no PC, longa e com GPU ou CPU, e só roda com aprovação explícita do Wagner.
-
-- **Comparação justa, parte feita** (ver Feito): Boca v0 e comparação SYNTHETIC v0 gravadas, sem conferência pelo Claude. Falta: conferir os números, incluir um modelo geral de tamanho igual, e medir latência, memória e bateria no aparelho. Sem essas medições, não há tabela final da Fase 5.
-- **Decidido (04/12/2026): o micro-modelo principal é `SYNTHETIC_sft_v0_gpu_full`, época 2** (decisão do Wagner). Os resultados da avaliação dessa rodada estão em Feito. Falta: ler amostras de respostas e acrescentar a linha dela na tabela de comparação.
-- Investigar o vocativo "senhor" em 100% das respostas do treinado e o tratamento tu/você ao detetive em 6%. Regra do prompt: "o senhor". Antes de usar o modelo no jogo, checar (ver Divergências).
+- **Modelo principal: `SYNTHETIC_sft_v0_gpu_full`, época 2** (decisão do Wagner). Os resultados foram reportados pelo Wagner e estão na tabela de comparação (PR #76, mesclada em 04/12, commit `5cd9115`): vocativo "senhor" em 66%, tu/você em 7%, zero nas demais checagens, média de 13,6 palavras. Ainda não conferidos pelo Claude.
+- **Tela de comparação da Fase 5** (PR #73, mesclada em 04/12): `training/caso_training/compare/`. A coluna `gpu_full` entrou pela PR #76.
+- **Comparação justa, parte feita:** Boca v0 (`checks_boca_v0.jsonl` e `replies_boca_v0.jsonl`) e a comparação `models/comparacao_SYNTHETIC_v0` gravadas, reportadas pelo Wagner e não conferidas. Falta: conferir os números, incluir um modelo geral de tamanho igual, e medir latência, memória e bateria no aparelho.
+- **Falta ler amostras de respostas** do `gpu_full` antes de usar a tabela em qualquer relatório.
+- Investigar o vocativo "senhor": 100% na rodada combinada, 66% no `gpu_full`. Tratamento tu/você ao detetive: 6% na combinada, 7% no `gpu_full`. Regra do prompt: "o senhor". Antes de usar o modelo no jogo, checar (ver Divergências).
 - **Fechado (04/12/2026): arquivos de validação.** `train_combined_seeds0_to_100500.validation.jsonl` e `models/SYNTHETIC_sft_combined_split_v0/data/validation_chat.jsonl` têm 1.238 linhas cada, 1.238 `pair_id` únicos, os mesmos `pair_id` e na mesma ordem (sha16 `ccc75f6ae4928fc5` nos dois). Verificado à mão no PC, em leitura, sem GPU.
 - **Fechado por decisão do Wagner (04/12/2026): diferença de perda de época 1** (1,0006 em `run.json` contra 1,0003 em `summary.md`). Irrelevante agora, não será conferida.
 - Quantização e exportação para o runtime (GGUF não gerado, por decisão: ver Decisões).
