@@ -32,7 +32,7 @@ Ordem do CLAUDE.md. Datas são as de mescla da PR (ou de abertura, se ainda aber
 - Cenário compartilhado `bench/scenarios/standard_session_v1.json`. Medição real: 3 repetições `SELF_REPORTED` em Xiaomi 220333QL, em 30/11/2026, com memória, temperatura e bateria, **sem latência**. PR #63 (mesclada em 03/12). Registro em `docs/measurements/2026-11-30-xiaomi-220333ql-bench-import.md`.
 - Spikes com licença e medição de uma sessão: VAD (PRs #11 a #14, #35), llama.cpp (#25), whisper.cpp (#26, #31, #38, #49), Piper (#27, #32), pipeline no Android (#36, #37), emulador (#39). Sessão 1 de medição em 01/12 (PR #35, mesclada em 01/12, apesar do título "no merge"; ver Divergências).
 - Licenças registradas em `docs/third_party.md` (PRs #12, #18 a #24, #47). Piper e espeak-ng são GPL-3.0; o fundador decidiu uso só interno (PR #24, 01/12).
-- ADRs de runtime (0002, 0004, 0005, 0006) estão como **propostos**, sem escolha.
+- ADR 0006 (runtime de LLM) **aceito** em 04/12/2026: llama.cpp com GGUF. ADRs 0002, 0004 e 0005 seguem **propostos**, sem escolha.
 
 ### Fase 2: Ouvido (parcial)
 
@@ -280,7 +280,7 @@ Cada item diz o que o CLAUDE.md pede, o que foi feito e o que decidir. Nenhuma d
 
 ## Decisões
 
-- **Runtime do jogo: llama.cpp (GGUF), decidido pelo Wagner em 04/12/2026.** Os resultados de medição ainda faltam para aceitar o ADR 0006.
+- **Runtime do jogo: llama.cpp (GGUF), decidido pelo Wagner em 04/12/2026.** ADR 0006 aceito. As medições do ADR ainda faltam.
 - **Diferença de perda de época 1 não será conferida** (decisão do Wagner, 04/12/2026): é irrelevante no momento.
 - **Não gerar GGUF agora.** O export ainda espera a fase de medição, mesmo com o runtime escolhido. O checkpoint em safetensors é a origem para qualquer runtime. Se o llama.cpp for escolhido, a exportação sai daí.
 - **O modelo não vai para o jogo sem resolver o vocativo "senhor" e o tratamento tu/você**, ou sem uma decisão explícita de aceitar esses casos.
