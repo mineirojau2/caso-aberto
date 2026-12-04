@@ -442,7 +442,7 @@ Cada fase tem objetivo, tarefas, entregáveis e critérios de pronto. **Só me p
 - **Bateria:** diferença de carga numa sessão padrão de 30 minutos, com pelo menos uma sessão válida. Mais repetições ficam para os testes finais do projeto.
 - **Temperatura e aquecimento:** temperatura e latência ao longo da sessão, para detectar queda de desempenho.
 - **Sessão padrão:** roteiro fixo e reproduzível de perguntas (gravadas, tocadas por alto-falante ou injetadas como áudio), definido na Fase 1.
-- **Repetições e estatística:** por enquanto, pelo menos uma sessão válida por cenário (decisão do fundador, 2026-12-01). Quando houver mais de uma repetição, reporte mediana, p90 e desvio; com uma só, reporte o valor único. Os testes mais completos, com mais repetições, ficam para o fim do projeto.
+- **Repetições e estatística:** por enquanto, pelo menos uma sessão válida por cenário (decisão do fundador, 2026-12-01). Quando houver repetições, elas são de **teste curto**: 3 sessões de 10 minutos cada, com a mesma sessão padrão, em vez de 3 sessões de 30 minutos. A medição final usa a sessão padrão de 30 minutos. Quando houver mais de uma repetição, reporte mediana, p90 e desvio; com uma só, reporte o valor único. Os testes mais completos, com mais repetições, ficam para o fim do projeto.
 - Toda medição gera CSV bruto + resumo Markdown com data, commit, aparelho e versão dos modelos.
 
 ---
