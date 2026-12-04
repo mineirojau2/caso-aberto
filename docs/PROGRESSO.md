@@ -151,13 +151,15 @@ Por fase, na ordem do CLAUDE.md. Itens marcados **[decisão]** precisam de uma d
 
 **Estado (atualizado em 04/12/2026, após as PRs #73 e #76):**
 
-- **Modelo principal: `SYNTHETIC_sft_v0_gpu_full`, época 2** (decisão do Wagner). Os resultados foram reportados pelo Wagner e estão na tabela de comparação (PR #76, mesclada em 04/12, commit `5cd9115`): vocativo "senhor" em 66%, tu/você em 7%, zero nas demais checagens, média de 13,6 palavras. Ainda não conferidos pelo Claude.
+- **Modelo de teste: `SYNTHETIC_sft_v0_gpu_full`, época 2** (decisão do Wagner, 04/12/2026). Usado agora só para teste, não para o jogo. Os resultados foram reportados pelo Wagner e estão na tabela de comparação (PR #76, mesclada em 04/12, commit `5cd9115`): vocativo "senhor" em 66%, tu/você em 7%, zero nas demais checagens, média de 13,6 palavras. Ainda não conferidos pelo Claude.
 - **Tela de comparação da Fase 5** (PR #73, mesclada em 04/12): `training/caso_training/compare/`. A coluna `gpu_full` entrou pela PR #76.
 - **Comparação justa, parte feita:** Boca v0 (`checks_boca_v0.jsonl` e `replies_boca_v0.jsonl`) e a comparação `models/comparacao_SYNTHETIC_v0` gravadas, reportadas pelo Wagner e não conferidas. Falta: conferir os números, incluir um modelo geral de tamanho igual, e medir latência, memória e bateria no aparelho.
 - **Falta ler amostras de respostas** do `gpu_full` antes de usar a tabela em qualquer relatório.
 - Investigar o vocativo "senhor": 100% na rodada combinada, 66% no `gpu_full`. Tratamento tu/você ao detetive: 6% na combinada, 7% no `gpu_full`. Regra do prompt: "o senhor". Antes de usar o modelo no jogo, checar (ver Divergências).
 - **Fechado (04/12/2026): arquivos de validação.** `train_combined_seeds0_to_100500.validation.jsonl` e `models/SYNTHETIC_sft_combined_split_v0/data/validation_chat.jsonl` têm 1.238 linhas cada, 1.238 `pair_id` únicos, os mesmos `pair_id` e na mesma ordem (sha16 `ccc75f6ae4928fc5` nos dois). Verificado à mão no PC, em leitura, sem GPU.
 - **Fechado por decisão do Wagner (04/12/2026): diferença de perda de época 1** (1,0006 em `run.json` contra 1,0003 em `summary.md`). Irrelevante agora, não será conferida.
+- **Problemas do `gpu_full` (leitura de 25 pares, Wagner, 04/12/2026):** frases repetidas e falas sem sentido. Eles impedem o uso no jogo.
+- **Próxima versão a treinar (depois de os testes do `gpu_full` terminarem):** (a) diversificar os dados de treino, já que as fichas de personagem vêm de poucos modelos (`data_gen/sheets.py`) e as falas se repetem; (b) checar repetição no treino, com filtro de frases e linhas repetidas antes do treino e medição depois dele.
 - Quantização e exportação para o runtime (GGUF não gerado, por decisão: ver Decisões).
 - Ficha de modelo em `docs/model_cards/` (a pasta não existe no repositório).
 - Ficha da rodada combinada (`SYNTHETIC_sft_combined_split_v0`), que ainda não tem `docs/dataset_cards/` próprio.
@@ -281,7 +283,7 @@ Cada item diz o que o CLAUDE.md pede, o que foi feito e o que decidir. Nenhuma d
 - **Não gerar GGUF agora.** O export ainda espera a fase de medição, mesmo com o runtime escolhido. O checkpoint em safetensors é a origem para qualquer runtime. Se o llama.cpp for escolhido, a exportação sai daí.
 - **O modelo não vai para o jogo sem resolver o vocativo "senhor" e o tratamento tu/você**, ou sem uma decisão explícita de aceitar esses casos.
 - **Dados e modelos ficam fora do Git** (conforme `CLAUDE.md`). Este arquivo registra caminhos e hashes, não os arquivos.
-- **Modelo principal da Fase 5: `SYNTHETIC_sft_v0_gpu_full`, época 2** (decisão do Wagner, 04/12/2026). O vocativo "senhor" cai para 66% nessa rodada, contra 100% da rodada combinada, e o tratamento tu/você fica em 7%. O resultado é reportado pelo Wagner e ainda não foi conferido pelo Claude. A rodada combinada fica como referência, com o problema do vocativo registrado.
+- **`SYNTHETIC_sft_v0_gpu_full`, época 2, é modelo de teste, não modelo para o jogo** (decisão do Wagner, 04/12/2026). Ele tem problemas de repetição de frases e de fala sem sentido, vistos na leitura de 25 pares feita pelo Wagner. A próxima versão será treinada depois, com dados mais variados e com checagem de repetição no treino. O vocativo "senhor" cai para 66% nessa rodada, contra 100% da rodada combinada, e o tratamento tu/você fica em 7%. O resultado é reportado pelo Wagner e ainda não foi conferido pelo Claude. A rodada combinada fica como referência, com o problema do vocativo registrado.
 - **Fase 5 segue mesmo com o vocativo "senhor" (decisão do Wagner, 04/12/2026).** O vocativo aparece em 100% das respostas do treinado (200 pares, `SYNTHETIC_sft_combined_split_v0`). Wagner decidiu prosseguir com a Fase 5 assim mesmo. O problema continua registrado em "Em aberto" e precisa ser tratado antes de o modelo entrar no jogo.
 - **Teacher Q6_K aprovado pelo fundador.** Licença Apache-2.0 lida na fonte (`docs/third_party.md`). O OLMo 2 7B Instruct saiu da lista porque o treino dele usa saídas de Gemma (`docs/third_party.md`, 01/12).
 - **Piper e espeak-ng só para uso interno** (decisão do fundador, PR #24, 01/12).
