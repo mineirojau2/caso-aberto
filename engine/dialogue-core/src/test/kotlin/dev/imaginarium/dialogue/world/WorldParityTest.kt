@@ -22,11 +22,11 @@ class WorldParityTest {
     private val json = Json { encodeDefaults = true; explicitNulls = true }
 
     private fun fixture(): JsonObject {
-        val text =
+        val resource =
             checkNotNull(javaClass.classLoader.getResource("world/python_cases.json")) {
                 "missing world/python_cases.json"
-            }.readText(Charsets.UTF_8)
-        return json.parseToJsonElement(text).jsonObject
+            }
+        return json.parseToJsonElement(resource.readText(Charsets.UTF_8)).jsonObject
     }
 
     private fun pythonCases(): List<Pair<Int, JsonObject>> =

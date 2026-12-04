@@ -171,7 +171,9 @@ private fun checkPath(
         when {
             element in clueSupports -> established += clueSupports.getValue(element)
             element in factIds -> {
-                if (element !in established) out += Failure(PATH_INVALID, "path uses $element before a clue establishes it")
+                if (element !in established) {
+                    out += Failure(PATH_INVALID, "path uses $element before a clue establishes it")
+                }
             }
             else -> out += Failure(PATH_INVALID, "path element $element is neither a clue nor a fact")
         }
@@ -202,7 +204,8 @@ private fun checkLies(
         val fact = facts[lie.about]
         when {
             fact == null -> out += Failure(UNKNOWN_REF, "lie is about unknown fact ${lie.about}")
-            fact.discoverableVia.isEmpty() -> out += Failure(LIE_NOT_DETECTABLE, "lie about ${lie.about} has no clue to expose it")
+            fact.discoverableVia.isEmpty() ->
+                out += Failure(LIE_NOT_DETECTABLE, "lie about ${lie.about} has no clue to expose it")
         }
     }
 }
