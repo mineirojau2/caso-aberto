@@ -32,6 +32,7 @@ def _write_eval(
     eval_dir: Path,
     *,
     with_boca: bool = False,
+    with_gpu: bool = False,
     sample_override: list[str] | None = None,
     drop_sft: bool = False,
 ) -> None:
@@ -59,6 +60,11 @@ def _write_eval(
         (eval_dir / "checks_boca_v0.jsonl").write_text(
             "".join(json.dumps(r) + "\n" for r in rows_boca), encoding="utf-8"
         )
+    if with_gpu:
+        rows_gpu = [_check_row(p, set(), words=14) for p in ids]
+        (eval_dir / "checks_gpu_full.jsonl").write_text(
+            "".join(json.dumps(r) + "\n" for r in rows_gpu), encoding="utf-8"
+        )
 
 
 def test_build_counts_rates_and_mean_words(tmp_path: Path) -> None:
@@ -69,7 +75,7 @@ def test_build_counts_rates_and_mean_words(tmp_path: Path) -> None:
     assert by_key["general"].counts["truncated"] == SAMPLE_SIZE
     assert by_key["sft"].mean_words == 15.0
     assert by_key["general"].mean_words == 21.0
-    assert comp.missing == ["boca_v0"]
+    assert comp.missing == ["boca_v0", "gpu_full"]
 
 
 def test_table_marks_missing_boca_as_not_generated(tmp_path: Path) -> None:
@@ -79,14 +85,22 @@ def test_table_marks_missing_boca_as_not_generated(tmp_path: Path) -> None:
     vocative = next(r for r in rows if r[0] == "vocative_senhor")
     assert vocative[1] == "100 (50.0%)"
     assert vocative[3] == "não gerado"
-    assert rows[-1] == ["mean_words", "15.0", "21.0", "não gerado"]
+    assert rows[-1] == ["mean_words", "15.0", "21.0", "não gerado", "não gerado"]
 
 
 def test_boca_included_when_present(tmp_path: Path) -> None:
     _write_eval(tmp_path / "eval", with_boca=True)
     comp = build_comparison(tmp_path / "eval")
-    assert comp.missing == []
+    assert comp.missing == ["gpu_full"]
     assert {s.key for s in comp.systems} == {"sft", "general", "boca_v0"}
+
+
+def test_gpu_full_included_when_present(tmp_path: Path) -> None:
+    _write_eval(tmp_path / "eval", with_boca=True, with_gpu=True)
+    comp = build_comparison(tmp_path / "eval")
+    assert comp.missing == []
+    by_key = {s.key: s for s in comp.systems}
+    assert by_key["gpu_full"].mean_words == 14.0
 
 
 def test_sample_mismatch_is_rejected(tmp_path: Path) -> None:
@@ -125,5 +139,5 @@ def test_write_outputs_is_marked_synthetic(tmp_path: Path) -> None:
     assert "SYNTHETIC" in md
     assert "Não gerado ainda: boca_v0" in md
     payload = json.loads((out / "comparacao_SYNTHETIC_v0.json").read_text(encoding="utf-8"))
-    assert payload["systems_missing"] == ["boca_v0"]
+    assert payload["systems_missing"] == ["boca_v0", "gpu_full"]
     assert payload["sample_size"] == SAMPLE_SIZE

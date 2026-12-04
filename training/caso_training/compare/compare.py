@@ -38,6 +38,7 @@ SYSTEMS: tuple[tuple[str, str, str], ...] = (
     ("sft", "SFT combinado (época 2)", "checks_trained.jsonl"),
     ("general", "Modelo geral, mesmo tamanho", "checks_base.jsonl"),
     ("boca_v0", "Boca v0", "checks_boca_v0.jsonl"),
+    ("gpu_full", "SFT v0 GPU full (época 2)", "checks_gpu_full.jsonl"),
 )
 REQUIRED_SYSTEMS: tuple[str, ...] = ("sft", "general")
 
