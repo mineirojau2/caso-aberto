@@ -8,7 +8,7 @@ import java.io.File
 
 class DialogueTest {
     private fun document(): CaseDocument {
-        // Case exported by training/caso_training/dialogue/export_case.py (SAMPLE, seed 3).
+        // Case exported by training/caso_training/dialogue/export_case.py (SYNTHETIC, seed 3).
         val file = File("../sample/src/main/assets/dialogue/case_seed3.json")
         return parseCaseDocument(file.readText(Charsets.UTF_8))
     }

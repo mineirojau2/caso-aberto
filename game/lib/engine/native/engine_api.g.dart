@@ -843,7 +843,7 @@ class GameHostApi {
     return pigeonVar_replyValue as CaseSummaryMsg?;
   }
 
-  /// Creates the case of this build (the bundled SAMPLE document) and makes it current.
+  /// Creates the case of this build (the bundled generated document) and makes it current.
   Future<CaseMsg> startCase(String difficulty) async {
     final pigeonVar_channelName = 'dev.flutter.pigeon.caso_aberto.GameHostApi.startCase$pigeonVar_messageChannelSuffix';
     final pigeonVar_channel = BasicMessageChannel<Object?>(

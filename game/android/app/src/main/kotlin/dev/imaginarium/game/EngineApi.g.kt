@@ -793,7 +793,7 @@ interface GameHostApi {
   suspend fun modelStatus(): List<ModelStatusMsg>
   suspend fun listCases(): List<CaseSummaryMsg>
   suspend fun currentCase(): CaseSummaryMsg?
-  /** Creates the case of this build (the bundled SAMPLE document) and makes it current. */
+  /** Creates the case of this build (the bundled generated document) and makes it current. */
   suspend fun startCase(difficulty: String): CaseMsg
   suspend fun loadCase(caseId: String): CaseMsg
   /** Plays the scripted question for [suspectId] and returns the suspect's reply. */

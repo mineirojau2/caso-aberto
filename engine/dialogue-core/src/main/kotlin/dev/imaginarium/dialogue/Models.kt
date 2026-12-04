@@ -3,7 +3,7 @@ package dev.imaginarium.dialogue
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
-/** Case document exported by training/caso_training/dialogue/export_case.py (SAMPLE). */
+/** Case document exported by training/caso_training/dialogue/export_case.py (marker SYNTHETIC). */
 @Serializable
 data class CaseDocument(
     @SerialName("schema_version") val schemaVersion: String,
