@@ -127,7 +127,7 @@ Por fase, na ordem do CLAUDE.md. Itens marcados **[decisão]** precisam de uma d
 - **Runtime do jogo escolhido: llama.cpp (GGUF)**, por decisão do Wagner (04/12/2026). ADR 0006 aceito nessa data. Faltam as medições de PSS, tempo e comparação com outro candidato antes de checar o orçamento. Os ADRs de TTS e STT seguem propostos.
 - Orçamento de memória (não medido) e latência por módulo (`docs/budget.md`).
 - Versões de modelo registradas no arquivo do app antes de qualquer relatório.
-- **[decisão]** TTS: Piper e espeak-ng são GPL-3.0. Hoje o uso é só interno. Escolher um runtime de TTS para o app: aceitar GPL (o app teria de ser GPL), financiar um fonema não GPL, ou usar Kokoro (Apache-2.0) com um fonema pt-BR permissivo.
+- **TTS decidido: Kokoro, por enquanto** (decisão do Wagner, 04/12/2026). Piper e espeak-ng são GPL-3.0 e seguem só para uso interno. Falta verificar o pt-BR do Kokoro (ver `docs/third_party.md`).
 - **[decisão]** Se o engine deve começar as medições de latência agora, já que o pipeline de fala ainda falta (`docs/STATUS.md`).
 
 ### Fase 2
@@ -137,7 +137,7 @@ Por fase, na ordem do CLAUDE.md. Itens marcados **[decisão]** precisam de uma d
 - Adaptação leve ao vocabulário do jogo (opcional).
 
 ### Fase 3
-- **[decisão]** Aprovar a Fase 3 e decidir se o gerador precisa ficar mais difícil, já que 100% dos casos passaram. `docs/STATUS.md` pede isso.
+- **Fase 3 não muda por enquanto** (decisão do Wagner, 04/12/2026). O gerador segue como está, mesmo com 100% dos casos passando. A aprovação formal da fase segue pendente.
 - Calibração de dificuldade com jogadores (os intervalos não foram calibrados).
 
 ### Fase 4
