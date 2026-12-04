@@ -27,6 +27,8 @@ from caso_training.free_dialogue.session import (
     TurnLog,
     check_answer,
     clock_text,
+    KIND_PLACE_OR_TIME,
+    QUESTION_KINDS,
     expected_for,
     load_case,
     make_turn,
@@ -93,13 +95,18 @@ class FreeQuestionWindow:
         self.question = ttk.Entry(ask, width=90)
         self.question.grid(row=1, column=1, columnspan=3, sticky="we", padx=6)
         ask.columnconfigure(1, weight=1)
+        ttk.Label(ask, text="Tipo da pergunta").grid(row=2, column=0, sticky="w", padx=6, pady=4)
+        self.kind_labels = {label: key for key, label in QUESTION_KINDS.items()}
+        self.kind = ttk.Combobox(ask, state="readonly", width=90, values=list(self.kind_labels))
+        self.kind.set(QUESTION_KINDS[KIND_PLACE_OR_TIME])
+        self.kind.grid(row=2, column=1, columnspan=3, sticky="we", padx=6)
         self.rule_btn = ttk.Button(
             ask, text="Ver o que o suspeito deve dizer", command=self.show_rule
         )
-        self.rule_btn.grid(row=2, column=1, sticky="w", padx=6, pady=4)
+        self.rule_btn.grid(row=3, column=1, sticky="w", padx=6, pady=4)
         self.rule_text = tk.StringVar(value="")
         ttk.Label(ask, textvariable=self.rule_text, wraplength=900).grid(
-            row=3, column=0, columnspan=4, sticky="w", padx=6, pady=(0, 6)
+            row=4, column=0, columnspan=4, sticky="w", padx=6, pady=(0, 6)
         )
 
         answer = ttk.LabelFrame(root, text="Resposta (digitada ou colada)")
@@ -154,6 +161,7 @@ class FreeQuestionWindow:
         self.question.config(state=entry_state)
         self.answer.config(state=entry_state)
         self.suspect.config(state="readonly" if enabled else "disabled")
+        self.kind.config(state="readonly" if enabled else "disabled")
         for button in (self.rule_btn, self.check_btn, self.record_btn):
             button.config(state=entry_state)
 
@@ -169,30 +177,33 @@ class FreeQuestionWindow:
         self.start_btn.config(state="disabled")
         self.status.set(f"Sessão iniciada. Turnos vão para {self.log.turns_path.name}.")
 
-    def _parsed_inputs(self) -> tuple[str, int] | None:
+    def _parsed_inputs(self) -> tuple[str, int | None, str] | None:
         if self.case is None:
-            return None
-        try:
-            minutes = parse_minutes(self.minutes.get())
-        except SessionError as exc:
-            self.status.set(str(exc))
             return None
         who = self.suspect.get()
         if not who:
             self.status.set("Escolha o suspeito.")
             return None
-        return who, minutes
+        kind = self.kind_labels.get(self.kind.get(), KIND_PLACE_OR_TIME)
+        if kind != KIND_PLACE_OR_TIME:
+            return who, None, kind
+        try:
+            minutes = parse_minutes(self.minutes.get())
+        except SessionError as exc:
+            self.status.set(str(exc))
+            return None
+        return who, minutes, kind
 
     def show_rule(self) -> None:
         parsed = self._parsed_inputs()
         if parsed is None or self.case is None:
             return
-        who, minutes = parsed
-        expectation = expected_for(self.case, who, minutes)
+        who, minutes, kind = parsed
+        expectation = expected_for(self.case, who, minutes, kind)
         decision = expectation.decision
         lie = "mentira planejada" if decision.act["is_lie"] else "fala verdadeira ou desvio"
         self.rule_text.set(
-            f"Ato: {decision.act['act']} ({lie}). O suspeito deve {expectation.must_say()}. "
+            f"Ato: {decision.act['act']} ({lie}). {expectation.must_say()} "
             f"Fiscal: {expectation.verdict.decision}."
         )
         self.status.set("Regra mostrada. Nada foi gravado.")
@@ -204,9 +215,9 @@ class FreeQuestionWindow:
         if self.clock.expired():
             self.status.set("Tempo esgotado. Não é possível conferir mais respostas.")
             return
-        who, minutes = parsed
-        expectation = expected_for(self.case, who, minutes)
+        who, minutes, kind = parsed
         try:
+            expectation = expected_for(self.case, who, minutes, kind)
             issues = check_answer(self.case, expectation, self.answer.get("1.0", "end"))
         except SessionError as exc:
             self.result.set(str(exc))
@@ -223,7 +234,7 @@ class FreeQuestionWindow:
         if self.clock.expired():
             self.status.set("Tempo esgotado. Nenhum turno novo é gravado.")
             return
-        who, minutes = parsed
+        who, minutes, kind = parsed
         try:
             output = make_turn(
                 self.case,
@@ -233,6 +244,7 @@ class FreeQuestionWindow:
                 self.question.get(),
                 self.answer.get("1.0", "end"),
                 self.clock.elapsed(),
+                kind=kind,
             )
         except SessionError as exc:
             self.status.set(str(exc))
@@ -246,7 +258,8 @@ class FreeQuestionWindow:
             else f"Gravado: reprovada ({', '.join(output.diagnostics['final_issues'])})."
         )
         self._append_log_line(
-            f"#{output.diagnostics['turn_index']} {who} {output.diagnostics['question_time']}: "
+            f"#{output.diagnostics['turn_index']} {who} {output.diagnostics['question_time'] or '-'} "
+            f"[{kind}]: "
             f"{output.record['player_text']} -> {'OK' if accepted else 'REPROVADA'}"
         )
         self.question.delete(0, "end")

@@ -209,3 +209,13 @@ Start on the PC, from `training/` (needs `jsonschema==4.26.0` installed):
     python -m caso_training.free_dialogue.screen --case ..\engine\sample\src\main\assets\dialogue\case_seed3.json --minutes 30 --out-dir data\free_turns
 
 Output (in `data/`, git-ignored): `free_turns_SAMPLE_seed00003_<stamp>.turns.jsonl` (TurnRecord 0.1) and `.diagnostics.jsonl` (issues, fiscal, must-say, words, accepted).
+
+## Free-question screen: question types (after PR 86)
+
+The first screen applied the case rule to every free question, so "Qual o seu nome?" was checked for a room and a time. The screen now asks for the question type first:
+
+- **Pergunta de lugar ou horário**: the case rule applies (needs HH:MM), as before.
+- **Pergunta sobre o caso, sem regra específica**: the answer must not name a room or a time.
+- **Pergunta fora do caso**: no case rule; only the phone's empty, length and persona checks apply.
+
+The fixed case file is unchanged. Tests: `training/tests/test_free_dialogue.py`.
