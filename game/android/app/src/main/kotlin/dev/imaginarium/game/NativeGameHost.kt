@@ -1,18 +1,20 @@
 package dev.imaginarium.game
 
 import android.content.Context
+import dev.imaginarium.dialogue.CaseDocument
 import dev.imaginarium.dialogue.CaseSession
 import dev.imaginarium.dialogue.Mouth
 import dev.imaginarium.dialogue.Turn
 import dev.imaginarium.dialogue.encodeTurn
-import dev.imaginarium.dialogue.parseCaseDocument
+import dev.imaginarium.dialogue.world.buildCaseDocument
+import dev.imaginarium.dialogue.world.generateVerifiedCase
 import dev.imaginarium.game.boca.LlamaMouth
 import java.io.File
 import java.util.concurrent.Executors
 import kotlinx.coroutines.asCoroutineDispatcher
 import kotlinx.coroutines.withContext
+import kotlin.random.Random
 
-private const val CASE_ASSET = "dialogue/case_seed3.json"
 private const val MODEL_FILE = "qwen2.5-0.5b-instruct-q4_k_m.gguf"
 // Approximate size of the Q4_K_M file, shown in the status only.
 private const val MODEL_SIZE_MB = 398
@@ -23,10 +25,6 @@ class NativeGameHost(private val context: Context) : GameHostApi {
     // shared between threads.
     private val engineThread = Executors.newSingleThreadExecutor().asCoroutineDispatcher()
 
-    private val document by lazy {
-        context.assets.open(CASE_ASSET).bufferedReader(Charsets.UTF_8).use { parseCaseDocument(it.readText()) }
-    }
-
     private var mouthLoaded = false
     private var mouth: LlamaMouth? = null
     private var mouthUnavailable: String? = null
@@ -36,7 +34,7 @@ class NativeGameHost(private val context: Context) : GameHostApi {
     private var nextNumber = 1
 
     /** One case of the game: the interrogation and what the player decided. */
-    private class GameCase(val id: String, val session: CaseSession) {
+    private class GameCase(val id: String, val document: CaseDocument, val session: CaseSession) {
         var status: String = "open"
         var accusedSuspect: String? = null
     }
@@ -73,13 +71,13 @@ class NativeGameHost(private val context: Context) : GameHostApi {
     }
 
     private fun caseMsg(game: GameCase): CaseMsg {
-        val spec = document.spec
+        val spec = game.document.spec
         val session = game.session
         return CaseMsg(
             id = game.id,
             title = "Caso: ${spec.setting.place}",
             what =
-                "Caso gerado pelo Mundo (semente ${spec.seed}). " +
+                "Caso gerado no aparelho (semente ${spec.seed}). " +
                     "Pergunte a cada suspeito onde ele estava na hora marcada.",
             where = "${spec.setting.place}, ${spec.setting.rooms.size} cômodos",
             suspects =
@@ -139,9 +137,12 @@ class NativeGameHost(private val context: Context) : GameHostApi {
 
     override suspend fun startCase(difficulty: String): CaseMsg =
         withContext(engineThread) {
-            // Difficulty has no effect yet: the case document is fixed.
+            // Difficulty has no effect yet. Each match gets a new seed, drawn once here and shown
+            // in the briefing, so the case can be reproduced with the same seed.
             val id = "caso-${nextNumber++}"
-            val game = GameCase(id, CaseSession(document, loadedMouth()))
+            val seed = Random.nextInt(0, Int.MAX_VALUE)
+            val document = buildCaseDocument(generateVerifiedCase(seed))
+            val game = GameCase(id, document, CaseSession(document, loadedMouth()))
             cases[id] = game
             currentId = id
             caseMsg(game)
