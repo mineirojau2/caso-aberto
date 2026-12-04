@@ -26,8 +26,9 @@ fun generateVerifiedCase(seed: Int): WorldSpec {
 
 /** One question per suspect, all about the crime time, in character order (fixed script). */
 fun suspectQuestions(spec: WorldSpec): List<Question> {
-    val crime = spec.timeline.firstOrNull { it.action.startsWith(CRIME_ACTION_PREFIX) }
-        ?: throw IllegalArgumentException("case has no crime event")
+    val crime = requireNotNull(spec.timeline.firstOrNull { it.action.startsWith(CRIME_ACTION_PREFIX) }) {
+        "case has no crime event"
+    }
     val minutes = parseTime(crime.t)
     return spec.characters.map { Question(it.id, minutes) }
 }
