@@ -289,3 +289,23 @@ Tests: `training/tests/test_free_worker.py`, `training/tests/test_free_auto.py`.
 - `models/` is not in git, so the default path exists only on the PC.
 
 Tests: `training/tests/test_local_model.py`.
+
+## Distillation step 2: GPU teacher generator and screen (PR not merged)
+
+Runs only on the founder's PC, on the GPU. Nothing runs in the cloud.
+
+| Item | State | Evidence |
+| --- | --- | --- |
+| Generator: approved Q6_K teacher on the GPU (llama-cpp-python, every layer on the GPU), text loop with retries and checks, then the screen | done, tested with a stand-in teacher; the 7B model has **not** run here | `training/caso_training/free_gen/generate.py`, `training/tests/test_free_gen.py` |
+| Window to start the run (confirmation, folder checks, background thread) | done, not opened on the PC | `training/caso_training/free_gen/screen.py` |
+| Real run on the PC GPU and its manifest | pending: founder runs it | |
+| llama-cpp-python version on the PC | pending: record after the install | `docs/third_party.md` |
+
+Commands for the founder's PC (PowerShell, from `training`):
+
+```
+$env:CMAKE_ARGS="-DGGML_CUDA=on"
+uv pip install llama-cpp-python --no-cache
+uv run python -m caso_training.free_gen.screen
+uv run python -m caso_training.free_gen.generate --model-dir "C:\Users\ps3le\.gemini\antigravity\scratch\caso-aberto\wt-mc00zf-port\training\models" --start-seed 0 --cases 200 --out-dir ..\free_gen_runs\lote_01
+```
