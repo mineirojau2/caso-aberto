@@ -23,6 +23,7 @@ from pathlib import Path
 from tkinter import filedialog, ttk
 
 from caso_training.free_dialogue.auto import (
+    AUTO_MARKER as MARKER,
     DEFAULT_CHUNK,
     DEFAULT_PROBE_EVERY,
     DEFAULT_TURNS_PER_MINUTE,
@@ -36,7 +37,6 @@ from caso_training.free_dialogue.generated import (
 )
 from caso_training.free_dialogue.session import (
     DEFAULT_SESSION_MINUTES,
-    MARKER,
     SessionClock,
     SessionError,
     clock_text,
@@ -110,6 +110,12 @@ class AutoTrainingWindow:
         self.train_btn.grid(row=0, column=2, sticky="w", padx=6)
         self.stop_btn = ttk.Button(train, text="Parar", command=self.stop, state="disabled")
         self.stop_btn.grid(row=0, column=3, sticky="w", padx=6)
+        self.use_model = tk.BooleanVar(value=False)
+        ttk.Checkbutton(
+            train,
+            text="Respostas do modelo Boca (precisa de torch e transformers; baixa o modelo na 1ª vez). Desmarcado: templates.",
+            variable=self.use_model,
+        ).grid(row=2, column=0, columnspan=6, sticky="w", padx=6, pady=(0, 4))
         self.elapsed_var = tk.StringVar(value="Decorrido: 00:00")
         self.remaining_var = tk.StringVar(value=f"Restante: {clock_text(minutes * 60.0)}")
         ttk.Label(train, textvariable=self.elapsed_var, font=("Segoe UI", 11, "bold")).grid(
@@ -188,8 +194,24 @@ class AutoTrainingWindow:
         self.clock = SessionClock(self.minutes * 60.0)
         self.clock.start()
         stamp = datetime.now().strftime("%Y%m%d-%H%M%S")
+        generator = None
+        if self.use_model.get():
+            self.status.set("Carregando o modelo Boca... isso pode demorar.")
+            self.root.update()
+            try:
+                from caso_training.dialogue.boca import QwenGenerator
+
+                generator = QwenGenerator()
+            except Exception as exc:  # shown to the person; the run does not start silently
+                self.status.set(f"Modelo indisponível, treino não iniciado: {exc}")
+                return
         self.run = AutoRun(
-            self.generated.case, self.out_dir, stamp, self.probe_every, self.turns_per_minute
+            self.generated.case,
+            self.out_dir,
+            stamp,
+            self.probe_every,
+            self.turns_per_minute,
+            generator,
         )
         self.locked = False
         self.train_btn.config(state="disabled")

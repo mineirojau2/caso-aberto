@@ -270,11 +270,23 @@ def clock_text(seconds: float) -> str:
 class TurnLog:
     """Appends turns to two JSONL files: TurnRecords, and diagnostics kept apart."""
 
-    def __init__(self, out_dir: Path, seed: int, stamp: str) -> None:
-        base = f"free_turns_{MARKER}_seed{seed:05d}_{stamp}"
+    def __init__(
+        self, out_dir: Path, seed: int, stamp: str, marker: str = MARKER, part: str = ""
+    ) -> None:
+        """``part`` is "" for the training file and "probes" for the separate probe file."""
+        base = f"free_turns_{marker}_seed{seed:05d}_{stamp}"
+        prefix = f"{part}." if part else ""
         self.out_dir = out_dir
-        self.turns_path = out_dir / f"{base}.turns.jsonl"
-        self.diagnostics_path = out_dir / f"{base}.diagnostics.jsonl"
+        self.turns_path = (
+            out_dir / f"{base}.{prefix}turns.jsonl"
+            if part == ""
+            else out_dir / f"{base}.{part}.jsonl"
+        )
+        self.diagnostics_path = (
+            out_dir / f"{base}.diagnostics.jsonl"
+            if part == ""
+            else out_dir / f"{base}.{part}.diagnostics.jsonl"
+        )
 
     def append(self, output: TurnOutput) -> None:
         self.out_dir.mkdir(parents=True, exist_ok=True)

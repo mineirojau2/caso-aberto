@@ -3,7 +3,7 @@
 The case is made by ``world.generator.generate`` and must pass ``world.verifier.verify`` before it
 is used; a seed that fails is skipped and the next seed is tried, up to ``MAX_SEED_TRIES``. The
 case document uses the same shape as ``export_case`` (schema 0.1), so ``load_case`` reads it back.
-Its marker is SYNTHETIC: the case is generated from a seed and is not a measurement (CLAUDE.md rule 1).
+Its marker is SAMPLE, the same as the turns: the case is generated from a seed and is not a measurement (CLAUDE.md rule 1).
 The fixed case in the engine assets is not changed by this module.
 """
 
@@ -22,7 +22,7 @@ from caso_training.world.generator import generate
 from caso_training.world.truth import format_time, parse_time
 from caso_training.world.verifier import verify
 
-GENERATED_MARKER = "SYNTHETIC"
+GENERATED_MARKER = "SAMPLE"
 DOCUMENT_SCHEMA_VERSION = "0.1"
 MAX_SEED_TRIES = 50
 
@@ -144,7 +144,7 @@ def describe_case(spec: dict[str, Any], lore: dict[str, Any] | None = None) -> s
         e for e in spec["timeline"] if str(e["action"]).startswith(CRIME_ACTION_PREFIX)
     )
     lines = [
-        f"Caso seed {int(spec['seed']):05d} (SYNTHETIC) · {spec['setting']['place']}, {spec['setting']['era']}",
+        f"Caso seed {int(spec['seed']):05d} ({GENERATED_MARKER}) · {spec['setting']['place']}, {spec['setting']['era']}",
         f"Culpado: {spec['culprit']}",
         f"Crime: {str(crime_event['action'])[len(CRIME_ACTION_PREFIX):]} · {format_time(crime_minutes(spec))} · "
         f"{str(crime_event['where']).replace('_', ' ')}",
