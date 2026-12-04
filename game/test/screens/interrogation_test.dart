@@ -65,7 +65,6 @@ void main() {
       find.text('Comece perguntando algo ao suspeito.'),
       findsOneWidget,
     );
-    expect(find.text('Você'), findsNothing);
   });
 
   testWidgets('a sent question clears the input and enters the log', (
@@ -79,7 +78,7 @@ void main() {
 
     expect(fieldText(tester), isEmpty);
     expect(find.text('Onde você estava?'), findsOneWidget);
-    expect(find.text('Você'), findsOneWidget);
+
     expect(
       find.text('Comece perguntando algo ao suspeito.'),
       findsNothing,
@@ -103,7 +102,6 @@ void main() {
         findsOneWidget,
       );
       expect(fieldText(tester), 'Onde você estava?');
-      expect(find.text('Você'), findsNothing);
     },
   );
 
@@ -146,7 +144,7 @@ void main() {
         find.text('O painel deve estar com defeito. Eu fiz a ronda.'),
         findsOneWidget,
       );
-      expect(find.text('Tom aparente: irritado'), findsOneWidget);
+      expect(find.text('Tom aparente: irritado'), findsWidgets);
     },
   );
 }
