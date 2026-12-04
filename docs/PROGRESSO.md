@@ -144,6 +144,20 @@ Por fase, na ordem do CLAUDE.md. Itens marcados **[decisão]** precisam de uma d
 - Quantização da Boca v0 comparada com o float32 usado no PC.
 
 ### Fase 5
+
+**Próximo passo (para o Wagner rodar à mão no PC, sem sessão de PC para testes):**
+
+1. Conferir se os dois arquivos de validação têm as mesmas chaves e os mesmos `pair_id`. Só leitura, CPU, sem GPU, na pasta do projeto:
+
+```powershell
+cd C:\Users\ps3le\.gemini\antigravity\scratch\caso-aberto
+python -I -c "import json; [print(f, sorted(json.loads(open(f,encoding='utf-8').readline()).keys())) for f in ['split_by_case_seed20261203/train_combined_seeds0_to_100500.validation.jsonl','models/SYNTHETIC_sft_combined_split_v0/data/validation_chat.jsonl']]"
+```
+
+O comando mostra só as chaves da primeira linha de cada arquivo. Mande a saída para o Claude, que monta a comparação dos `pair_id` como próximo passo.
+
+2. Depois disso, o próximo bloco da Fase 5 é a comparação justa (Boca v0, micro-modelo e modelo geral de tamanho igual, nas métricas da Fase 4). Ela exige geração no PC, longa e com GPU ou CPU, e só roda com aprovação explícita do Wagner.
+
 - **Comparação justa** do micro-modelo com a Boca v0 e com um modelo geral de tamanho igual, nas métricas da Fase 4, mais latência, memória e bateria no aparelho. Sem isso, não há tabela da Fase 5.
 - Decidir qual rodada entra como micro-modelo principal: `SYNTHETIC_sft_v0_gpu_full` (aceita pelo fundador como v0) ou `SYNTHETIC_sft_combined_split_v0` (melhor perda de validação, mas com o problema do "senhor").
 - Investigar o vocativo "senhor" em 100% das respostas do treinado e o tratamento tu/você ao detetive em 6%. Regra do prompt: "o senhor". Antes de usar o modelo no jogo, checar (ver Divergências).
@@ -268,7 +282,7 @@ Cada item diz o que o CLAUDE.md pede, o que foi feito e o que decidir. Nenhuma d
 - **Não gerar GGUF agora.** O runtime do jogo ainda não foi escolhido (Fase 1). O checkpoint em safetensors é a origem para qualquer runtime. Se o llama.cpp for escolhido, a exportação sai daí.
 - **O modelo não vai para o jogo sem resolver o vocativo "senhor" e o tratamento tu/você**, ou sem uma decisão explícita de aceitar esses casos.
 - **Dados e modelos ficam fora do Git** (conforme `CLAUDE.md`). Este arquivo registra caminhos e hashes, não os arquivos.
-- **Sem treino novo** até o vocativo ser investigado.
+- **Fase 5 segue mesmo com o vocativo "senhor" (decisão do Wagner, 04/12/2026).** O vocativo aparece em 100% das respostas do treinado (200 pares, `SYNTHETIC_sft_combined_split_v0`). Wagner decidiu prosseguir com a Fase 5 assim mesmo. O problema continua registrado em "Em aberto" e precisa ser tratado antes de o modelo entrar no jogo.
 - **Teacher Q6_K aprovado pelo fundador.** Licença Apache-2.0 lida na fonte (`docs/third_party.md`). O OLMo 2 7B Instruct saiu da lista porque o treino dele usa saídas de Gemma (`docs/third_party.md`, 01/12).
 - **Piper e espeak-ng só para uso interno** (decisão do fundador, PR #24, 01/12).
 - **Caminho sem USB** para a bancada (ADR 0003): o app grava arquivo, e o PC importa.
