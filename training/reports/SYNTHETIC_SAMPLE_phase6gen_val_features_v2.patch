@@ -1,0 +1,22 @@
+diff --git a/training/caso_training/mind/game.py b/training/caso_training/mind/game.py
+index 3c69169..6b74808 100644
+--- a/training/caso_training/mind/game.py
++++ b/training/caso_training/mind/game.py
+@@ -37,6 +37,8 @@ FEATURE_NAMES: tuple[str, ...] = (
+     "game_examine_share",
+     "game_culprit_ask_share",
+     "game_asked_share",
++    "culprit_is_top",
++    "top_suspicion",
+ )
+ FEATURE_DIM = len(FEATURE_NAMES)
+ PRESSURE_CAP = 3
+@@ -181,6 +183,8 @@ class Game:
+                 self.counts["examine"] / max(self._turns_used(), 1),
+                 self.counts["culprit_ask"] / max(self._turns_used(), 1),
+                 len(self.asked) / len(self.characters),
++                float(self.tracker.top_suspect() == self.culprit),
++                max(self.tracker.suspicion(c) for c in self.characters),
+             ],
+             dtype=np.float64,
+         )

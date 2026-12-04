@@ -1,0 +1,9 @@
+{
+  "id": "vad_spike_v1",
+  "status": "SPIKE. Not the standard session. For the VAD measurement only.",
+  "description": "VAD spike (Phase 1). The phone listens through the microphone for 30 minutes. The founder alternates speaking in Portuguese and staying silent. The app detects speech endpoints with Silero VAD and records their timing. There is no reply, so no first_audio events.",
+  "duration_s": 1800,
+  "loop": false,
+  "input_mode": "microphone",
+  "turns": []
+}

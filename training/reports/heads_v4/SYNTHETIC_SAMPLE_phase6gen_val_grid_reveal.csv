@@ -1,0 +1,4 @@
+setting,mean_avg,mean_sd,spread_avg,spread_sd,win_metodico_avg,win_agressivo_avg,win_aleatorio_avg,win_focado_horarios_avg,win_focado_motivos_avg
+"{""reveal_evidence"": 1.0}",0.4375,0.0437,0.3333,0.1367,0.5062,0.2494,0.4864,0.5407,0.4049
+"{""reveal_evidence"": 2.0}",0.4351,0.0539,0.4963,0.0368,0.5012,0.1704,0.4519,0.6667,0.3852
+"{""calibration_weight"": 4.0, ""reveal_evidence"": 1.0}",0.4385,0.0423,0.3827,0.1269,0.4938,0.2494,0.442,0.5877,0.4198
