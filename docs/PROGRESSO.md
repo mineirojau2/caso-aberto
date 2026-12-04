@@ -121,7 +121,7 @@ Por fase, na ordem do CLAUDE.md. Itens marcados **[decisão]** precisam de uma d
 - Confirmar a marca `SELF_REPORTED` (ADR 0003).
 - Revisar o cenário de rascunho em `bench/scenarios/standard_session_v1.json`.
 - Spikes de cada candidato (LLM, STT, VAD, TTS) em cada um dos três aparelhos de referência. Os aparelhos de entrada (4 GB) e topo de linha (12 GB) ainda não foram comprados (`docs/device_lab.md`).
-- Escolha dos runtimes com ADR aceito. Hoje todos estão propostos.
+- **Runtime do jogo escolhido: llama.cpp (GGUF)**, por decisão do Wagner (04/12/2026). Falta aceitar o ADR 0006 com os resultados de medição. Os ADRs de TTS e STT seguem propostos.
 - Orçamento de memória (não medido) e latência por módulo (`docs/budget.md`).
 - Versões de modelo registradas no arquivo do app antes de qualquer relatório.
 - **[decisão]** TTS: Piper e espeak-ng são GPL-3.0. Hoje o uso é só interno. Escolher um runtime de TTS para o app: aceitar GPL (o app teria de ser GPL), financiar um fonema não GPL, ou usar Kokoro (Apache-2.0) com um fonema pt-BR permissivo.
@@ -162,7 +162,7 @@ O comando mostra só as chaves da primeira linha de cada arquivo. Mande a saída
 - Decidir qual rodada entra como micro-modelo principal: `SYNTHETIC_sft_v0_gpu_full` (aceita pelo fundador como v0) ou `SYNTHETIC_sft_combined_split_v0` (melhor perda de validação, mas com o problema do "senhor").
 - Investigar o vocativo "senhor" em 100% das respostas do treinado e o tratamento tu/você ao detetive em 6%. Regra do prompt: "o senhor". Antes de usar o modelo no jogo, checar (ver Divergências).
 - **Fechado (04/12/2026): arquivos de validação.** `train_combined_seeds0_to_100500.validation.jsonl` e `models/SYNTHETIC_sft_combined_split_v0/data/validation_chat.jsonl` têm 1.238 linhas cada, 1.238 `pair_id` únicos, os mesmos `pair_id` e na mesma ordem (sha16 `ccc75f6ae4928fc5` nos dois). Verificado à mão no PC, em leitura, sem GPU.
-- Confirmar as perdas de época 1 (1,0006 em `run.json` contra 1,0003 em `summary.md`). Ainda em aberto.
+- **Fechado por decisão do Wagner (04/12/2026): diferença de perda de época 1** (1,0006 em `run.json` contra 1,0003 em `summary.md`). Irrelevante agora, não será conferida.
 - Quantização e exportação para o runtime (GGUF não gerado, por decisão: ver Decisões).
 - Ficha de modelo em `docs/model_cards/` (a pasta não existe no repositório).
 - Ficha da rodada combinada (`SYNTHETIC_sft_combined_split_v0`), que ainda não tem `docs/dataset_cards/` próprio.
@@ -280,7 +280,9 @@ Cada item diz o que o CLAUDE.md pede, o que foi feito e o que decidir. Nenhuma d
 
 ## Decisões
 
-- **Não gerar GGUF agora.** O runtime do jogo ainda não foi escolhido (Fase 1). O checkpoint em safetensors é a origem para qualquer runtime. Se o llama.cpp for escolhido, a exportação sai daí.
+- **Runtime do jogo: llama.cpp (GGUF), decidido pelo Wagner em 04/12/2026.** Os resultados de medição ainda faltam para aceitar o ADR 0006.
+- **Diferença de perda de época 1 não será conferida** (decisão do Wagner, 04/12/2026): é irrelevante no momento.
+- **Não gerar GGUF agora.** O export ainda espera a fase de medição, mesmo com o runtime escolhido. O checkpoint em safetensors é a origem para qualquer runtime. Se o llama.cpp for escolhido, a exportação sai daí.
 - **O modelo não vai para o jogo sem resolver o vocativo "senhor" e o tratamento tu/você**, ou sem uma decisão explícita de aceitar esses casos.
 - **Dados e modelos ficam fora do Git** (conforme `CLAUDE.md`). Este arquivo registra caminhos e hashes, não os arquivos.
 - **Fase 5 segue mesmo com o vocativo "senhor" (decisão do Wagner, 04/12/2026).** O vocativo aparece em 100% das respostas do treinado (200 pares, `SYNTHETIC_sft_combined_split_v0`). Wagner decidiu prosseguir com a Fase 5 assim mesmo. O problema continua registrado em "Em aberto" e precisa ser tratado antes de o modelo entrar no jogo.
