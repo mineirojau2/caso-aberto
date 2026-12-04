@@ -30,6 +30,11 @@ fun crimeMinutes(spec: CaseSpec): Int {
     return parseTime(event.t)
 }
 
+/** Room of the crime event in the timeline. */
+fun crimeRoom(spec: CaseSpec): String =
+    spec.timeline.firstOrNull { it.action.startsWith(CRIME_ACTION_PREFIX) }?.where
+        ?: throw IllegalArgumentException("case has no crime event")
+
 const val CRIME_ACTION_PREFIX = "crime: "
 
 fun presenceFactId(

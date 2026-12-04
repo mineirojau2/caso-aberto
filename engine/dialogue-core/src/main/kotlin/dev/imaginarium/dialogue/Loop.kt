@@ -42,6 +42,9 @@ private class Generation(
     val timing: BocaTiming,
 )
 
+/** What one turn is about: who answers, what the player did, and the prompt for the Boca. */
+private class TurnRequest(val who: String, val playerText: String, val prompt: String, val decision: Decision)
+
 private class Attempt(val text: String, val issues: List<String>, val ms: Double)
 
 /**
@@ -54,6 +57,7 @@ class DialogueLoop(private val spec: CaseSpec, private val mouth: Mouth?) {
         startIndex: Int = 0,
     ): List<Turn> = questions.mapIndexed { index, question -> playTurn(question, startIndex + index) }
 
+    /** One question: the rules pick the act, the fiscal checks it, then the reply is generated. */
     private fun playTurn(
         question: Question,
         index: Int,
@@ -61,12 +65,39 @@ class DialogueLoop(private val spec: CaseSpec, private val mouth: Mouth?) {
         val started = System.nanoTime()
         val decision = chooseAct(spec, question)
         check(fiscalAccepts(spec, decision)) { "rules chose a line the fiscal rejects" }
-        val generation = generate(question, decision)
+        val request = TurnRequest(question.who, questionText(question), questionText(question), decision)
+        return finishTurn(started, request, index)
+    }
+
+    /**
+     * One confrontation: the player shows [clue]. The rules pick the act (see [confrontDecision]),
+     * then the same fiscal and reply checks as a question.
+     */
+    fun playConfrontation(
+        who: String,
+        clue: Clue,
+        exposedLies: Set<String>,
+        index: Int,
+    ): Turn {
+        val started = System.nanoTime()
+        val decision = confrontDecision(spec, who, clue, exposedLies)
+        check(fiscalAccepts(spec, decision)) { "rules chose a line the fiscal rejects" }
+        val prompt = "O detetive mostra uma pista encontrada em ${clue.where.replace('_', ' ')}."
+        return finishTurn(started, TurnRequest(who, "Mostro a pista: ${clue.id}", prompt, decision), index)
+    }
+
+    private fun finishTurn(
+        started: Long,
+        request: TurnRequest,
+        index: Int,
+    ): Turn {
+        val decision = request.decision
+        val generation = generate(request.who, request.prompt, decision)
         val finalIssues = checkReply(spec, decision.act, decision.claim, generation.text)
         val record =
             TurnRecord(
                 turnId = "case%05d-t%02d".format(spec.seed, index),
-                playerText = questionText(question),
+                playerText = request.playerText,
                 dialogAct = decision.act,
                 replyText = generation.text,
                 latencyMs =
@@ -79,7 +110,7 @@ class DialogueLoop(private val spec: CaseSpec, private val mouth: Mouth?) {
         val diagnostics =
             TurnDiagnostics(
                 turnIndex = index,
-                who = question.who,
+                who = request.who,
                 act = decision.act.act,
                 attempts = generation.attempts,
                 firstIssues = generation.firstIssues,
@@ -91,12 +122,13 @@ class DialogueLoop(private val spec: CaseSpec, private val mouth: Mouth?) {
     }
 
     private fun generate(
-        question: Question,
+        who: String,
+        prompt: String,
         decision: Decision,
     ): Generation {
         val fallback = fallbackText(decision.claim)
         val model = mouth ?: return Generation(fallback, true, 0, emptyList(), emptyList(), BocaTiming(0.0, 0.0))
-        val messages = buildMessages(characterFor(question.who), decision.act, question, MAX_WORDS)
+        val messages = buildMessages(characterFor(who), decision.act, prompt, MAX_WORDS)
         val attempts = mutableListOf<Attempt>()
         while (attempts.size < MAX_ATTEMPTS && attempts.none { it.issues.isEmpty() }) {
             attempts.add(runAttempt(model, messages, decision))
