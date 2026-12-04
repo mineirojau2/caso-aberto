@@ -180,3 +180,20 @@ Not in git on purpose: weights, checkpoints, the teacher model (GGUF), the batch
 - Batch `batch_001_seeds100248_20261203-180033`, teacher Q6_K (`bb5d59e`, Hugging Face), `pair_version` 0.14, seeds 100248 to 100500: 879 of 1000 accepted, 121 failed on all attempts. Card: `docs/dataset_cards/SYNTHETIC_batch_001_seeds100248.md`.
 - Main filter cause: `ROOM_MISMATCH` (1836 rejections). Stats figures were given by the coordinator and are not yet checked against the file; founder acceptance is not recorded.
 - Partial `lote_02` (seeds 100248 to 100470) was discarded and is not used.
+
+## Free-question training screen (SAMPLE, next step after the v0 run)
+
+Scope: the screen and the data pipeline only. No model is loaded and no training runs here.
+
+| Item | State | Evidence |
+| --- | --- | --- |
+| Session logic: case reading, rule expectation (`choose_act`), phone checks (`check_reply`), fiscal, clock, TurnRecord and diagnostics files | done | `training/caso_training/free_dialogue/session.py`, `training/tests/test_free_dialogue.py` |
+| Tkinter screen: Start button, elapsed and remaining time, free question, answer check, record | done (headless smoke test under Xvfb; not run on the PC) | `training/caso_training/free_dialogue/screen.py` |
+| Answer source | the operator types or pastes the answer; no model in this step | |
+| Vocative "senhor" check | **not included**: its rule lives in `eval_sft/eval_sft_validation.py` (project files, not in git), and the phone's `checkReply` does not check it | |
+
+Start on the PC, from `training/` (needs `jsonschema==4.26.0` installed):
+
+    python -m caso_training.free_dialogue.screen --case ..\engine\sample\src\main\assets\dialogue\case_seed3.json --minutes 30 --out-dir data\free_turns
+
+Output (in `data/`, git-ignored): `free_turns_SAMPLE_seed00003_<stamp>.turns.jsonl` (TurnRecord 0.1) and `.diagnostics.jsonl` (issues, fiscal, must-say, words, accepted).
