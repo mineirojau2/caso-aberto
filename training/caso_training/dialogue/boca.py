@@ -8,6 +8,7 @@ cannot leak it. The reply is checked by the text loop, never trusted as is.
 from __future__ import annotations
 
 import time
+from pathlib import Path
 from typing import Any, Protocol
 
 from caso_training.dialogue.policy_rules import Question
@@ -110,14 +111,28 @@ class QwenGenerator:
     """
 
     def __init__(self, model_id: str = MODEL_ID, revision: str = MODEL_REVISION) -> None:
+        """``model_id`` is a Hugging Face id (pinned by ``revision``) or a local folder.
+
+        A local folder is loaded as it is, with no revision. If it has no tokenizer files, the
+        tokenizer of the base model at the pinned revision is used.
+        """
         import torch
         from transformers import AutoModelForCausalLM, AutoTokenizer
 
         self._torch = torch
-        self.name = f"{model_id}@{revision[:7]} (transformers fp32, CPU, greedy)"
-        self._tokenizer = AutoTokenizer.from_pretrained(model_id, revision=revision)
+        local = Path(model_id).is_dir()
+        load_revision: str | None = None if local else revision
+        self.name = (
+            f"{model_id} (local folder, transformers fp32, CPU, greedy)"
+            if local
+            else f"{model_id}@{revision[:7]} (transformers fp32, CPU, greedy)"
+        )
+        try:
+            self._tokenizer = AutoTokenizer.from_pretrained(model_id, revision=load_revision)
+        except (OSError, ValueError):
+            self._tokenizer = AutoTokenizer.from_pretrained(MODEL_ID, revision=MODEL_REVISION)
         self._model = AutoModelForCausalLM.from_pretrained(
-            model_id, revision=revision, dtype=torch.float32
+            model_id, revision=load_revision, dtype=torch.float32
         )
         self._model.eval()
 

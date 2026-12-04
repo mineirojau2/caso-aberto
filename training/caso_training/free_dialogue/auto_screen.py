@@ -1,22 +1,27 @@
 """Windows screen for the automatic training run: generate a case, then train on it (SAMPLE).
 
-Two buttons, no typing of answers:
+Two steps, no typing of answers:
 - "Gerar caso" builds a verified case from a seed (the Mundo's generator), shows every detail
-  (culprit, crime, rooms, suspects, profiles, planned lies), and saves the case document.
-- "Treinar" builds N free questions about that case (three kinds, as on the typed screen), makes a
-  candidate answer for each, runs the same checks, and writes every turn to data/free_turns.
+  (culprit, crime, rooms, suspects, profiles, lore, planned lies), and saves the case document.
+- "Treinar" builds free questions about that case (three kinds), makes a candidate answer for each,
+  runs the same checks, and writes every turn to the output folder.
 
-The session clock (``--minutes``) caps a training run; it stops early when N turns are written.
-The model is not loaded in this version: answers are templates (see auto.py).
+The run happens in a background thread (``worker.TrainingWorker``), so the window keeps responding
+while the model loads and answers. The window reads the worker's messages on a timer.
+
+Answers come from the templates unless "Respostas do modelo treinado" is ticked. Then the checkpoint
+in the model folder is loaded, and the window shows the path of the model that answers.
 
 Usage (from training/, on the PC):
-    python -m caso_training.free_dialogue.auto_screen --minutes 30 --out-dir data/free_turns
+    python -m caso_training.free_dialogue.auto_screen --minutes 30 --out-dir data\\free_turns
 """
 
 from __future__ import annotations
 
 import argparse
+import queue
 import sys
+import threading
 import tkinter as tk
 from datetime import datetime
 from pathlib import Path
@@ -24,10 +29,11 @@ from tkinter import filedialog, ttk
 
 from caso_training.free_dialogue.auto import (
     AUTO_MARKER as MARKER,
-    DEFAULT_CHUNK,
+)
+from caso_training.free_dialogue.auto import (
+    DEFAULT_MODEL_PATH,
     DEFAULT_PROBE_EVERY,
     DEFAULT_TURNS_PER_MINUTE,
-    AutoRun,
 )
 from caso_training.free_dialogue.generated import (
     GeneratedCase,
@@ -41,11 +47,19 @@ from caso_training.free_dialogue.session import (
     SessionError,
     clock_text,
 )
+from caso_training.free_dialogue.worker import Message, TrainingWorker
 
 DEFAULT_OUT_DIR = Path("data") / "free_turns"
 DEFAULT_TRAIN_TURNS = 200
 TICK_MS = 100
 LOG_LINES_KEPT = 1200
+
+
+def load_trained_model(model_path: str):  # type: ignore[no-untyped-def]
+    """The Boca generator on a local checkpoint folder. Imported here: torch is optional."""
+    from caso_training.dialogue.boca import QwenGenerator
+
+    return QwenGenerator(model_path)
 
 
 class AutoTrainingWindow:
@@ -63,13 +77,14 @@ class AutoTrainingWindow:
         self.turns_per_minute = turns_per_minute
         self.probe_every = probe_every
         self.generated: GeneratedCase | None = None
-        self.run: AutoRun | None = None
         self.clock: SessionClock | None = None
-        self.target = 0
-        self.locked = False
+        self.worker: TrainingWorker | None = None
+        self.stop_event = threading.Event()
+        self.messages: queue.Queue[Message] = queue.Queue()
+        self.running = False
 
         root.title(f"Caso Aberto: treino automático ({MARKER})")
-        root.geometry("1000x820")
+        root.geometry("1000x900")
 
         ttk.Label(
             root,
@@ -98,7 +113,31 @@ class AutoTrainingWindow:
         self.case_text.config(state="disabled")
         case_frame.columnconfigure(0, weight=1)
 
-        train = ttk.LabelFrame(root, text="2. Treino")
+        model = ttk.LabelFrame(root, text="2. Respostas")
+        model.pack(fill="x", padx=10, pady=6)
+        self.use_model = tk.BooleanVar(value=False)
+        ttk.Checkbutton(
+            model,
+            text="Respostas do modelo treinado (desmarcado: templates)",
+            variable=self.use_model,
+        ).grid(row=0, column=0, columnspan=3, sticky="w", padx=6, pady=(4, 2))
+        ttk.Label(model, text="Pasta do checkpoint").grid(row=1, column=0, sticky="w", padx=6)
+        self.model_var = tk.StringVar(value=str(DEFAULT_MODEL_PATH))
+        ttk.Entry(model, textvariable=self.model_var, width=80).grid(
+            row=1, column=1, sticky="we", padx=6
+        )
+        ttk.Button(model, text="Escolher pasta do modelo", command=self.choose_model_dir).grid(
+            row=1, column=2, sticky="w", padx=6
+        )
+        self.model_loaded_var = tk.StringVar(
+            value="Modelo que responde: templates (nenhum modelo carregado)"
+        )
+        ttk.Label(model, textvariable=self.model_loaded_var, wraplength=900).grid(
+            row=2, column=0, columnspan=3, sticky="w", padx=6, pady=(0, 6)
+        )
+        model.columnconfigure(1, weight=1)
+
+        train = ttk.LabelFrame(root, text="3. Treino")
         train.pack(fill="x", padx=10, pady=6)
         ttk.Label(train, text="Perguntas a gerar").grid(row=0, column=0, sticky="w", padx=6, pady=4)
         self.count_entry = ttk.Entry(train, width=10)
@@ -110,12 +149,6 @@ class AutoTrainingWindow:
         self.train_btn.grid(row=0, column=2, sticky="w", padx=6)
         self.stop_btn = ttk.Button(train, text="Parar", command=self.stop, state="disabled")
         self.stop_btn.grid(row=0, column=3, sticky="w", padx=6)
-        self.use_model = tk.BooleanVar(value=False)
-        ttk.Checkbutton(
-            train,
-            text="Respostas do modelo Boca (precisa de torch e transformers; baixa o modelo na 1ª vez). Desmarcado: templates.",
-            variable=self.use_model,
-        ).grid(row=2, column=0, columnspan=6, sticky="w", padx=6, pady=(0, 4))
         self.elapsed_var = tk.StringVar(value="Decorrido: 00:00")
         self.remaining_var = tk.StringVar(value=f"Restante: {clock_text(minutes * 60.0)}")
         ttk.Label(train, textvariable=self.elapsed_var, font=("Segoe UI", 11, "bold")).grid(
@@ -126,7 +159,11 @@ class AutoTrainingWindow:
         )
         self.counts_var = tk.StringVar(value="Turnos: 0 · aprovados: 0 · reprovados: 0")
         ttk.Label(train, textvariable=self.counts_var).grid(
-            row=1, column=0, columnspan=6, sticky="w", padx=6, pady=(0, 6)
+            row=1, column=0, columnspan=6, sticky="w", padx=6, pady=(0, 2)
+        )
+        self.files_var = tk.StringVar(value="Arquivos: ainda não gravados")
+        ttk.Label(train, textvariable=self.files_var, wraplength=950).grid(
+            row=2, column=0, columnspan=6, sticky="w", padx=6, pady=(0, 6)
         )
 
         ttk.Label(root, text="Últimos turnos", font=("Segoe UI", 11, "bold")).pack(
@@ -138,14 +175,38 @@ class AutoTrainingWindow:
         self.log_text.pack(fill="both", expand=True, padx=10, pady=(0, 6))
 
         self.status = tk.StringVar(value="Gere um caso para começar.")
-        ttk.Label(root, textvariable=self.status).pack(anchor="w", padx=10, pady=(0, 8))
+        ttk.Label(root, textvariable=self.status, wraplength=950).pack(
+            anchor="w", padx=10, pady=(0, 8)
+        )
 
         self.tick()
+
+    # --- folders ---------------------------------------------------------------
+
+    def choose_out_dir(self) -> None:
+        if self.running:
+            self.status.set("Um treino está rodando. Pare antes de trocar a pasta.")
+            return
+        chosen = filedialog.askdirectory(
+            parent=self.root, initialdir=str(self.out_dir), title="Pasta de saída do treino"
+        )
+        if not chosen:
+            return
+        self.out_dir = Path(chosen).resolve()
+        self.out_var.set(f"Saída (caminho completo): {self.out_dir}")
+        self.status.set(f"Pasta de saída: {self.out_dir}")
+
+    def choose_model_dir(self) -> None:
+        chosen = filedialog.askdirectory(
+            parent=self.root, initialdir=self.model_var.get(), title="Pasta do checkpoint treinado"
+        )
+        if chosen:
+            self.model_var.set(str(Path(chosen).resolve()))
 
     # --- case ------------------------------------------------------------------
 
     def make_case(self) -> None:
-        if self.clock is not None and self.clock.started and not self.locked:
+        if self.running:
             self.status.set("Um treino está rodando. Pare antes de gerar outro caso.")
             return
         try:
@@ -165,23 +226,10 @@ class AutoTrainingWindow:
         self.train_btn.config(state="normal")
         self.status.set(f"Caso seed {generated.seed:05d} gravado em: {path}")
 
-    def choose_out_dir(self) -> None:
-        if self.clock is not None and self.clock.started and not self.locked:
-            self.status.set("Um treino está rodando. Pare antes de trocar a pasta.")
-            return
-        chosen = filedialog.askdirectory(
-            parent=self.root, initialdir=str(self.out_dir), title="Pasta de saída do treino"
-        )
-        if not chosen:
-            return
-        self.out_dir = Path(chosen).resolve()
-        self.out_var.set(f"Saída (caminho completo): {self.out_dir}")
-        self.status.set(f"Pasta de saída: {self.out_dir}")
-
     # --- training --------------------------------------------------------------
 
     def start_training(self) -> None:
-        if self.generated is None or (self.clock is not None and self.clock.started):
+        if self.generated is None or self.running:
             return
         try:
             target = int(self.count_entry.get().strip())
@@ -190,84 +238,85 @@ class AutoTrainingWindow:
         except ValueError:
             self.status.set("Perguntas a gerar: digite um número inteiro positivo.")
             return
-        self.target = target
+        model_path = self.model_var.get().strip()
+        if self.use_model.get() and not Path(model_path).is_dir():
+            self.status.set(f"Pasta do checkpoint não encontrada: {model_path}")
+            return
         self.clock = SessionClock(self.minutes * 60.0)
         self.clock.start()
+        self.stop_event = threading.Event()
+        self.messages = queue.Queue()
+        load = (lambda: load_trained_model(model_path)) if self.use_model.get() else None
         stamp = datetime.now().strftime("%Y%m%d-%H%M%S")
-        generator = None
-        if self.use_model.get():
-            self.status.set("Carregando o modelo Boca... isso pode demorar.")
-            self.root.update()
-            try:
-                from caso_training.dialogue.boca import QwenGenerator
-
-                generator = QwenGenerator()
-            except Exception as exc:  # shown to the person; the run does not start silently
-                self.status.set(f"Modelo indisponível, treino não iniciado: {exc}")
-                return
-        self.run = AutoRun(
+        self.worker = TrainingWorker(
             self.generated.case,
             self.out_dir,
             stamp,
+            target,
+            self.clock,
             self.probe_every,
             self.turns_per_minute,
-            generator,
+            self.messages,
+            self.stop_event,
+            load_model=load,
         )
-        self.locked = False
+        self.running = True
         self.train_btn.config(state="disabled")
         self.gen_btn.config(state="disabled")
         self.out_btn.config(state="disabled")
         self.stop_btn.config(state="normal")
-        self.status.set(
-            f"Treino iniciado: até {target} perguntas. Gravando em: {self.run.log.turns_path}"
-        )
+        self.worker.start()
+        self.status.set("Treino iniciado em segundo plano.")
 
     def stop(self) -> None:
-        if self.clock is None or self.run is None or self.locked:
+        if not self.running:
             return
-        self.finish("Treino parado. Os turnos gravados ficam no arquivo.")
+        self.stop_event.set()
+        self.status.set("Parando... o turno atual termina e os arquivos ficam gravados.")
 
-    def finish(self, message: str) -> None:
-        self.locked = True
+    def finish(self, text: str) -> None:
+        self.running = False
         self.train_btn.config(state="normal")
         self.gen_btn.config(state="normal")
         self.out_btn.config(state="normal")
         self.stop_btn.config(state="disabled")
-        self.status.set(message)
+        self.status.set(text)
 
-    def _append_log_lines(self, lines: list[str]) -> None:
+    # --- messages from the worker (only this thread touches the widgets) -------
+
+    def _append_log_lines(self, blocks: list[str]) -> None:
         self.log_text.config(state="normal")
-        for line in lines:
-            self.log_text.insert("end", line + "\n")
+        for block in blocks:
+            self.log_text.insert("end", block + "\n")
         excess = int(self.log_text.index("end-1c").split(".")[0]) - LOG_LINES_KEPT
         if excess > 0:
             self.log_text.delete("1.0", f"{excess + 1}.0")
         self.log_text.see("end")
         self.log_text.config(state="disabled")
 
-    def _update_counts(self) -> None:
-        if self.run is None:
-            return
-        run = self.run
-        self.counts_var.set(
-            f"Turnos: {run.turn_index} · aprovados: {run.accepted} · reprovados: {run.rejected} · "
-            f"sondas com erro de propósito: {run.probes}"
-        )
+    def _drain(self) -> None:
+        while True:
+            try:
+                kind, payload = self.messages.get_nowait()
+            except queue.Empty:
+                return
+            if kind == "status" and isinstance(payload, str):
+                self.status.set(payload)
+            elif kind == "loaded" and isinstance(payload, str):
+                self.model_loaded_var.set(f"Modelo que responde: {payload}")
+            elif kind == "started" and isinstance(payload, str):
+                self.files_var.set(f"Arquivos (caminho completo): {payload}")
+            elif kind == "lines" and isinstance(payload, list):
+                self._append_log_lines([str(x) for x in payload])
+            elif kind == "counts" and isinstance(payload, str):
+                self.counts_var.set(payload)
+            elif kind == "done" and isinstance(payload, str):
+                self.finish(payload)
 
     # --- clock -----------------------------------------------------------------
 
     def tick(self) -> None:
-        if self.clock is not None and self.run is not None and not self.locked:
-            elapsed = self.clock.elapsed()
-            before = self.run.turn_index
-            self.run.run_chunk(elapsed, DEFAULT_CHUNK, stop_at=self.target)
-            if self.run.turn_index != before:
-                self._append_log_lines(self.run.drain_lines())
-                self._update_counts()
-            if self.run.turn_index >= self.target:
-                self.finish(f"Pronto: {self.run.turn_index} perguntas gravadas.")
-            elif self.clock.expired():
-                self.finish("Tempo esgotado. Os turnos já gravados ficam no arquivo.")
+        self._drain()
         if self.clock is not None:
             self.elapsed_var.set(f"Decorrido: {clock_text(self.clock.elapsed())}")
             self.remaining_var.set(f"Restante: {clock_text(self.clock.remaining())}")
