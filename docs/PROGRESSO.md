@@ -67,6 +67,7 @@ Ordem do CLAUDE.md. Datas são as de mescla da PR (ou de abertura, se ainda aber
 - Divisão por caso e scripts de treino (`distill_train.py`, `eval_samples.py`, `make_dataset_card.py`, `merge_batches.py`): feitos e testados sem torch (`training_prep/tests/`, 28 testes).
 - `progress_status.py` e tela de treino de GPU: PR #63, #67, #68 (aberta).
 - **Boca v0 gerada na amostra de 200 pares** (relatado pelo Wagner em 04/12/2026): `checks_boca_v0.jsonl` e `replies_boca_v0.jsonl` no PC (em `models/`). Ainda não conferidos pelo Claude: os números dessas saídas não foram lidos nesta sessão.
+- **Avaliação do micro-modelo principal `SYNTHETIC_sft_v0_gpu_full`, época 2** (relatado pelo Wagner em 04/12/2026; não conferido pelo Claude): vocativo "senhor" em 66%, tratamento tu/você ao detetive em 7%, zero nas demais checagens, média de 13,6 palavras.
 - **Comparação SYNTHETIC v0 gravada** (relatado pelo Wagner em 04/12/2026): `models/comparacao_SYNTHETIC_v0` no PC, com CSV, MD e JSON. Ainda não conferida pelo Claude: os números não foram lidos nesta sessão. Ela ainda não cobre latência, memória nem bateria no aparelho.
 
 ### Fase 6: Mente que aprende (em andamento, meta não atingida)
@@ -161,7 +162,7 @@ O comando mostra só as chaves da primeira linha de cada arquivo. Mande a saída
 2. Depois disso, o próximo bloco da Fase 5 é a comparação justa (parte já gravada, ver Feito) (Boca v0, micro-modelo e modelo geral de tamanho igual, nas métricas da Fase 4). Ela exige geração no PC, longa e com GPU ou CPU, e só roda com aprovação explícita do Wagner.
 
 - **Comparação justa, parte feita** (ver Feito): Boca v0 e comparação SYNTHETIC v0 gravadas, sem conferência pelo Claude. Falta: conferir os números, incluir um modelo geral de tamanho igual, e medir latência, memória e bateria no aparelho. Sem essas medições, não há tabela final da Fase 5.
-- Decidir qual rodada entra como micro-modelo principal: `SYNTHETIC_sft_v0_gpu_full` (aceita pelo fundador como v0) ou `SYNTHETIC_sft_combined_split_v0` (melhor perda de validação, mas com o problema do "senhor").
+- **Decidido (04/12/2026): o micro-modelo principal é `SYNTHETIC_sft_v0_gpu_full`, época 2** (decisão do Wagner). Os resultados da avaliação dessa rodada estão em Feito. Falta: ler amostras de respostas e acrescentar a linha dela na tabela de comparação.
 - Investigar o vocativo "senhor" em 100% das respostas do treinado e o tratamento tu/você ao detetive em 6%. Regra do prompt: "o senhor". Antes de usar o modelo no jogo, checar (ver Divergências).
 - **Fechado (04/12/2026): arquivos de validação.** `train_combined_seeds0_to_100500.validation.jsonl` e `models/SYNTHETIC_sft_combined_split_v0/data/validation_chat.jsonl` têm 1.238 linhas cada, 1.238 `pair_id` únicos, os mesmos `pair_id` e na mesma ordem (sha16 `ccc75f6ae4928fc5` nos dois). Verificado à mão no PC, em leitura, sem GPU.
 - **Fechado por decisão do Wagner (04/12/2026): diferença de perda de época 1** (1,0006 em `run.json` contra 1,0003 em `summary.md`). Irrelevante agora, não será conferida.
@@ -287,6 +288,7 @@ Cada item diz o que o CLAUDE.md pede, o que foi feito e o que decidir. Nenhuma d
 - **Não gerar GGUF agora.** O export ainda espera a fase de medição, mesmo com o runtime escolhido. O checkpoint em safetensors é a origem para qualquer runtime. Se o llama.cpp for escolhido, a exportação sai daí.
 - **O modelo não vai para o jogo sem resolver o vocativo "senhor" e o tratamento tu/você**, ou sem uma decisão explícita de aceitar esses casos.
 - **Dados e modelos ficam fora do Git** (conforme `CLAUDE.md`). Este arquivo registra caminhos e hashes, não os arquivos.
+- **Modelo principal da Fase 5: `SYNTHETIC_sft_v0_gpu_full`, época 2** (decisão do Wagner, 04/12/2026). O vocativo "senhor" cai para 66% nessa rodada, contra 100% da rodada combinada, e o tratamento tu/você fica em 7%. O resultado é reportado pelo Wagner e ainda não foi conferido pelo Claude. A rodada combinada fica como referência, com o problema do vocativo registrado.
 - **Fase 5 segue mesmo com o vocativo "senhor" (decisão do Wagner, 04/12/2026).** O vocativo aparece em 100% das respostas do treinado (200 pares, `SYNTHETIC_sft_combined_split_v0`). Wagner decidiu prosseguir com a Fase 5 assim mesmo. O problema continua registrado em "Em aberto" e precisa ser tratado antes de o modelo entrar no jogo.
 - **Teacher Q6_K aprovado pelo fundador.** Licença Apache-2.0 lida na fonte (`docs/third_party.md`). O OLMo 2 7B Instruct saiu da lista porque o treino dele usa saídas de Gemma (`docs/third_party.md`, 01/12).
 - **Piper e espeak-ng só para uso interno** (decisão do fundador, PR #24, 01/12).
