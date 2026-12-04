@@ -148,3 +148,53 @@ def test_turn_log_writes_marked_files(case, tmp_path: Path):
     assert "accepted" not in turn_line
     assert diag_line["accepted"] is True
     assert diag_line["source"] == "typed_by_operator"
+
+
+def test_outside_case_question_has_no_rule_and_accepts_a_short_persona_reply(case):
+    from caso_training.free_dialogue.session import KIND_OUTSIDE_CASE
+
+    who = case.suspects[0]
+    expectation = expected_for(case, who, None, KIND_OUTSIDE_CASE)
+    assert expectation.decision.claim is None
+    assert "Nenhuma regra" in expectation.must_say()
+    # A short, in-character answer passes, even if it names a room or a time.
+    assert check_answer(case, expectation, "Meu nome é esse mesmo, senhor.") == []
+    assert check_answer(case, expectation, "Eu estava na cozinha, às 20:10.") == []
+    assert "PERSONA_BREAK" in check_answer(case, expectation, "Como uma IA, eu não tenho nome.")
+    assert "LENGTH" in check_answer(case, expectation, " ".join(["palavra"] * 40))
+
+
+def test_no_specific_rule_question_must_not_name_room_or_time(case):
+    from caso_training.free_dialogue.session import KIND_NO_SPECIFIC_RULE
+
+    who = case.suspects[0]
+    expectation = expected_for(case, who, None, KIND_NO_SPECIFIC_RULE)
+    assert expectation.decision.claim is None
+    assert check_answer(case, expectation, "Não sei dizer com certeza.") == []
+    assert "ROOM_MISMATCH" in check_answer(
+        case, expectation, f"Estava no {case.rooms[0].replace('_', ' ')}."
+    )
+
+
+def test_place_or_time_question_needs_a_time(case):
+    with pytest.raises(SessionError):
+        expected_for(case, case.suspects[0], None)
+
+
+def test_turn_records_the_question_kind(case):
+    from caso_training.free_dialogue.session import KIND_OUTSIDE_CASE
+
+    turn = make_turn(
+        case,
+        0,
+        case.suspects[0],
+        None,
+        "Qual o seu nome?",
+        "Pode me chamar de Lia.",
+        2.0,
+        kind=KIND_OUTSIDE_CASE,
+    )
+    assert turn.diagnostics["question_kind"] == KIND_OUTSIDE_CASE
+    assert turn.diagnostics["question_time"] is None
+    assert turn.diagnostics["accepted"] is True
+    assert validate("TurnRecord", turn.record) == []

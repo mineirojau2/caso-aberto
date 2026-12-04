@@ -81,34 +81,87 @@ def parse_minutes(text: str) -> int:
         raise SessionError(f"time must be HH:MM, got {text!r}") from exc
 
 
+KIND_PLACE_OR_TIME = "place_or_time"
+KIND_NO_SPECIFIC_RULE = "no_specific_rule"
+KIND_OUTSIDE_CASE = "outside_case"
+QUESTION_KINDS: dict[str, str] = {
+    KIND_PLACE_OR_TIME: "Pergunta de lugar ou horário (a regra do caso se aplica)",
+    KIND_NO_SPECIFIC_RULE: "Pergunta sobre o caso, sem regra específica (não citar lugar nem horário)",
+    KIND_OUTSIDE_CASE: "Pergunta fora do caso (nenhuma regra se aplica; resposta curta, no papel)",
+}
+# Checks that only make sense when the act makes a factual claim.
+FACTUAL_ISSUE_CODES = frozenset({"ROOM_MISMATCH", "TIME_MISMATCH"})
+
+
 @dataclass(frozen=True)
 class Expectation:
-    """What the suspect must communicate for one (suspect, time), and the fiscal verdict."""
+    """What the suspect must communicate for one question, and the fiscal verdict.
 
+    ``kind`` says how the free question was classified by the operator. Only the place or time
+    kind uses the case rule; the other two use a deflect act with no claim.
+    """
+
+    kind: str
     decision: Decision
     verdict: Verdict
 
     def must_say(self) -> str:
+        if self.kind == KIND_OUTSIDE_CASE:
+            return "Nenhuma regra do caso se aplica: resposta curta e coerente com a persona."
         claim = self.decision.claim
         if claim is None:
-            return "não citar nenhum lugar nem horário"
-        return f"citar o lugar '{claim.room}' e o horário {claim.t}"
+            return "O suspeito deve não citar nenhum lugar nem horário."
+        return f"O suspeito deve citar o lugar '{claim.room}' e o horário {claim.t}."
 
 
-def expected_for(case: CaseFile, who: str, minutes: int) -> Expectation:
-    """The act the rules choose for this suspect at this time, and the fiscal's verdict on it."""
+def _deflect_decision(who: str) -> Decision:
+    act: dict[str, Any] = {
+        "schema_version": SCHEMA_VERSION,
+        "speaker": who,
+        "act": "deflect",
+        "about_fact": None,
+        "content": "",
+        "is_lie": False,
+        "emotion": {"label": "neutral", "intensity": 0.2},
+        "style_hints": [],
+        "max_words": MAX_WORDS,
+    }
+    return Decision(act, None)
+
+
+def expected_for(
+    case: CaseFile,
+    who: str,
+    minutes: int | None,
+    kind: str = KIND_PLACE_OR_TIME,
+) -> Expectation:
+    """The act for this suspect and question kind, and the fiscal's verdict on it."""
     if who not in case.suspects:
         raise SessionError(f"unknown suspect: {who}")
-    decision = choose_act(case.spec, Question(who, minutes))
+    if kind not in QUESTION_KINDS:
+        raise SessionError(f"unknown question kind: {kind}")
+    if kind == KIND_PLACE_OR_TIME:
+        if minutes is None:
+            raise SessionError("a place or time question needs the time (HH:MM)")
+        decision = choose_act(case.spec, Question(who, minutes))
+    else:
+        decision = _deflect_decision(who)
     verdict = Fiscal(case.spec).check_act(decision.act, decision.claim)
-    return Expectation(decision, verdict)
+    return Expectation(kind, decision, verdict)
 
 
 def check_answer(case: CaseFile, expectation: Expectation, answer: str) -> list[str]:
-    """Issue codes for a typed answer, with the phone's checks. Empty means it may be said."""
+    """Issue codes for a typed answer. Empty means it may be said.
+
+    For the outside-case kind no room or time is required or allowed to matter: only the
+    empty, length and persona checks of the phone apply.
+    """
     if expectation.verdict.decision != ACCEPT:
         raise SessionError(f"the fiscal rejects this act: {expectation.verdict.reason}")
-    return check_reply(case.spec, expectation.decision.act, expectation.decision.claim, answer)
+    issues = check_reply(case.spec, expectation.decision.act, expectation.decision.claim, answer)
+    if expectation.kind == KIND_OUTSIDE_CASE:
+        return [issue for issue in issues if issue not in FACTUAL_ISSUE_CODES]
+    return issues
 
 
 @dataclass(frozen=True)
@@ -121,17 +174,18 @@ def make_turn(
     case: CaseFile,
     turn_index: int,
     who: str,
-    minutes: int,
+    minutes: int | None,
     free_question: str,
     answer: str,
     session_elapsed_s: float,
+    kind: str = KIND_PLACE_OR_TIME,
 ) -> TurnOutput:
     """Build the TurnRecord and its diagnostics for one typed answer. Validates the contracts."""
     if not free_question.strip():
         raise SessionError("type the free question first")
     if not answer.strip():
         raise SessionError("the answer is empty")
-    expectation = expected_for(case, who, minutes)
+    expectation = expected_for(case, who, minutes, kind)
     issues = check_answer(case, expectation, answer)
     act = expectation.decision.act
     record: dict[str, Any] = {
@@ -151,7 +205,8 @@ def make_turn(
         "case_seed": case.seed,
         "turn_index": turn_index,
         "who": who,
-        "question_time": format_time(minutes),
+        "question_kind": kind,
+        "question_time": format_time(minutes) if minutes is not None else None,
         "act": str(act["act"]),
         "must_say": expectation.must_say(),
         "attempts": 1,
