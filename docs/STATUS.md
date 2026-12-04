@@ -51,7 +51,7 @@ Phase 1 is not finished. The founder cannot enable USB debugging, so the default
 
 AGP 9.1.1 works, but Flutter already warns that 9.3.1 will be required soon, and the llama bridge still applies KGP through `imaginarium`. Both are for a later migration.
 
-## Phone case generator (PRs 85 and 86, Kotlin port of the Phase 3 generator)
+## Phone case generator (PRs 85 and 87, Kotlin port of the Phase 3 generator)
 
 Port of `training/caso_training/world/` (generator, verifier, solver, truth table, config) and of CPython's `random.Random` to `engine/dialogue-core/.../world/`. The output is CaseSpec 0.1 in the same JSON shape. The JSON Schema check of the Python verifier is not ported (the Kotlin generator builds the spec in memory).
 
