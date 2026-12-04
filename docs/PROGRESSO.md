@@ -163,7 +163,7 @@ Por fase, na ordem do CLAUDE.md. Itens marcados **[decisão]** precisam de uma d
 - Quantização e exportação para o runtime (GGUF não gerado, por decisão: ver Decisões).
 - Ficha de modelo em `docs/model_cards/` (a pasta não existe no repositório).
 - Ficha da rodada combinada (`SYNTHETIC_sft_combined_split_v0`), que ainda não tem `docs/dataset_cards/` próprio.
-- Fechar a PR #50 (aberta) e a #64 (aberta) e decidir a #68.
+- PRs #50 e #64 foram fechadas sem mescla em 04/12, e a #68 foi mesclada. Se a ficha de seeds100000 ainda for necessária, reabrir como nova PR.
 
 ### Fase 6
 - Atingir a taxa de vitória-alvo por estilo (meta não atingida: média 0,47, espalhamento 0,55; cabeças por estilo: espalhamento 0,24 com média 0,42).
@@ -181,17 +181,17 @@ Por fase, na ordem do CLAUDE.md. Itens marcados **[decisão]** precisam de uma d
 - Latência ponta a ponta, memória e bateria nos três aparelhos, com detalhe por etapa.
 - Conversa por voz ao vivo no app (depende de STT em streaming, que o whisper atual não faz).
 - Taxa de acerto da antecipação no pipeline real (hoje ociosa, porque o whisper é em lote).
-- Mente e verificador de persona no aparelho (hoje são placeholders).
+- Mente e verificador de persona no aparelho. A guarda de persona já está no engine (PR #80), mas não foi medida no aparelho.
 - Filtros de saída (Fase 10 também).
 
 ### Fase 9
 - Rodar casos completos do início à revelação num aparelho físico, por voz e por texto.
-- Interrogatório com confrontação, pistas, microfone e fala (o motor nativo ainda lança erro nessas partes).
+- Microfone e fala no interrogatório. Confrontação e pistas já estão no `dialogue-core` (PR #81), e falta ligá-las ao jogo e testar no aparelho.
 - Download dos modelos na primeira execução, com aviso do tamanho.
-- Casos gerados pelo Mundo no jogo (hoje a partida usa o documento `SAMPLE` `case_seed3`).
-- Testes de widget nas telas principais; passe de leitor de tela e de desempenho (`docs/demo.md`).
+- Casos gerados pelo Mundo no jogo. A partida ainda usa o documento de amostra `case_seed3`, agora marcado como SYNTHETIC (PR #78).
+- Passe de leitor de tela e de desempenho (`docs/demo.md`). Os testes de widget de briefing, interrogatório e acusação já estão na PR #79.
 - Tela 8 (perfil do detetive) e tela 9 (configurações: telemetria opt-in, apagar dados de aprendizado).
-- Revisar a PR #58 (aberta, com base e head invertidos; ver Divergências).
+- PR #58 foi mesclada em 04/12. A inversão de base e head na abertura foi registrada antes; não conferi se ela foi corrigida.
 
 ### Fase 10
 - Testes automatizados de tentativas de tirar o personagem do papel e de conteúdo impróprio, com relatório.
@@ -219,7 +219,7 @@ Cada item diz o que o CLAUDE.md pede, o que foi feito e o que decidir. Nenhuma d
 
 1. **Uma fase por vez (regra 11).** O CLAUDE.md pede que se pare ao fim de cada fase para aprovação. Fases 1 a 9 avançaram em paralelo, com PRs abertas ao mesmo tempo, e a Fase 9 (jogo) saiu antes da Fase 4 (Android) e da Fase 8. **Decidir:** aceitar o paralelismo e registrar, ou reordenar.
 2. **Uma branch por fase (CLAUDE.md, seção 11 e "Configuração do GitHub").** O CLAUDE.md pede `phase-0-foundation`, `phase-1-bench` etc. Os PRs das fases 2 a 9 usam branches `claude/project-thread-*`. **Decidir:** atualizar o CLAUDE.md ou renomear as próximas.
-3. **PR #58 com base e head invertidos.** Base `claude/project-thread-jex82b`, head `main`. Isso mistura o `main` na branch de trabalho em vez de levar a branch para o `main`. Está aberta, com CI pendente. **Decidir:** refazer a PR com a direção certa, ou fechar.
+3. **PR #58 (mesclada em 04/12) foi aberta com base e head invertidos.** Base `claude/project-thread-jex82b`, head `main`. Isso mistura o `main` na branch de trabalho em vez de levar a branch para o `main`. Está aberta, com CI pendente. **Decidir:** refazer a PR com a direção certa, ou fechar.
 4. **Proteção da `main` (existe, com lacunas).** O CLAUDE.md pede `main` protegida, com nada entrando sem PR e CI verde. A regra ativa exige PR e 1 aprovação de outra conta, mas o CI não é obrigatório, não há revisão de Code Owners e aprovações antigas não são descartadas. A PR #70 foi mesclada, e o CI só aparece como verificação, não como bloqueio. O texto antigo de `docs/STATUS.md` ("não configurada") está defasado. Não mudar a regra sem decisão do Wagner (regra 10).
 5. **Três repetições por cenário (CLAUDE.md, seção 9).** O fundador decidiu, em 01/12 (PRs #16 e #17), que uma sessão válida basta para a fase de espera. O CLAUDE.md ainda pede três. **Decidir:** atualizar a seção 9 com a decisão.
 6. **Registro de experimentos (regra 8 e `docs/experiments.md` na seção 7).** `docs/experiments.md` diz "No entries yet" e nenhuma rodada de treino foi registrada nele. As rodadas SFT v0 e combinada estão só em arquivos do PC e em `docs/dataset_cards/`. O CLAUDE.md pede MLflow ou equivalente.
@@ -245,13 +245,7 @@ Cada item diz o que o CLAUDE.md pede, o que foi feito e o que decidir. Nenhuma d
 
 ### Abertas
 
-| PR | Título | Observação |
-|---|---|---|
-| #50 | Phase 5: data pipeline and distillation scaffolding (no training yet) | Aberta desde 01/12. Já há treino real (ver Feito, Fase 5). Confirmar se o escopo ainda vale. |
-| #58 | Phase 1: Add Flutter game UI, engine spikes, and benchmarking | Base e head invertidos (ver Divergências, item 3). |
-| #72 | docs: decisões de 04/12 (ADR 0006 aceito, gpu_full como modelo principal, progresso da Fase 5) | Sem merge. |
-| #64 | docs: dataset card for GPU batch seeds 100000 (SYNTHETIC) | Ficha de lote. |
-| #68 | Add progress_status so distill training can start | Ferramenta de acompanhamento de treino. |
+Nenhuma PR aberta em 04/12/2026, às 12:05 UTC (depois da limpeza feita pelo Wagner).
 
 ### Mescladas, por fase
 
@@ -263,12 +257,16 @@ Cada item diz o que o CLAUDE.md pede, o que foi feito e o que decidir. Nenhuma d
 - **Fase 6:** #41, #45, #55, #57 (título "not merged", mas mesclada), #61.
 - **Fase 7:** #42, #60.
 - **Fase 8:** #52, #59 (fechada, sem mescla).
-- **Fase 9:** #51, #56.
+- **Fase 9:** #51, #56, #58 (mesclada em 04/12), #78 (caso gerado marcado como SYNTHETIC), #79 (testes de widget de briefing, interrogatório e acusação).
+- **Fase 8:** #80 (guarda de persona no engine, substitui o placeholder), #81 (fluxo de confrontação e pistas no `dialogue-core`).
+- **Fase 5 e processo, 04/12:** #68 (progresso do treino), #71 (reverte a medição da sessão 1), #72 (decisões de 04/12 e progresso da Fase 5), #73 (tela de comparação), #74 (botão de início da Boca v0), #75 (tela de avaliação do gpu_full), #76 (coluna gpu_full), #77 (proposta de testes curtos no CLAUDE.md, 10 minutos).
 - **Processo:** #15, #16, #17 (regras de medição, ver Divergências, item 5), #69 (este arquivo, versão anterior).
 
-### Fechada sem mescla
+### Fechadas sem mescla
 
+- #50 (Fase 5, pipeline de dados, fechada em 04/12, sem mescla; o código de treino já está em `main` por outras PRs).
 - #59 (lógica de referência do orquestrador). Fechada em 02/12, sem mescla. O código real do orquestrador está na #52.
+- #64 (ficha de lote GPU seeds 100000), fechada em 04/12, sem mescla. Ficha ainda não está em `main`.
 
 ### Mescladas com título de "não mesclar"
 
