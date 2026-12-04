@@ -51,6 +51,7 @@ Ordem do CLAUDE.md. Datas são as de mescla da PR (ou de abertura, se ainda aber
 - Ato de diálogo e Mente por regras, Boca v0 com Qwen2.5-0.5B-Instruct em Python, laço texto Mundo → Mente → Boca → fiscal, com `TurnRecord`. PR #43 (01/12).
 - Versão do laço em Kotlin (`engine/dialogue-core`), com paridade com o Python. PR #48 (interrogatório de um caso no app `sample`, 01/12), testes de emulador na PR #53.
 - Métricas automáticas são **proxies lexicais** (`training/reports/SAMPLE_phase4_*`, `SAMPLE`).
+- **Teste de APK com o modelo treinado no aparelho** (04/12/2026, relatado pelo Wagner; medição de sessão única, `SYNTHETIC`, sem repetição). APK de teste com `SYNTHETIC_sft_v0_gpu_full_epoch2-f16.gguf` (GGUF f16, 988 MB) copiado para `assets/models/` e, no primeiro uso, para `filesDir/models/`. Rodou no Xiaomi 220333QL. No caso `case00003`, 5 respostas: 4 do modelo na primeira tentativa e 1 (Tito) que falhou em 3 tentativas (`ROOM_MISSING` e `TIME_MISSING`; saída "Estava em casa, senhor.") e caiu no texto de reserva. Latência de 6 a 9 s por resposta depois do aquecimento, e 21 s na primeira. O registro JSONL agora grava `diagnostics` por turno (tentativas, problemas, saídas brutas). PR #83 (documentação deste registro, aberta).
 - Juiz por LLM: não construído. Revisão manual: não feita.
 
 ### Fase 5: micro-modelo destilado (em andamento, o mais avançado)
@@ -143,7 +144,9 @@ Por fase, na ordem do CLAUDE.md. Itens marcados **[decisão]** precisam de uma d
 ### Fase 4
 - Juiz por LLM (só em desenvolvimento), validado contra uma amostra revisada à mão. Amostra preparada em `training/reports/SAMPLE_phase4_hand_review_pending.csv`, ainda sem revisão.
 - Caso completo jogado em texto no app `sample`, com `TurnRecord` no aparelho.
-- Latência, memória e bateria da Boca v0 num aparelho físico.
+- Latência, memória e bateria da Boca v0 num aparelho físico. Parcial: latência de uma sessão no Xiaomi 220333QL (6 a 9 s por resposta, 21 s na primeira), sem memória nem bateria.
+- Nome do modelo na tela de status é texto fixo ("Qwen2.5-0.5B-Instruct Q4_K_M", em `LlamaMouth.kt`). Deve vir do arquivo carregado, senão a tela não mostra o modelo que está rodando.
+- Falhas de checagem do modelo treinado (`ROOM_MISSING`, `TIME_MISSING`, vocativo "senhor") fazem o texto de reserva aparecer. Isso é limite do modelo, não do motor, e fica para a próxima rodada de treino.
 - Quantização da Boca v0 comparada com o float32 usado no PC.
 
 ### Fase 5
@@ -245,7 +248,7 @@ Cada item diz o que o CLAUDE.md pede, o que foi feito e o que decidir. Nenhuma d
 
 ### Abertas
 
-Nenhuma PR aberta em 04/12/2026, às 12:05 UTC (depois da limpeza feita pelo Wagner).
+PR #83 (documentação do teste de APK, 04/12/2026). Nenhuma outra PR aberta em 04/12/2026, às 12:05 UTC (depois da limpeza feita pelo Wagner).
 
 ### Mescladas, por fase
 
@@ -278,7 +281,8 @@ Nenhuma PR aberta em 04/12/2026, às 12:05 UTC (depois da limpeza feita pelo Wag
 
 - **Runtime do jogo: llama.cpp (GGUF), decidido pelo Wagner em 04/12/2026.** ADR 0006 aceito. As medições do ADR ainda faltam.
 - **Diferença de perda de época 1 não será conferida** (decisão do Wagner, 04/12/2026): é irrelevante no momento.
-- **Não gerar GGUF agora.** O export ainda espera a fase de medição, mesmo com o runtime escolhido. O checkpoint em safetensors é a origem para qualquer runtime. Se o llama.cpp for escolhido, a exportação sai daí.
+- **GGUF gerado para teste no aparelho** (decisão do Wagner, 04/12/2026): `SYNTHETIC_sft_v0_gpu_full_epoch2-f16.gguf`, f16, 988 MB, convertido do checkpoint em safetensors. A versão quantizada Q4_K_M ainda não foi gerada. Esta decisão vale só para teste no aparelho; não substitui a fase de medição.
+- **Texto de reserva mantido como está** (decisão do Wagner, 04/12/2026). Ele é usado quando as 3 tentativas do modelo falham nas checagens. Será revisto depois que o app estiver pronto, junto com a melhoria do modelo.
 - **O modelo não vai para o jogo sem resolver o vocativo "senhor" e o tratamento tu/você**, ou sem uma decisão explícita de aceitar esses casos.
 - **Dados e modelos ficam fora do Git** (conforme `CLAUDE.md`). Este arquivo registra caminhos e hashes, não os arquivos.
 - **`SYNTHETIC_sft_v0_gpu_full`, época 2, é modelo de teste, não modelo para o jogo** (decisão do Wagner, 04/12/2026). Ele tem problemas de repetição de frases e de fala sem sentido, vistos na leitura de 25 pares feita pelo Wagner. A próxima versão será treinada depois, com dados mais variados e com checagem de repetição no treino. O vocativo "senhor" cai para 66% nessa rodada, contra 100% da rodada combinada, e o tratamento tu/você fica em 7%. O resultado é reportado pelo Wagner e ainda não foi conferido pelo Claude. A rodada combinada fica como referência, com o problema do vocativo registrado.
