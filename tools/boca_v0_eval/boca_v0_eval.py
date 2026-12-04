@@ -364,7 +364,7 @@ class QwenFp32Generator:
 
         self._torch = torch
         self._tok = AutoTokenizer.from_pretrained(model_id, revision=revision)
-        self._model = AutoModelForCausalLM.from_pretrained(model_id, revision=revision, dtype=torch.float32)
+        self._model = AutoModelForCausalLM.from_pretrained(model_id, revision=revision, torch_dtype=torch.float32)
         self._model.eval()
 
     def generate(self, messages: list[dict[str, str]], max_new_tokens: int) -> tuple[str, int, bool]:
