@@ -244,3 +244,11 @@ Tests: `training/tests/test_free_auto.py`. The screen was smoke-tested under Xvf
 - Rate, measured on the build container (not the PC): default cap 600 questions per minute; uncapped about 52,000 per minute.
 
 Tests: `training/tests/test_free_auto.py`. The folder dialog was smoke-tested with the dialog stubbed under Xvfb.
+
+## Automatic training: where files go, longer questions (SAMPLE)
+
+- **Where files go**: the output folder is resolved to a full path when the screen opens and when "Escolher pasta de saída" is used. The label "Saída (caminho completo)" and the status line after "Gerar caso" and "Treinar" show it. Without a choice, the default is `data\free_turns` under the folder the command was started from.
+- **Question length never discards a turn**: the 30-word limit applies only to the suspect's answer. Long questions (up to 50 words) are recorded even when the answer fails. A test checks this.
+- **Questions**: longer, context-rich wording (the night, the pension, the detective's point of view). The bank has 246 questions for the sample case.
+
+Tests: `training/tests/test_free_auto.py`.

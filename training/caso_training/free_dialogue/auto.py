@@ -58,42 +58,44 @@ MINUTES_PER_DAY = 24 * 60
 PROBE_SHIFT_MINUTES = 7
 
 PLACE_TIME_TEMPLATES: tuple[str, ...] = (
-    "Onde você estava às {t}?",
-    "Me diga onde você estava por volta das {t}.",
-    "Às {t}, em que lugar da pensão você estava?",
-    "Na noite do furto, onde você estava às {t}?",
-    "Você lembra onde estava às {t}, naquela noite?",
-    "O que você fazia às {t}, e em que cômodo?",
-    "Pode me dizer onde você estava às {t}?",
-    "Antes do furto, às {t}, onde você estava?",
+    "Vou ser direto: estou reconstruindo a noite do furto na {place}. Às {t}, onde você estava?",
+    "Eu preciso entender os seus passos. Me conte, com calma, onde você estava por volta das {t}.",
+    "Naquela noite a casa estava cheia, e cada um tinha o seu caminho. Às {t}, em que cômodo você estava?",
+    "Quero começar pela sua noite. Às {t}, em que lugar da pensão você estava?",
+    "O furto aconteceu depois do chá. Você lembra onde estava às {t}, quando tudo ainda parecia normal?",
+    "Estou montando a linha do tempo desta noite. Às {t}, onde você se encontrava?",
+    "Outros já falaram comigo. Agora quero a sua versão: às {t}, onde você estava?",
+    "Pode me dizer, sem pressa, onde você estava às {t}? Cada horário conta para fechar o quadro.",
+    "Eu estou tentando reconstruir cada passo daquela noite na {place}, desde o chá até a última volta pela casa. Sabemos que o furto aconteceu às {t}, e quero entender com calma onde você estava nesse momento e o que fazia antes.",
 )
 # Lore-anchored wording: {place}, {era} and {role} are read from the case, never from a room or a time.
 NO_RULE_TEMPLATES: tuple[str, ...] = (
-    "Você conhece a história da {place}?",
-    "Como {role} da pensão, o que você viu naquela noite?",
-    "Desde {era}, como era a rotina da {place}?",
-    "Quem você acha que pegou a joia?",
-    "Você conversou com alguém naquela noite?",
-    "Tem algo que você queira contar sobre o furto?",
-    "Você acha que a pensão estava segura naquela noite?",
-    "Quem você diria que estava mais nervoso naquela noite?",
-    "O que mudou na {place} desde o furto?",
-    "Como {role} da casa, você notou alguma mudança nos últimos dias?",
-    "O que a {place} significa para você?",
-    "Quem na {place} você considera mais confiável?",
-    "Se você fosse o detetive, por onde começaria?",
-    "O que falta para o caso fazer sentido, na sua opinião?",
-    "Você já tinha visto algo parecido na {place}?",
+    "Você conhece a história da {place}? Ela funciona desde {era}, e muita gente da casa cresceu ali.",
+    "Como {role} da pensão, o que você viu naquela noite? Qualquer detalhe pode ajudar a entender o furto.",
+    "Desde {era}, como era a rotina da {place}? Quero saber como as pessoas se comportavam no dia a dia.",
+    "Quem você acha que pegou a joia? Pense no que cada um fazia naquela noite antes de responder.",
+    "Você conversou com alguém naquela noite? Às vezes uma conversa curta muda tudo na hora de contar o que aconteceu.",
+    "Tem algo que você queira contar sobre o furto? Se souber de alguma coisa, prefiro ouvir agora do que depois.",
+    "Você acha que a {place} estava segura naquela noite? Uma pensão pequena costuma ter poucas portas e muitos olhos.",
+    "Quem você diria que estava mais nervoso naquela noite? Estou tentando entender o clima da casa antes do furto.",
+    "O que mudou na {place} desde o furto? As pessoas mudam quando alguém é acusado, e quero saber como você percebeu isso.",
+    "Como {role} da casa, você notou alguma mudança nos últimos dias? Qualquer coisa fora do comum me interessa.",
+    "O que a {place} significa para você? Respondo melhor quando sei o que a casa representa para quem mora ali.",
+    "Quem na {place} você considera mais confiável? Pergunto porque alguns hóspedes contam histórias diferentes.",
+    "Se você fosse o detetive, por onde começaria esta investigação? Quero ver como você pensa sobre o caso.",
+    "O que falta para o caso fazer sentido, na sua opinião? Você conviveu com todos e pode ver o que os outros não veem.",
+    "Você já tinha visto algo parecido na {place}? Um furto dentro de casa muda a forma como a gente olha para todos.",
+    "Eu conversei com cada pessoa da {place} desde o início da investigação, e cada uma me contou uma parte da noite. Como {role} da casa, que impressão você tem de quem estava por perto quando o furto aconteceu, e por que acha que alguém quis esconder alguma coisa?",
 )
 OUTSIDE_TEMPLATES: tuple[str, ...] = (
-    "Qual é o seu prato favorito?",
-    "Você gosta de música?",
-    "Qual é a previsão do tempo para amanhã?",
-    "Você sabe jogar xadrez?",
-    "Qual a sua opinião sobre futebol?",
-    "Me conta uma piada.",
-    "Você tem algum hobby fora da pensão?",
-    "Qual foi o último filme que você viu?",
+    "Antes de voltarmos ao furto, deixa eu perguntar: qual é o seu prato favorito?",
+    "Você gosta de música? Eu ouço muito rádio à noite, e queria saber o seu gosto.",
+    "Qual é a previsão do tempo para amanhã? Dizem que vai chover, e isso me preocupa.",
+    "Você sabe jogar xadrez? Tem uma partida que eu acho que você ia gostar de analisar.",
+    "Qual a sua opinião sobre futebol? No fim de semana sempre tem jogo na vizinhança.",
+    "Me conta uma piada, daquelas que a gente conta para relaxar depois de um dia longo.",
+    "Você tem algum hobby fora da pensão? Gosto de saber o que as pessoas fazem quando não estão trabalhando.",
+    "Qual foi o último filme que você viu? Estou querendo uma indicação para o fim de semana.",
 )
 DEFLECT_LINES: tuple[str, ...] = (
     "Não sei dizer com certeza.",
@@ -146,7 +148,7 @@ def build_question_bank(case: CaseFile) -> list[AutoQuestion]:
         role = str(character["role"])
         for minutes in suspect_times(spec, who):
             for template in PLACE_TIME_TEMPLATES:
-                text = template.format(t=format_time(minutes))
+                text = template.format(t=format_time(minutes), place=place)
                 bank.append(AutoQuestion(who, KIND_PLACE_OR_TIME, minutes, text))
         for template in NO_RULE_TEMPLATES:
             text = template.format(place=place, era=era, role=role)
@@ -285,8 +287,10 @@ class AutoRun:
         )
         time_text = output.diagnostics["question_time"] or "-"
         self._new_lines.append(
-            f"#{output.diagnostics['turn_index']} {question.who} {time_text} [{question.kind}] "
-            f"{question.text} -> {verdict} ({candidate.source})"
+            f"#{output.diagnostics['turn_index']} {question.who} {time_text} [{question.kind}]\n"
+            f"  Pergunta: {question.text}\n"
+            f"  Resposta: {candidate.text}\n"
+            f"  Veredito: {verdict} ({candidate.source})"
         )
         if len(self._new_lines) > MAX_PENDING_LINES:
             del self._new_lines[: len(self._new_lines) - MAX_PENDING_LINES]
