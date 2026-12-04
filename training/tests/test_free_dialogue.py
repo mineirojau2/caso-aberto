@@ -56,7 +56,8 @@ def _deflect_suspect(case) -> tuple[str, int]:
 
 def test_sample_case_is_read_and_matches_contract(case):
     assert case.seed == 3
-    assert case.marker == "SAMPLE"
+    # The marker comes from the asset file; the screen adds its own SAMPLE tag to file names.
+    assert case.marker == json.loads(SAMPLE_CASE.read_text(encoding="utf-8"))["marker"]
     assert case.suspects
     assert validate("CaseSpec", case.spec) == []
 
